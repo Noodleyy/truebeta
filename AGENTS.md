@@ -17,3 +17,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 ## Testing
 
 Test tools, Playwright projects, coverage rules and testing standards: see `docs/testing.md`.
+
+## CI and dependencies
+
+CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `docs/ci.md`.
