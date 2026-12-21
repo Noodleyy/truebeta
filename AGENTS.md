@@ -13,3 +13,7 @@ Uses the default five labels: `needs-triage`, `needs-info`, `ready-for-agent`, `
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Testing
+
+Test tools, Playwright projects, coverage rules and testing standards: see `docs/testing.md`.

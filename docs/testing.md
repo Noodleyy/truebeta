@@ -1,0 +1,41 @@
+# Testing
+
+How this repo tests. Decided in [Testing stack and coverage rules](https://github.com/Noodleyy/boulderingtrainnig/issues/10).
+
+## Tools
+
+- **Unit and component tests**: Vitest with jsdom, `@testing-library/react`, `@testing-library/user-event`, and `fake-indexeddb` for anything that touches Dexie.
+- **End-to-end tests**: Playwright, run against the production build (`vite build` + `vite preview`), because the service worker only exists in the build.
+- **Coverage**: `@vitest/coverage-v8`.
+- **Lint and format**: ESLint (flat config) with type-aware `typescript-eslint` rules and `eslint-plugin-react-hooks` including the React Compiler rules; Prettier for formatting; Knip for undeclared (phantom) and unused dependencies, files and exports. `tsc --noEmit` type-checks, because Vite only strips types.
+
+## Where tests live
+
+- Unit and component tests sit next to the code they test: `Foo.tsx` + `Foo.test.tsx`.
+- End-to-end tests live in `e2e/` at the repo root as `*.spec.ts`.
+
+## Playwright projects
+
+| Project | Device | Runs |
+| --- | --- | --- |
+| Firefox desktop | Desktop Firefox | Full suite |
+| Firefox narrow | Firefox at 390×844 (no touch: Playwright cannot emulate mobile Firefox) | Full suite |
+| Mobile Chrome | Chromium, Pixel emulation | Full suite plus offline/PWA tests |
+| Mobile Safari | WebKit, iPhone emulation | Smoke test only: start a Routine, log a Session, see it in the history |
+
+Offline/PWA tests (precache, opening offline, data surviving a reload) run only in Chromium, the only Playwright browser with full service worker support. Playwright's WebKit is not real iOS Safari: the 7-day storage limit, Home Screen install and `persist()` cannot be tested there. Manual testing on a real iOS device is parked: there is no device to test on.
+
+## Coverage
+
+- One **global** threshold of 80% for statements, branches, functions and lines. No per-file thresholds and no automatic ratchet.
+- Only Vitest tests count; end-to-end tests do not.
+- Excluded: `src/main.tsx`, `src/routes.ts`, `*.d.ts` and type-only files, test files and test utilities, config files, generated code. Screen components are **not** excluded: component tests cover them.
+- A `/* v8 ignore */` comment needs a reason on the same line, and review checks it.
+
+## Writing meaningful tests
+
+- Build test-first (the `tdd` skill).
+- Test behaviour through the public interface. In component tests, query by role and label, the way a user finds things; never test implementation details.
+- No snapshot tests.
+- Test `src/data/` against `fake-indexeddb`, never by mocking Dexie. Each schema migration gets a test that feeds data in the old shape and checks the new one (ADR 0003).
+- A test that only exists to raise the coverage number is not a meaningful test: cover behaviour, not lines.
