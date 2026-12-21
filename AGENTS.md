@@ -18,6 +18,10 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Test tools, Playwright projects, coverage rules and testing standards: see `docs/testing.md`.
 
+## UI
+
+Styling (Tailwind 4), components (native HTML first, React Aria Components), icons, charts, dark mode and the WCAG 2.2 AA target: see `docs/ui.md`.
+
 ## CI and dependencies
 
 CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `docs/ci.md`.
