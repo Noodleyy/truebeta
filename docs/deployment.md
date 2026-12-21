@@ -1,0 +1,55 @@
+# Deployment constraints
+
+What the code assumes about where and how the app is served, and so what any host must offer. Decided in [Deployment constraints the code depends on](https://github.com/Noodleyy/boulderingtrainnig/issues/12) and ADR 0005. The host itself is chosen in [Host and deployment](https://github.com/Noodleyy/boulderingtrainnig/issues/21).
+
+## Origin and base path
+
+- The app is served from the root of an origin of its own (a custom (sub)domain or a host's own subdomain), never from a sub-path or a shared origin.
+- Vite `base`, the router `basename`, the manifest `scope` and `start_url` are all `/`.
+- IndexedDB data is bound to the origin: fix the production origin before real data is entered. Moving it later needs an export/import.
+- Preview deploys and tests run on other origins, so they never see real data.
+
+## Routing
+
+- History routing (React Router 8, library mode, see ADR 0002).
+- Offline, the service worker serves navigations with Workbox `navigateFallback: 'index.html'`.
+- The host must fall back to `index.html` for unknown paths (first load, reload or deep link before the service worker is installed).
+
+## Content Security Policy
+
+The code must pass this policy from the first commit:
+
+```
+default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:;
+font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self';
+base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
+```
+
+- No inline `<script>` or `<style>` elements, no `eval`.
+- No CDNs or third-party scripts, styles or fonts: fonts are self-hosted or the system font.
+- No runtime CSS-in-JS that injects `<style>` tags (styled-components, Emotion, and so MUI). CSS compiled to static files (CSS Modules, Tailwind, plain CSS) is fine.
+- React `style={{…}}` props are allowed: they are set through CSSOM, which the CSP does not cover.
+- Chart libraries: SVG-based ones are fine as long as they inject no `<style>` elements.
+- `img-src data:` is there because Vite inlines small assets as data URIs.
+- `vite-plugin-pwa` uses `injectRegister: 'script'`, so the registration is an external `registerSW.js`.
+- Export and import (Blob/File API) are not affected by the CSP.
+
+### One source, enforced in tests
+
+- The policy and the other security headers below live in one shared config file, used by `vite preview` (`preview.headers`) and, later, by the host config.
+- Playwright runs against `vite preview` with these headers and fails on any CSP violation (a `securitypolicyviolation` event or a CSP console message).
+- The dev server (`vite dev`) sends no CSP: HMR injects inline styles.
+
+## Other security headers
+
+Sent alongside the CSP:
+
+- `Referrer-Policy: no-referrer`
+- `X-Content-Type-Options: nosniff`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+
+## Requirements for the host
+
+- HTTPS on a dedicated (sub)domain, serving the app at `/`.
+- An SPA fallback to `index.html`. A `404.html` workaround (GitHub Pages) counts against a host.
+- Custom response headers, so the CSP and the headers above can be sent as headers. A `<meta>` CSP is only a fallback: it cannot carry `frame-ancestors`.

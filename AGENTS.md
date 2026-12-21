@@ -21,3 +21,7 @@ Test tools, Playwright projects, coverage rules and testing standards: see `docs
 ## CI and dependencies
 
 CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `docs/ci.md`.
+
+## Deployment
+
+Origin, routing, CSP coding rules and host requirements: see `docs/deployment.md`. Testing on an Android phone: see `docs/development.md`.
