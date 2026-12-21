@@ -1,0 +1,59 @@
+# CI, dependency updates and security
+
+How checks, dependency updates and vulnerability handling work in this repo. Decided in [CI, dependency updates and vulnerability scanning](https://github.com/Noodleyy/boulderingtrainnig/issues/11).
+
+## Local pre-push hook
+
+- A committed `.githooks/pre-push`, no dependency (no husky). Turn it on once per clone with `npm run hooks` (`git config core.hooksPath .githooks`): an npm `prepare` script can't do it, because `ignore-scripts=true` (ADR 0001) blocks it.
+- The hook refuses pushes to `main` and runs the fast checks: `tsc --noEmit`, ESLint, Prettier check, Knip, and Vitest with the 80% coverage gate.
+- Playwright runs only in CI.
+
+## CI workflow (`ci.yml`)
+
+Runs on `pull_request` and on push to `main`, on Linux runners only.
+
+1. **checks**: `npm ci`, `npm audit signatures`, `npm audit --omit=dev --audit-level=high`, `tsc --noEmit`, ESLint, Prettier check, Knip, Vitest with coverage, `vite build`.
+2. **e2e** (after checks): `npx playwright install --with-deps firefox chromium webkit`, then Playwright against the production build in the four projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
+
+- Coverage is a gate only; its summary goes to the job summary. No coverage data is sent to an outside service (no Codecov).
+- **PR title check**: an inline step, no third-party action, on `pull_request` types `opened`, `edited`, `synchronize`. It reads the title through `env` (never interpolated into the script) and matches it against Conventional Commits.
+- The repo is private, so GitHub cannot require checks before merge: check CI by hand before merging.
+
+## Release workflow (`release-please.yml`)
+
+- Runs on push to `main` with the pinned `googleapis/release-please-action` and the default `GITHUB_TOKEN` (no PAT, no GitHub App). Settings come from [Git workflow, versioning and changelog](https://github.com/Noodleyy/boulderingtrainnig/issues/3).
+- Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
+- PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so release PRs get no CI. Accepted: they only touch the changelog, manifest and version.
+
+## Workflow hardening
+
+- Every action is pinned to a full commit SHA with a `# vX.Y.Z` comment; Dependabot keeps them current.
+- Each workflow starts with `permissions: contents: read`; a job gets more only where it needs it (release-please).
+- `actions/checkout` uses `persist-credentials: false`.
+- Never `pull_request_target`.
+
+## Dependabot (`.github/dependabot.yml`)
+
+- Ecosystems: `npm` and `github-actions`, weekly.
+- Version updates wait 7 days (`cooldown`, matching `min-release-age=7`); security updates are not delayed.
+- Groups: dev dependencies (minor + patch) in one PR, production dependencies (minor + patch) in another; every major update is its own PR.
+- Commit prefixes, so PR titles pass the title check and release-please reads them right: `fix(deps)` for production dependencies (they ship in the bundle), `chore(deps)` for dev dependencies and actions.
+- No auto-merge: without required checks it would merge unchecked.
+- Dependabot alerts and Dependabot security updates are turned on in the repo settings.
+
+## Vulnerability policy
+
+- CI fails on a high or critical advisory in **production** dependencies (`npm audit --omit=dev --audit-level=high`). Dev-dependency advisories show up in Dependabot alerts but don't block CI.
+- **When an advisory has no fix**:
+  1. Force a patched transitive version with `overrides` in `package.json`.
+  2. If none exists: decide whether the vulnerable code is reachable in a static, client-only app. If not, dismiss the Dependabot alert with the reason and record it in an issue.
+  3. If it is reachable: replace or remove the dependency.
+- No extra audit tool (no `audit-ci`).
+
+## When the repo goes public
+
+These are free for public repos but need paid GitHub Advanced Security on a private one. Turn them on together with the `main` ruleset from [Git workflow, versioning and changelog](https://github.com/Noodleyy/boulderingtrainnig/issues/3):
+
+- CodeQL code scanning.
+- `actions/dependency-review-action` on PRs.
+- Secret scanning with push protection.
