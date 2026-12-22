@@ -28,7 +28,7 @@ describe('app shell', () => {
   })
 
   it('works with the keyboard alone', async () => {
-    const { user } = renderApp('/')
+    const { user } = renderApp('/progress')
 
     await user.tab()
     await user.tab()

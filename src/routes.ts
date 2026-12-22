@@ -3,4 +3,6 @@ export const paths = {
   home: () => '/',
   history: () => '/history',
   progress: () => '/progress',
+  newRoutine: () => '/routines/new',
+  routine: (id: string) => `/routines/${id}`,
 }
