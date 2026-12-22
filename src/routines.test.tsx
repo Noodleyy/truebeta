@@ -82,12 +82,35 @@ describe('Prescriptions', () => {
     expect(row().textContent).toContain('3 × 5')
   })
 
+  it('saves a typed name with Done too', async () => {
+    const { user, sheet } = await openPrescription('Reps')
+
+    const name = sheet.getByRole('textbox', { name: 'Exercise name' })
+    await user.clear(name)
+    await user.type(name, 'Side plank')
+    await user.click(sheet.getByRole('button', { name: 'Done' }))
+
+    expect(await screen.findByRole('button', { name: /Side plank/ })).toBeDefined()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('does not accept a blank name', async () => {
+    const { user, sheet } = await openPrescription('Reps')
+
+    await user.clear(sheet.getByRole('textbox', { name: 'Exercise name' }))
+    await user.click(sheet.getByRole('button', { name: 'Done' }))
+
+    expect(sheet.getByRole('alert').textContent).toMatch(/name/i)
+    expect(screen.getByRole('dialog', { name: 'Plank' })).toBeDefined()
+  })
+
   it('removes a Prescription', async () => {
     const { user, sheet } = await openPrescription('Reps')
 
     await user.click(sheet.getByRole('button', { name: 'Remove from routine' }))
 
     expect(screen.queryByRole('button', { name: /Plank/ })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add exercise' }))
   })
 
   it('renames the Exercise, also where it was chosen before', async () => {

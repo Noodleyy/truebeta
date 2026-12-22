@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { IconButton } from './Button.tsx'
 
 /**
@@ -9,10 +9,13 @@ import { IconButton } from './Button.tsx'
 export function Sheet({
   title,
   onClose,
+  fallbackFocus,
   children,
 }: {
   title: string
   onClose: () => void
+  /** Gets the focus when the control that opened the sheet is gone. */
+  fallbackFocus?: RefObject<HTMLElement | null>
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -21,12 +24,14 @@ export function Sheet({
   useEffect(() => {
     const dialog = ref.current
     const opener = document.activeElement
+    const fallback = fallbackFocus?.current
     dialog?.showModal()
     return () => {
       dialog?.close()
-      if (opener instanceof HTMLElement) opener.focus()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+      else fallback?.focus()
     }
-  }, [])
+  }, [fallbackFocus])
 
   return (
     <dialog
@@ -36,7 +41,7 @@ export function Sheet({
       onClose={() => {
         if (!ref.current?.open) onClose()
       }}
-      className="backdrop:bg-black/50 mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text"
+      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text backdrop:bg-backdrop"
     >
       <div className="flex flex-col gap-4">
         <header className="flex items-center justify-between gap-2">

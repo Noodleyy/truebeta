@@ -25,9 +25,14 @@ export function requestPersistenceAtStart() {
 // In a tab it asks after the first write: once per tab, and in Firefox, which prompts, once ever.
 function requestPersistenceAfterWrite() {
   if (isInstalled()) return
-  const asked = navigator.userAgent.includes('Firefox/') ? localStorage : sessionStorage
-  if (asked.getItem(askedKey)) return
-  asked.setItem(askedKey, 'yes')
+  try {
+    const asked = navigator.userAgent.includes('Firefox/') ? localStorage : sessionStorage
+    if (asked.getItem(askedKey)) return
+    asked.setItem(askedKey, 'yes')
+  } catch {
+    // Without web storage it cannot remember that it asked. The write itself succeeded, so this
+    // must not fail it.
+  }
   void requestPersistence()
 }
 
@@ -39,12 +44,13 @@ const isQuotaError = (error: unknown): boolean =>
 
 /** Every write goes through here. */
 export async function write<T>(operation: () => PromiseLike<T>): Promise<T> {
+  let result: T
   try {
-    const result = await operation()
-    requestPersistenceAfterWrite()
-    return result
+    result = await operation()
   } catch (error) {
     if (isQuotaError(error)) throw new StorageFullError('The device is full', { cause: error })
     throw error
   }
+  requestPersistenceAfterWrite()
+  return result
 }

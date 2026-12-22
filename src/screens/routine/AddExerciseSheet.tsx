@@ -1,16 +1,16 @@
-import { Plus, Repeat, Timer } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { createExercise, type Exercise, type MeasureType } from '../../data/exercises.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
+import { ChoiceGroup } from '../../ui/ChoiceGroup.tsx'
+import { ListRow } from '../../ui/ListRow.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useSave } from '../useSave.ts'
+import { measureTypes } from './measureTypes.ts'
 
-const measureTypes = [
-  { value: 'reps', label: 'Reps', Icon: Repeat },
-  { value: 'seconds', label: 'Seconds', Icon: Timer },
-] as const
+const choices = (['reps', 'seconds'] as const).map((value) => ({ value, ...measureTypes[value] }))
 
 export function AddExerciseSheet({
   exercises,
@@ -41,13 +41,9 @@ export function AddExerciseSheet({
         <ul aria-label="Your exercises" className="divide-y divide-edge rounded-2xl bg-fill">
           {exercises.map((exercise) => (
             <li key={exercise.id}>
-              <button
-                type="button"
-                onClick={() => onPick(exercise)}
-                className="min-h-12 w-full cursor-pointer px-4 text-left font-bold break-words -outline-offset-2"
-              >
+              <ListRow onClick={() => onPick(exercise)} className="font-bold break-words">
                 {exercise.name}
-              </button>
+              </ListRow>
             </li>
           ))}
         </ul>
@@ -65,25 +61,12 @@ export function AddExerciseSheet({
           onChange={(event) => setName(event.target.value)}
         />
         {nameMissing && !name.trim() && <Alert>Give the exercise a name.</Alert>}
-        <fieldset className="flex gap-2">
-          <legend className="sr-only">Measure type</legend>
-          {measureTypes.map(({ value, label, Icon }) => (
-            <label
-              key={value}
-              className="flex min-h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-edge font-bold has-checked:border-accent has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-accent"
-            >
-              <input
-                type="radio"
-                name="measureType"
-                checked={measureType === value}
-                onChange={() => setMeasureType(value)}
-                className="accent-accent"
-              />
-              <Icon aria-hidden className="size-6" />
-              {label}
-            </label>
-          ))}
-        </fieldset>
+        <ChoiceGroup
+          legend="Measure type"
+          choices={choices}
+          value={measureType}
+          onChange={setMeasureType}
+        />
         {error && <Alert>{error}</Alert>}
         <IconButton type="submit" name="Create exercise" Icon={Plus} variant="primary" />
       </form>

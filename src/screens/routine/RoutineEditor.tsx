@@ -1,5 +1,5 @@
 import { Check, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { Exercise } from '../../data/exercises.ts'
 import {
@@ -11,11 +11,13 @@ import {
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
+import { ListRow } from '../../ui/ListRow.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { AddExerciseSheet } from './AddExerciseSheet.tsx'
 import { useSave } from '../useSave.ts'
 import { describeDose } from './dose.ts'
+import { measureTypes } from './measureTypes.ts'
 import { PrescriptionSheet } from './PrescriptionSheet.tsx'
 
 /** A draft of a Routine: nothing of it is stored until it is saved. */
@@ -33,11 +35,12 @@ export function RoutineEditor({
   const [openId, setOpenId] = useState<string>()
   const [nameMissing, setNameMissing] = useState(false)
   const { error, save } = useSave()
-  const open = prescriptions.find((each) => each.id === openId)
-  const openExercise = exercises.find((each) => each.id === open?.exerciseId)
+  const openPrescription = prescriptions.find((each) => each.id === openId)
+  const openExercise = exercises.find((each) => each.id === openPrescription?.exerciseId)
+  const addButton = useRef<HTMLButtonElement>(null)
 
   const add = (exercise: Exercise) => {
-    const amount = exercise.measureType === 'reps' ? 5 : 10
+    const amount = measureTypes[exercise.measureType].defaultAmount
     setPrescriptions((current) => [
       ...current,
       {
@@ -71,16 +74,12 @@ export function RoutineEditor({
             if (!exercise) return null
             return (
               <li key={prescription.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenId(prescription.id)}
-                  className="flex min-h-14 w-full cursor-pointer flex-col items-start justify-center px-4 py-2 text-left -outline-offset-2"
-                >
+                <ListRow onClick={() => setOpenId(prescription.id)}>
                   <span className="font-bold break-words">{exercise.name}</span>
                   <span className="text-muted">
                     {describeDose(prescription, exercise.measureType)}
                   </span>
-                </button>
+                </ListRow>
               </li>
             )
           })}
@@ -88,7 +87,12 @@ export function RoutineEditor({
       )}
 
       <div className="flex justify-center">
-        <IconButton name="Add exercise" Icon={Plus} onClick={() => setAdding(true)} />
+        <IconButton
+          ref={addButton}
+          name="Add exercise"
+          Icon={Plus}
+          onClick={() => setAdding(true)}
+        />
       </div>
       {error && <Alert>{error}</Alert>}
       <IconButton
@@ -101,9 +105,10 @@ export function RoutineEditor({
       {adding && (
         <AddExerciseSheet exercises={exercises} onPick={add} onClose={() => setAdding(false)} />
       )}
-      {open && openExercise && (
+      {openPrescription && openExercise && (
         <PrescriptionSheet
-          prescription={open}
+          prescription={openPrescription}
+          fallbackFocus={addButton}
           exercise={openExercise}
           onDone={(changed) => {
             setPrescriptions((current) =>
@@ -112,7 +117,7 @@ export function RoutineEditor({
             setOpenId(undefined)
           }}
           onRemove={() => {
-            setPrescriptions((current) => current.filter((each) => each.id !== open.id))
+            setPrescriptions((current) => current.filter((each) => each.id !== openPrescription.id))
             setOpenId(undefined)
           }}
           onClose={() => setOpenId(undefined)}

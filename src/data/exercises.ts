@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
+import { isLive } from './live.ts'
 import { addRecord, updateRecord, type StoredRecord } from './records.ts'
 
 export type MeasureType = 'reps' | 'seconds'
@@ -13,9 +14,7 @@ export interface Exercise extends StoredRecord {
 export function useExercises(): Exercise[] | undefined {
   return useLiveQuery(async () => {
     const all = await db.exercises.toArray()
-    return all
-      .filter((exercise) => exercise.deletedAt === null)
-      .sort((a, b) => a.name.localeCompare(b.name))
+    return all.filter(isLive).sort((a, b) => a.name.localeCompare(b.name))
   })
 }
 

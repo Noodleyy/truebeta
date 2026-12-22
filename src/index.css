@@ -17,6 +17,7 @@
   --color-accent: #4a2382;
   --color-on-accent: #ffffff;
   --color-danger: #a81f2d;
+  --color-backdrop: rgb(0 0 0 / 50%);
 
   --color-routine-1-fill: #f2603c;
   --color-routine-1-on: #2e0700;

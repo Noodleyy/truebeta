@@ -1,5 +1,5 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type RefObject } from 'react'
 import { renameExercise, type Exercise } from '../../data/exercises.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -8,6 +8,7 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useSave } from '../useSave.ts'
+import { measureTypes } from './measureTypes.ts'
 
 const isValid = ({ min, max }: Range) => min <= max
 
@@ -17,27 +18,38 @@ export function PrescriptionSheet({
   onDone,
   onRemove,
   onClose,
+  fallbackFocus,
 }: {
   prescription: Prescription
   exercise: Exercise
   onDone: (prescription: Prescription) => void
   onRemove: () => void
   onClose: () => void
+  fallbackFocus: RefObject<HTMLButtonElement | null>
 }) {
   const [sets, setSets] = useState(prescription.sets)
   const [amount, setAmount] = useState(prescription.amount)
   const [name, setName] = useState(exercise.name)
-  const unit = exercise.measureType === 'reps' ? 'reps' : 'seconds'
+  const unit = measureTypes[exercise.measureType].label.toLowerCase()
   const invalid = !isValid(sets) ? 'sets' : !isValid(amount) ? unit : undefined
 
   const { error, save } = useSave()
 
+  const newName = name.trim()
+
+  /** Stores a changed name. False when that is not possible. */
   const rename = async () => {
-    if (name.trim()) await save(() => renameExercise(exercise.id, name.trim()))
+    if (!newName) return false
+    if (newName === exercise.name) return true
+    return save(() => renameExercise(exercise.id, newName))
+  }
+
+  const done = async () => {
+    if (!invalid && (await rename())) onDone({ ...prescription, sets, amount })
   }
 
   return (
-    <Sheet title={exercise.name} onClose={onClose}>
+    <Sheet title={exercise.name} onClose={onClose} fallbackFocus={fallbackFocus}>
       <form
         className="flex items-end gap-2"
         onSubmit={(event) => {
@@ -55,6 +67,7 @@ export function PrescriptionSheet({
         <IconButton type="submit" name="Rename" Icon={Pencil} />
       </form>
 
+      {!newName && <Alert>Give the exercise a name.</Alert>}
       {error && <Alert>{error}</Alert>}
 
       <RangeSteppers label="sets" range={sets} onChange={setSets} />
@@ -69,10 +82,8 @@ export function PrescriptionSheet({
           variant="primary"
           className="flex-1"
           // Not `disabled`: it stays focusable, so that it can be found and explained.
-          aria-disabled={invalid !== undefined}
-          onClick={() => {
-            if (!invalid) onDone({ ...prescription, sets, amount })
-          }}
+          aria-disabled={invalid !== undefined || !newName}
+          onClick={() => void done()}
         />
       </div>
     </Sheet>

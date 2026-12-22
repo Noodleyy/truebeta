@@ -69,6 +69,17 @@ describe('persistent storage', () => {
     expect(persist).toHaveBeenCalledTimes(1)
   })
 
+  it('does not call a stored record unsaved when the request itself fails', async () => {
+    fakeBrowser()
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Not allowed', 'SecurityError')
+    })
+
+    await saveARoutine('One')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('is not asked for again once granted', async () => {
     const persist = fakeBrowser({ persisted: true })
     await saveARoutine('One')

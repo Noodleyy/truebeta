@@ -5,6 +5,9 @@ test(
   'the three tabs open their screens, and a reload keeps the screen',
   { tag: '@smoke' },
   async ({ page, expectScreen, hasTouch }) => {
+    // Many axe scans, each in light and dark: close to the default timeout in Firefox.
+    test.slow()
+
     await page.goto('/')
     await expectScreen('Home')
 

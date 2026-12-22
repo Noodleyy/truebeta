@@ -49,3 +49,16 @@ test('Escape closes a sheet and returns focus to what opened it', async ({
     await expect(opener).toBeFocused()
   }
 })
+
+test('removing a Prescription moves focus to the add button', async ({ page, expectScreen }) => {
+  await page.goto('/routines/new')
+  await expectScreen('New routine')
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByRole('textbox', { name: 'New exercise' }).fill('Plank')
+  await page.getByRole('button', { name: 'Create exercise' }).click()
+
+  await page.getByRole('button', { name: /Plank/ }).press('Enter')
+  await page.getByRole('button', { name: 'Remove from routine' }).press('Enter')
+
+  await expect(page.getByRole('button', { name: 'Add exercise' })).toBeFocused()
+})

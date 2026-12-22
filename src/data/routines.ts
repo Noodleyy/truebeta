@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
+import { isLive } from './live.ts'
 import { addRecord, updateRecord, type StoredRecord } from './records.ts'
 
 /** A single number is a range whose ends are equal. */
@@ -27,9 +28,7 @@ type RoutineFields = Pick<Routine, 'name' | 'prescriptions'>
 export function useRoutines(): Routine[] | undefined {
   return useLiveQuery(async () => {
     const all = await db.routines.toArray()
-    return all
-      .filter((routine) => routine.deletedAt === null)
-      .sort((a, b) => a.createdAt - b.createdAt)
+    return all.filter(isLive).sort((a, b) => a.createdAt - b.createdAt)
   })
 }
 
@@ -37,7 +36,7 @@ export function useRoutines(): Routine[] | undefined {
 export function useRoutine(id: string): Routine | null | undefined {
   return useLiveQuery(async () => {
     const routine = await db.routines.get(id)
-    return routine && routine.deletedAt === null ? routine : null
+    return routine && isLive(routine) ? routine : null
   }, [id])
 }
 
