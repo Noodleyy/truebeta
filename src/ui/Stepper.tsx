@@ -1,0 +1,33 @@
+import { Minus, Plus } from 'lucide-react'
+import { IconButton } from './Button.tsx'
+
+/** A whole number set with minus and plus. */
+export function Stepper({
+  label,
+  value,
+  min,
+  onChange,
+}: {
+  /** Lower case, such as "sets from". */
+  label: string
+  value: number
+  min: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <IconButton
+        name={`Decrease ${label}`}
+        Icon={Minus}
+        onClick={() => onChange(Math.max(min, value - 1))}
+      />
+      <output
+        aria-label={label.charAt(0).toUpperCase() + label.slice(1)}
+        className="min-w-10 text-center text-xl font-bold tabular-nums"
+      >
+        {value}
+      </output>
+      <IconButton name={`Increase ${label}`} Icon={Plus} onClick={() => onChange(value + 1)} />
+    </div>
+  )
+}

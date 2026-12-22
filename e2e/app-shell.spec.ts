@@ -25,8 +25,8 @@ test('a deep link opens its screen', async ({ page, expectScreen }) => {
 })
 
 test('the tabs work with the keyboard', async ({ page, expectScreen }) => {
-  await page.goto('/')
-  await expectScreen('Home')
+  await page.goto('/progress')
+  await expectScreen('Progress')
 
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')

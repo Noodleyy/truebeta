@@ -17,6 +17,21 @@ export default defineConfig(
     },
   },
   {
+    // All access to stored data goes through src/data/ (ADR 0003).
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/data/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['dexie', 'dexie-react-hooks'],
+          patterns: [{ group: ['**/data/db.ts'], message: 'Use the functions in src/data/.' }],
+        },
+      ],
+    },
+  },
+  { files: ['src/test/**'], rules: { 'no-restricted-imports': 'off' } },
+  {
     // React only lives in src/: Playwright's `use` is not a hook.
     files: ['src/**/*.{ts,tsx}'],
     // reactHooks includes the React Compiler rules.
