@@ -40,4 +40,4 @@ CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `d
 
 ## Deployment
 
-Origin, routing, CSP coding rules and host requirements: see `docs/deployment.md`. Testing on an Android phone: see `docs/development.md`.
+Origin, routing, CSP coding rules, the host, and how releases go live: see `docs/deployment.md`. Testing on an Android phone: see `docs/development.md`.
