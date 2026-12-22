@@ -5,7 +5,7 @@ How the app is styled and how UI components are built. Decided in [Styling and c
 ## Styling
 
 - **Tailwind CSS 4** through `@tailwindcss/vite`. It compiles to a static CSS file, so it passes `style-src 'self'`. Its packages run no install scripts, so it works with `ignore-scripts=true` (ADR 0001).
-- Define colours as **semantic tokens** in `@theme` (for example `surface`, `text-muted`, `accent`, `danger`), each with a light and a dark value. Components use only the tokens, never raw palette colours, so the theme can change in one place.
+- Define colours as **semantic tokens** in `@theme` (for example `surface`, `text-muted`, `accent`, `danger`), each with a light and a dark value. Components use only the tokens, never raw palette colours, so the theme can change in one place. The values, and how a Routine gets its colour: see `docs/colours.md`.
 - Use `clsx` for conditional classes. Do not add `tailwind-merge` or `cva`: components in `src/ui/` have a small, fixed set of variants.
 - `prettier-plugin-tailwindcss` sorts class names.
 - Use React `style={{…}}` props only for values computed at runtime. They are allowed under the CSP.

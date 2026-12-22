@@ -20,7 +20,7 @@ Test tools, Playwright projects, coverage rules and testing standards: see `docs
 
 ## UI
 
-Styling (Tailwind 4), components (native HTML first, React Aria Components), icons, charts, dark mode and the WCAG 2.2 AA target: see `docs/ui.md`.
+Styling (Tailwind 4), components (native HTML first, React Aria Components), icons, charts, dark mode and the WCAG 2.2 AA target: see `docs/ui.md`. The palette and Routine colours: see `docs/colours.md`.
 
 ## Screens
 
