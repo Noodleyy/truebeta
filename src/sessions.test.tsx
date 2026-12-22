@@ -14,6 +14,15 @@ async function startSession(user: UserEvent, exercises: [string, 'Reps' | 'Secon
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 const check = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Log set' }))
+/** Logs the three Sets of the Exercise on screen, each once the one before it shows. */
+async function logThree(user: UserEvent, value: string) {
+  await check(user)
+  await screen.findByRole('button', { name: `Set 1, ${value}` })
+  await check(user)
+  await screen.findByRole('button', { name: `Set 2, ${value}` })
+  await check(user)
+}
+
 const sets = () =>
   within(screen.getByRole('group', { name: 'Sets' }))
     .getAllByRole('button', { name: /^Set \d/ })
@@ -28,9 +37,9 @@ describe('logging a Session', () => {
     ])
 
     await heading('Pull-up')
-    for (let i = 0; i < 3; i++) await check(user)
+    await logThree(user, '5 reps')
     await heading('Plank')
-    for (let i = 0; i < 3; i++) await check(user)
+    await logThree(user, '10 seconds')
 
     await screen.findByRole('textbox', { name: 'Note' })
     const logged = screen.getByRole('list', { name: 'Logged' })
