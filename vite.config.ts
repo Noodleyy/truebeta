@@ -29,7 +29,8 @@ export default defineConfig(({ mode }) => ({
         'src/**/*.test.{ts,tsx}',
         'src/test/**',
       ],
-      reporter: ['text', 'text-summary'],
+      // The file is what CI puts in its job summary.
+      reporter: ['text', 'text-summary', ['text-summary', { file: 'summary.txt' }]],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
   },

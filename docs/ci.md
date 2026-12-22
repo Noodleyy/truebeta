@@ -16,13 +16,14 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 2. **e2e** (after checks): `npx playwright install --with-deps firefox chromium webkit`, then Playwright against the production build in the four projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
 
 - Coverage is a gate only; its summary goes to the job summary. No coverage data is sent to an outside service (no Codecov).
-- **PR title check**: an inline step, no third-party action, on `pull_request` types `opened`, `edited`, `synchronize`. It reads the title through `env` (never interpolated into the script) and matches it against Conventional Commits.
+- **PR title check** (`pr-title.yml`, a workflow of its own so that editing a title does not rerun CI): an inline step, no third-party action, on `pull_request` types `opened`, `edited`, `synchronize`, `reopened`. It reads the title through `env` (never interpolated into the script) and matches it against Conventional Commits.
 - The repo is private, so GitHub cannot require checks before merge: check CI by hand before merging.
 
 ## Release workflow (`release-please.yml`)
 
 - Runs on push to `main` with the pinned `googleapis/release-please-action` and the default `GITHUB_TOKEN` (no PAT, no GitHub App). Settings come from [Git workflow, versioning and changelog](https://github.com/Noodleyy/boulderingtrainnig/issues/3).
 - Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
+- `initial-version` in `release-please-config.json` makes the first release PR propose 0.1.0; without it release-please proposes 1.0.0.
 - PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so release PRs get no CI. Accepted: they only touch the changelog, manifest and version.
 
 ## Deploy workflow (`deploy.yml`)
