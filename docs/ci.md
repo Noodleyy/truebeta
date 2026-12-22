@@ -13,7 +13,10 @@ How checks, dependency updates and vulnerability handling work in this repo. Dec
 Runs on `pull_request` and on push to `main`, on Linux runners only.
 
 1. **checks**: `npm ci`, `npm audit signatures`, `npm audit --omit=dev --audit-level=high`, `tsc --noEmit`, ESLint, Prettier check, Knip, Vitest with coverage, `vite build`.
-2. **e2e** (after checks): `npx playwright install --with-deps firefox chromium webkit`, then Playwright against the production build in the four projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
+2. **e2e** (after checks): `npx playwright install --with-deps firefox chromium webkit`, then Playwright with 2 workers against the production build in the four projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
+   - Before the install, the job removes the Azure Ubuntu mirror from `/etc/apt/apt-mirrors.txt`: it is sometimes slow enough to make the install take 9 minutes instead of under one.
+   - The job stops after 15 minutes (`timeout-minutes`). Raise this as tests are added.
+   - Browsers and system packages are not cached, and the Playwright container image is not used: Dependabot does not appear to update `container:` images. Decided in [Speed up the Playwright browser install in CI](https://github.com/Noodleyy/boulderingtrainnig/issues/61).
 
 - Coverage is a gate only; its summary goes to the job summary. No coverage data is sent to an outside service (no Codecov).
 - **PR title check** (`pr-title.yml`, a workflow of its own so that editing a title does not rerun CI): an inline step, no third-party action, on `pull_request` types `opened`, `edited`, `synchronize`, `reopened`. It reads the title through `env` (never interpolated into the script) and matches it against Conventional Commits.

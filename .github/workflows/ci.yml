@@ -40,6 +40,8 @@ jobs:
   e2e:
     needs: checks
     runs-on: ubuntu-latest
+    # A normal run is well under 5 minutes. Raise this as tests are added.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,6 +51,12 @@ jobs:
           node-version: 26
           check-latest: true
       - run: npm ci
+      # The runner's first apt mirror is sometimes so slow that the system
+      # packages take 9 minutes; without it apt uses archive.ubuntu.com.
+      - name: Skip the Azure apt mirror
+        run: |
+          sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+          cat /etc/apt/apt-mirrors.txt
       - run: npx playwright install --with-deps firefox chromium webkit
       - run: npm run e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
