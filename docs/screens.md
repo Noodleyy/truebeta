@@ -1,0 +1,71 @@
+# Screens and logging flow
+
+The v0.1 screens and how they behave. Decided in [Mobile-first screens and logging flow](https://github.com/Noodleyy/boulderingtrainnig/issues/15). The clickable prototype is `prototypes/15-logging-flow/round-2.html` on the branch `prototype/15-logging-flow`; it is throwaway code, so rebuild from this document and use the prototype for look and feel only.
+
+## Principles
+
+- **Simple enough for anyone, without technical knowledge.** One thing at a time, one obvious main button per screen. Details sit behind a button.
+- **Icons first, little text.** Actions and tabs show an icon without a visible word.
+- Every icon-only control has an accessible name (`docs/ui.md`), so those names still need translating if the app ever gets a second language.
+- Text stays where an icon cannot carry the meaning: names, values with their unit, screen and sheet titles, form labels, and the backup choices.
+
+## Navigation
+
+Three tabs: **Home**, **History** and **Progress**. Settings opens from Home. Smaller choices open in a bottom sheet (`<dialog>`), and closing it returns focus to the control that opened it.
+
+## Home
+
+- The current week as seven days, with a check mark on days with a logged Session.
+- A list of Routines: icon, name, date last done, and a play button that starts a Session in one tap. Tapping the row opens the Routine.
+- **Continue**, shown when a Session was started today.
+- Actions for a new Routine and for an empty Session.
+
+## Logging a Session
+
+One Exercise fills the screen:
+
+- Progress through the Session's Exercises, the Exercise name, and small hints: the prescribed range, last time's value for this Set, and the rest.
+- One large number with minus and plus. It can also be typed.
+- The Sets as circles: a logged Set shows its value, an empty one its number. Tapping one selects it for editing; a plus adds a Set.
+- Added weight and Progression step as two buttons that open a sheet.
+- One main check button. It logs the Set and moves to the next empty Set, then to the next Exercise, then to the summary.
+- A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early.
+
+The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/boulderingtrainnig/issues/9), where the field was shown empty.
+
+## Finishing
+
+- A Session still has no status. The summary lists what was logged, offers a note, and its main button only goes Home.
+- A Session without a logged Set and without a note is discarded when the user leaves it, and never shows up in History.
+- Deleting a Session can be undone from a short message, instead of asking for confirmation first.
+
+## History
+
+A list of Sessions, newest first: Routine icon, name and date. Opening one shows the same summary, where every Exercise can still be edited. The start date and time can be changed there too.
+
+## Progress
+
+- A list of Exercises with the latest result and a small trend line.
+- **Every Exercise gets the same chart**, flexibility included: the domain model does not mark an Exercise as flexibility, so the app cannot treat it differently.
+- The chart shows the best Set per Session over the whole history, in reps or seconds. When Added weight was used, a second chart shows the weight.
+- With a Progression ladder, the line breaks at each change of step, because values on different steps cannot be compared.
+- The best result shown is the best Set on the current Progression step. It does not take Added weight into account.
+- A button switches to a table with the same data.
+- This is good enough for v0.1 and may change later. Known weak spot: an Exercise used in two Routines with different weights gives a zigzag line.
+
+## Editing
+
+- **Routine**: name, icon, and its Prescriptions in order. A Prescription is edited in a sheet, with minus and plus for both ends of each range.
+- **Exercise**: name, Measure type as two large choices (Reps or Seconds, only while it has not been logged), and an optional Progression ladder.
+
+### Routine icon
+
+Each Routine has an icon, chosen from a small fixed set. It is part of the Routine record and of the export file. Store our own key for the icon, not the Lucide name, so a renamed icon in the library never touches the data. The set must not reuse icons that already mean an action in the app.
+
+## Settings
+
+States that data stays on this device, and offers saving and opening a backup (`docs/export-format.md`).
+
+## Colours
+
+The prototype's colours are the working palette until [Colour scheme](https://github.com/Noodleyy/boulderingtrainnig/issues/25) is decided. The coloured circle behind a Routine icon is not stored in the data.
