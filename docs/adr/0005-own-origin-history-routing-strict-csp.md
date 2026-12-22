@@ -13,5 +13,5 @@ The app is served from the root (`/`) of an origin of its own, uses history rout
 - Vite `base`, the router `basename`, the manifest `scope` and `start_url` are all `/`. Preview deploys and tests run on other origins, so they never touch real data.
 - Offline navigation is served by Workbox `navigateFallback: 'index.html'`; the host must also fall back to `index.html` for unknown paths.
 - Ruled out: inline `<script>` and `<style>` elements, CDNs and Google Fonts (self-host fonts or use the system font), runtime CSS-in-JS that injects `<style>` tags (styled-components, Emotion, and so MUI), `eval`. Allowed: React `style={{…}}` props (set through CSSOM), CSS compiled to static files, SVG chart libraries that inject no `<style>`.
-- `vite-plugin-pwa` uses `injectRegister: 'script'` (an external `registerSW.js`, not inline).
+- `vite-plugin-pwa` registers the service worker through `virtual:pwa-register` with `injectRegister: false`, so the registration is part of the app's own bundle, not an inline script.
 - The policy lives in one shared config file used by `vite preview` and, later, the host; Playwright fails on any CSP violation. See `docs/deployment.md`.

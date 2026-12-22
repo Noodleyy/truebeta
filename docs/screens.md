@@ -19,6 +19,7 @@ Three tabs: **Home**, **History** and **Progress**. Settings opens from Home. Sm
 - A list of Routines: icon, name, date last done, and a play button that starts a Session in one tap. Tapping the row opens the Routine.
 - **Continue**, shown when a Session was started today.
 - Actions for a new Routine and for an empty Session.
+- Without Routines, a hologram of the first one. At most one card at a time, for a backup or for installing. See `docs/first-run-install-update.md`.
 
 ## Logging a Session
 
@@ -64,7 +65,7 @@ Each Routine has an icon, chosen from a small fixed set. It is part of the Routi
 
 ## Settings
 
-States that data stays on this device, and offers saving and opening a backup (`docs/export-format.md`).
+Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`.
 
 ## Colours
 

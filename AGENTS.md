@@ -26,6 +26,10 @@ Styling (Tailwind 4), components (native HTML first, React Aria Components), ico
 
 The v0.1 screens, navigation, logging flow and what the progress chart shows: see `docs/screens.md`.
 
+## First run, install and updates
+
+Empty screens, installing, storage and offline status, the backup notice, and how a new version takes over: see `docs/first-run-install-update.md`.
+
 ## Export and import
 
 File format, versioning, validation and the Merge/Replace rules: see `docs/export-format.md`.
