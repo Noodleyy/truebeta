@@ -11,7 +11,7 @@ import { NumberField } from '../../ui/NumberField.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { SetButton } from '../../ui/SetButton.tsx'
 import { describeDose } from '../routine/dose.ts'
-import { describeValues, measureTypes } from '../routine/measureTypes.ts'
+import { measureTypes } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
 import { nextEmpty, type Position } from './position.ts'
 import { useSessionId } from './useSessionId.ts'
@@ -125,7 +125,9 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
           {current.sets.map((set, index) => (
             <SetButton
               key={index}
-              name={`Set ${index + 1}, ${set ? describeValues([set.value], set.measureType) : 'empty'}`}
+              name={`Set ${index + 1}, ${
+                set ? `${set.value} ${measureTypes[set.measureType].label.toLowerCase()}` : 'empty'
+              }`}
               logged={set !== null}
               selected={index === position.set}
               onClick={() => setPosition({ exercise: position.exercise, set: index })}
