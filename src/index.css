@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+
+/*
+ * The Sunset palette (docs/colours.md) as semantic tokens. Light values here,
+ * dark values below. Components use only these: the default palette is off.
+ */
+@theme static {
+  --color-*: initial;
+
+  --color-bg: #e4d9e2;
+  --color-surface: #fbf5f7;
+  --color-card: #ffffff;
+  --color-text: #251233;
+  --color-muted: #62506e;
+  --color-edge: #87748f;
+  --color-fill: #f1e6ee;
+  --color-accent: #4a2382;
+  --color-on-accent: #ffffff;
+  --color-danger: #a81f2d;
+
+  --color-routine-1-fill: #f2603c;
+  --color-routine-1-on: #2e0700;
+  --color-routine-1-line: #c23a17;
+  --color-routine-2-fill: #b8247a;
+  --color-routine-2-on: #ffffff;
+  --color-routine-2-line: #b8247a;
+  --color-routine-3-fill: #6d3bd1;
+  --color-routine-3-on: #ffffff;
+  --color-routine-3-line: #6d3bd1;
+  --color-routine-4-fill: #ff9f8f;
+  --color-routine-4-on: #360a02;
+  --color-routine-4-line: #bd3f2b;
+  --color-routine-5-fill: #2b4596;
+  --color-routine-5-on: #ffffff;
+  --color-routine-5-line: #2b4596;
+  --color-routine-6-fill: #f5a3cf;
+  --color-routine-6-on: #38062a;
+  --color-routine-6-line: #b03a82;
+}
+
+@layer theme {
+  :root {
+    color-scheme: light dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #08040f;
+      --color-surface: #150c22;
+      --color-card: #231735;
+      --color-text: #faf0fb;
+      --color-muted: #c2b0cf;
+      --color-edge: #917fa1;
+      --color-fill: #392a4e;
+      --color-accent: #ffb199;
+      --color-on-accent: #3a0f00;
+      --color-danger: #ffb0b0;
+
+      --color-routine-1-fill: #ff7d5c;
+      --color-routine-1-on: #2e0700;
+      --color-routine-1-line: #ff7d5c;
+      --color-routine-2-fill: #f27ab9;
+      --color-routine-2-on: #380022;
+      --color-routine-2-line: #f27ab9;
+      --color-routine-3-fill: #ae8dff;
+      --color-routine-3-on: #190648;
+      --color-routine-3-line: #ae8dff;
+      --color-routine-4-fill: #ffb0a2;
+      --color-routine-4-on: #360a02;
+      --color-routine-4-line: #ffb0a2;
+      --color-routine-5-fill: #8ba6f5;
+      --color-routine-5-on: #051446;
+      --color-routine-5-line: #8ba6f5;
+      --color-routine-6-fill: #f9b4d9;
+      --color-routine-6-on: #38062a;
+      --color-routine-6-line: #f9b4d9;
+    }
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
+}

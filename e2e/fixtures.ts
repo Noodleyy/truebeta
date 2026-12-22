@@ -1,0 +1,54 @@
+import AxeBuilder from '@axe-core/playwright'
+import { test as base, expect, type Page } from '@playwright/test'
+
+export { expect }
+
+async function expectNoAxeViolations(page: Page) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations, `axe violations in ${colorScheme} mode`).toEqual([])
+  }
+  await page.emulateMedia({ colorScheme: null })
+}
+
+/**
+ * Every test imports `test` from here: it fails on any CSP violation.
+ * `expectScreen` waits for a screen and scans it with axe in light and dark;
+ * use it for every screen a test visits (docs/testing.md).
+ */
+export const test = base.extend<{
+  cspViolations: string[]
+  expectScreen: (title: string) => Promise<void>
+}>({
+  cspViolations: [
+    async ({ page }, use) => {
+      const violations: string[] = []
+      await page.exposeFunction('reportCspViolation', (violation: string) => {
+        violations.push(violation)
+      })
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          const { reportCspViolation } = window as unknown as {
+            reportCspViolation: (violation: string) => void
+          }
+          reportCspViolation(`${event.violatedDirective} blocked ${event.blockedURI}`)
+        })
+      })
+      page.on('console', (message) => {
+        if (/content.security.policy/i.test(message.text())) violations.push(message.text())
+      })
+
+      await use(violations)
+
+      expect(violations, 'CSP violations').toEqual([])
+    },
+    { auto: true },
+  ],
+  expectScreen: async ({ page }, use) => {
+    await use(async (title) => {
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+  },
+})
