@@ -83,6 +83,7 @@ describe('the number', () => {
     await click(user, 'Decrease reps')
     await check(user)
     await circle('Set 1, 6 reps')
+    expect(screen.getByText('reps')).toBeDefined()
     expect(number().value).toBe('5')
 
     await type(user, '12')
@@ -228,7 +229,7 @@ describe('Sessions', () => {
     await circle('Set 1, 9 reps')
   })
 
-  it('keeps its own copy of the plan when the Routine changes', async () => {
+  it('keeps its own copy of the Prescriptions when the Routine changes', async () => {
     const { user } = renderApp('/')
     await startSession(user, [['Pull-up', 'Reps']])
     await heading('Pull-up')

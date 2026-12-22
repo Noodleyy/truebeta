@@ -9,7 +9,7 @@ import { Alert } from '../../ui/Alert.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { TextArea } from '../../ui/TextArea.tsx'
-import { measureTypes } from '../routine/measureTypes.ts'
+import { describeValues } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
 import { sessionDate, sessionName } from './describeSession.ts'
 import { useSessionId } from './useSessionId.ts'
@@ -33,11 +33,12 @@ export function SummaryScreen() {
 /** Such as "5 · 5 · 4 reps" or "10 · 9 s". Each Set says what it counts. */
 function describeSets(sets: LoggedSet[]) {
   return [...new Set(sets.map((set) => set.measureType))]
-    .map((measureType) => {
-      const { suffix, label } = measureTypes[measureType]
-      const group = sets.filter((set) => set.measureType === measureType)
-      return `${group.map((set) => set.value).join(' · ')}${suffix || ` ${label.toLowerCase()}`}`
-    })
+    .map((measureType) =>
+      describeValues(
+        sets.filter((set) => set.measureType === measureType).map((set) => set.value),
+        measureType,
+      ),
+    )
     .join(', ')
 }
 

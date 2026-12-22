@@ -9,8 +9,9 @@ import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { NumberField } from '../../ui/NumberField.tsx'
 import { Screen } from '../../ui/Screen.tsx'
+import { SetButton } from '../../ui/SetButton.tsx'
 import { describeDose } from '../routine/dose.ts'
-import { measureTypes } from '../routine/measureTypes.ts'
+import { describeValues, measureTypes } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
 import { nextEmpty, type Position } from './position.ts'
 import { useSessionId } from './useSessionId.ts'
@@ -22,14 +23,14 @@ export function LogScreen() {
   if (!session || !exercises) return null
   // A Routine without Exercises leaves nothing to log.
   if (session.exercises.length === 0) return <Navigate to={paths.summary(session.id)} replace />
-  return <Logger key={session.id} session={session} exercises={exercises} />
+  return <SessionLogger key={session.id} session={session} exercises={exercises} />
 }
 
 /** A whole number of at least one, or `undefined`. */
 const toValue = (text: string) => (/^[1-9]\d*$/.test(text.trim()) ? Number(text) : undefined)
 
 /** One Exercise fills the screen (docs/screens.md). */
-function Logger({ session, exercises }: { session: Session; exercises: Exercise[] }) {
+function SessionLogger({ session, exercises }: { session: Session; exercises: Exercise[] }) {
   const navigate = useNavigate()
   // Where to carry on is read from the Sets, so it survives a reload.
   const [position, setPosition] = useState<Position>(() => {
@@ -58,7 +59,7 @@ function Logger({ session, exercises }: { session: Session; exercises: Exercise[
   const place = `${current.id}:${position.set}`
   const text = draft?.place === place ? draft.text : String(suggestion)
   const value = toValue(text)
-  const type = (next: string) => setDraft({ place, text: next })
+  const changeDraft = (next: string) => setDraft({ place, text: next })
 
   const confirm = async () => {
     if (value === undefined) return
@@ -66,8 +67,11 @@ function Logger({ session, exercises }: { session: Session; exercises: Exercise[
     await save(async () => {
       await logSet(session.id, current.id, position.set, set)
       setDraft(undefined)
+      // Assigned by index: a Set added a moment ago may not be in `current` yet.
+      const sets = [...current.sets]
+      sets[position.set] = set
       const after = session.exercises.map((each) =>
-        each.id === current.id ? { ...each, sets: each.sets.with(position.set, set) } : each,
+        each.id === current.id ? { ...each, sets } : each,
       )
       const next = nextEmpty(after, position)
       if (next) setPosition(next)
@@ -83,7 +87,7 @@ function Logger({ session, exercises }: { session: Session; exercises: Exercise[
 
   return (
     <Screen title={exercise.name} back={paths.home()}>
-      <Progress current={position.exercise} total={session.exercises.length} />
+      <SessionProgress current={position.exercise} total={session.exercises.length} />
       <p className="text-center text-muted">{describeDose(prescription, exercise.measureType)}</p>
 
       <form
@@ -98,35 +102,36 @@ function Logger({ session, exercises }: { session: Session; exercises: Exercise[
           <IconButton
             name={`Decrease ${unit.toLowerCase()}`}
             Icon={Minus}
-            onClick={() => type(String(Math.max(1, (value ?? suggestion) - 1)))}
+            onClick={() => changeDraft(String(Math.max(1, (value ?? suggestion) - 1)))}
           />
-          <NumberField label={unit} value={text} onChange={(event) => type(event.target.value)} />
+          <NumberField
+            label={unit}
+            value={text}
+            onChange={(event) => changeDraft(event.target.value)}
+          />
           <IconButton
             name={`Increase ${unit.toLowerCase()}`}
             Icon={Plus}
-            onClick={() => type(String((value ?? suggestion) + 1))}
+            onClick={() => changeDraft(String((value ?? suggestion) + 1))}
           />
         </div>
+        {/* The field's own name says it to a screen reader. */}
+        <p aria-hidden className="-mt-3 text-muted">
+          {unit.toLowerCase()}
+        </p>
         {value === undefined && <Alert>Enter a whole number, at least 1.</Alert>}
 
         <div role="group" aria-label="Sets" className="flex flex-wrap justify-center gap-2">
           {current.sets.map((set, index) => (
-            <button
+            <SetButton
               key={index}
-              type="button"
-              aria-label={`Set ${index + 1}, ${
-                set ? `${set.value} ${measureTypes[set.measureType].label.toLowerCase()}` : 'empty'
-              }`}
-              aria-current={index === position.set}
+              name={`Set ${index + 1}, ${set ? describeValues([set.value], set.measureType) : 'empty'}`}
+              logged={set !== null}
+              selected={index === position.set}
               onClick={() => setPosition({ exercise: position.exercise, set: index })}
-              className={clsx(
-                'size-12 cursor-pointer rounded-full border-2 font-bold tabular-nums',
-                set ? 'border-accent bg-accent text-on-accent' : 'border-edge text-muted',
-                index === position.set && 'ring-2 ring-accent ring-offset-4 ring-offset-surface',
-              )}
             >
               {set ? set.value : index + 1}
-            </button>
+            </SetButton>
           ))}
           <IconButton
             name="Add set"
@@ -153,7 +158,7 @@ function Logger({ session, exercises }: { session: Session; exercises: Exercise[
 }
 
 /** The Exercises of the Session as segments, filled up to the one on screen. */
-function Progress({ current, total }: { current: number; total: number }) {
+function SessionProgress({ current, total }: { current: number; total: number }) {
   return (
     <div role="img" aria-label={`Exercise ${current + 1} of ${total}`} className="flex gap-1">
       {Array.from({ length: total }, (_, index) => (

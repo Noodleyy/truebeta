@@ -23,7 +23,7 @@ export interface SessionExercise {
 export interface Session extends StoredRecord {
   startedAt: number
   note: string
-  /** For display only: nothing of the plan is read through it (ADR 0004). */
+  /** For display only: no Prescription is read through it (ADR 0004). */
   routineId: string | null
   prescriptions: Prescription[]
   exercises: SessionExercise[]
