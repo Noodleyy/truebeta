@@ -6,11 +6,8 @@ export function useSave() {
   const [error, setError] = useState<string>()
   const busy = useRef(false)
 
-  /** True when the write succeeded. */
-  const save = async (write: () => Promise<void>) => {
-    // A double tap must not store the same thing twice.
-    if (busy.current) return false
-    busy.current = true
+  /** For writes that may follow each other at once, such as typing. True when it succeeded. */
+  const saveEach = async (write: () => Promise<void>) => {
     setError(undefined)
     try {
       await write()
@@ -22,10 +19,20 @@ export function useSave() {
           : 'This was not saved. Try again.',
       )
       return false
+    }
+  }
+
+  /** True when the write succeeded. */
+  const save = async (write: () => Promise<void>) => {
+    // A double tap must not store the same thing twice.
+    if (busy.current) return false
+    busy.current = true
+    try {
+      return await saveEach(write)
     } finally {
       busy.current = false
     }
   }
 
-  return { error, save }
+  return { error, save, saveEach }
 }

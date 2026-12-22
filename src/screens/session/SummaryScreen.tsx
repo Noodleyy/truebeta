@@ -1,0 +1,90 @@
+import { Check } from 'lucide-react'
+import { useState } from 'react'
+import { Navigate } from 'react-router'
+import { useExercises, type Exercise } from '../../data/exercises.ts'
+import { useRoutineNames } from '../../data/routines.ts'
+import { setSessionNote, useSession, type LoggedSet, type Session } from '../../data/sessions.ts'
+import { paths } from '../../routes.ts'
+import { Alert } from '../../ui/Alert.tsx'
+import { IconLink } from '../../ui/IconLink.tsx'
+import { Screen } from '../../ui/Screen.tsx'
+import { TextArea } from '../../ui/TextArea.tsx'
+import { measureTypes } from '../routine/measureTypes.ts'
+import { useSave } from '../useSave.ts'
+import { sessionDate, sessionName } from './describeSession.ts'
+import { useSessionId } from './useSessionId.ts'
+
+export function SummaryScreen() {
+  const session = useSession(useSessionId())
+  const exercises = useExercises()
+  const routineNames = useRoutineNames()
+  if (session === null) return <Navigate to={paths.home()} replace />
+  if (!session || !exercises || !routineNames) return null
+  return (
+    <Summary
+      key={session.id}
+      session={session}
+      exercises={exercises}
+      name={sessionName(session, routineNames)}
+    />
+  )
+}
+
+/** Such as "5 · 5 · 4 reps" or "10 · 9 s". Each Set says what it counts. */
+function describeSets(sets: LoggedSet[]) {
+  return [...new Set(sets.map((set) => set.measureType))]
+    .map((measureType) => {
+      const { suffix, label } = measureTypes[measureType]
+      const group = sets.filter((set) => set.measureType === measureType)
+      return `${group.map((set) => set.value).join(' · ')}${suffix || ` ${label.toLowerCase()}`}`
+    })
+    .join(', ')
+}
+
+/** What was logged, shown after the last Exercise and from History. */
+function Summary({
+  session,
+  exercises,
+  name,
+}: {
+  session: Session
+  exercises: Exercise[]
+  name: string
+}) {
+  // The field keeps its own text: the stored one arrives a moment later, which moves the cursor.
+  const [note, setNote] = useState(session.note)
+  const { error, saveEach } = useSave()
+
+  const logged = session.exercises
+    .map((each) => ({ ...each, done: each.sets.filter((set) => set !== null) }))
+    .filter((each) => each.done.length > 0)
+
+  return (
+    <Screen title={name}>
+      <p className="text-muted">{sessionDate(session)}</p>
+      {logged.length > 0 && (
+        <ul aria-label="Logged" className="divide-y divide-edge rounded-2xl bg-card">
+          {logged.map((each) => (
+            <li key={each.id} className="flex flex-col px-4 py-2">
+              <span className="font-bold break-words">
+                {exercises.find((exercise) => exercise.id === each.exerciseId)?.name}
+              </span>
+              <span className="text-muted">{describeSets(each.done)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <TextArea
+        label="Note"
+        value={note}
+        onChange={(event) => {
+          const next = event.target.value
+          setNote(next)
+          void saveEach(() => setSessionNote(session.id, next))
+        }}
+      />
+      {error && <Alert>{error}</Alert>}
+      <IconLink to={paths.home()} name="Done" Icon={Check} variant="primary" />
+    </Screen>
+  )
+}
