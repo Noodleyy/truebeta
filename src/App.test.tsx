@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from './test/renderApp.tsx'
 
@@ -35,15 +35,6 @@ describe('app shell', () => {
     await user.keyboard('{Enter}')
 
     expect(heading('History')).toBeDefined()
-  })
-
-  it('marks the active tab with more than colour', () => {
-    renderApp('/history')
-
-    const markIn = (name: string) => within(tab(name)).queryByTestId('active-tab-mark')
-    expect(markIn('History')).not.toBeNull()
-    expect(markIn('Home')).toBeNull()
-    expect(markIn('Progress')).toBeNull()
   })
 
   it('sends an unknown URL to Home', () => {

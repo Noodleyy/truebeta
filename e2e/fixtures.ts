@@ -4,12 +4,13 @@ import { test as base, expect, type Page } from '@playwright/test'
 export { expect }
 
 async function expectNoAxeViolations(page: Page) {
+  const wasDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations, `axe violations in ${colorScheme} mode`).toEqual([])
   }
-  await page.emulateMedia({ colorScheme: null })
+  await page.emulateMedia({ colorScheme: wasDark ? 'dark' : 'light' })
 }
 
 /**

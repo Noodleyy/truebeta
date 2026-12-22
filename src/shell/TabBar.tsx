@@ -26,11 +26,14 @@ export function TabBar() {
               {({ isActive }) => (
                 <>
                   <Icon aria-hidden className="size-6" />
-                  {/* The active tab has a bar under its icon, so colour is not the only mark. */}
+                  {/* The active tab has a bar under its icon, so colour is not the only mark. It is
+                      a border, not a background, so it survives forced colours. */}
                   <span
                     aria-hidden
-                    data-testid={isActive ? 'active-tab-mark' : undefined}
-                    className={clsx('h-1 w-8 rounded-full', isActive && 'bg-accent')}
+                    className={clsx(
+                      'w-8 rounded-full border-t-4 border-accent',
+                      !isActive && 'invisible',
+                    )}
                   />
                 </>
               )}
