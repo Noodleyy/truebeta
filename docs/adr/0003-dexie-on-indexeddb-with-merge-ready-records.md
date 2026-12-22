@@ -13,7 +13,7 @@ All app data lives on the device in IndexedDB, accessed through Dexie 4 and `dex
 ## Consequences
 
 - Components never import Dexie: all access goes through `src/data/`, which stamps the timestamps centrally (Dexie hooks or middleware), filters tombstones by default and exposes hooks and functions per domain concept. A future sync layer attaches at this one seam.
-- Tombstones are never purged for now. Media Blobs, if they ship, live in their own table, are excluded from the export and may be hard-deleted.
+- Tombstones are never purged for now, except by a Replace import (ADR 0006). Media Blobs, if they ship, live in their own table, are excluded from the export and may be hard-deleted.
 - Schema changes only move forward: each is a new `db.version(n).stores().upgrade()` with a test (`fake-indexeddb`) that feeds data in the old shape and checks the new one. The export file has its own format version, separate from the schema version.
 - The data layer calls `navigator.storage.persist()` on every start when running installed (`display-mode: standalone`) and after the first write in a browser tab (only once in Firefox, which prompts), and exposes `persisted()` and `estimate()` to the UI. Writes handle `QuotaExceededError`.
 - `crypto.randomUUID()` and service workers need a secure context, so testing on a phone needs HTTPS or USB port-forwarding to `localhost`, not a plain `http://` LAN address.
