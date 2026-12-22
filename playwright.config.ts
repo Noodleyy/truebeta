@@ -7,8 +7,6 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  // Playwright's default is '50%' of the cores: 1 worker on the 2-core CI runner.
-  workers: process.env.CI ? 2 : '50%',
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL, trace: 'retain-on-failure' },
   // Always the production build: the CSP is only sent there (docs/testing.md).
