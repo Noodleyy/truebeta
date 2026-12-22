@@ -25,6 +25,16 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 - Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
 - PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so release PRs get no CI. Accepted: they only touch the changelog, manifest and version.
 
+## Deploy workflow (`deploy.yml`)
+
+Decided in [Host and deployment](https://github.com/Noodleyy/boulderingtrainnig/issues/21); added when the app is first deployed (see `docs/deployment.md`).
+
+- Called by `release-please.yml` when it has created a release (`workflow_call`, on the action's `release_created` output). A separate `on: release` trigger would not work: releases created with `GITHUB_TOKEN` don't start other workflows.
+- Can also be started by hand with a release tag (`workflow_dispatch`), to redeploy an earlier version. Read the limits under *Going live* in `docs/deployment.md` first.
+- Checks out the release tag, runs `npm ci` and `vite build`, and uploads only the build output to the host.
+- The upload key is a GitHub Actions secret, passed only to the upload step.
+- The host's upload script is not downloaded and run at deploy time: commit a reviewed copy, or call the upload endpoint directly.
+
 ## Workflow hardening
 
 - Every action is pinned to a full commit SHA with a `# vX.Y.Z` comment; Dependabot keeps them current.
