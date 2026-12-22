@@ -55,7 +55,7 @@ A list of Sessions, newest first: Routine icon, name and date. Opening one shows
 
 ## Editing
 
-- **Routine**: name, icon, and its Prescriptions in order. A Prescription is edited in a sheet, with minus and plus for both ends of each range.
+- **Routine**: name, icon, colour, and its Prescriptions in order. A Prescription is edited in a sheet, with minus and plus for both ends of each range.
 - **Exercise**: name, Measure type as two large choices (Reps or Seconds, only while it has not been logged), and an optional Progression ladder.
 
 ### Routine icon
@@ -68,4 +68,4 @@ States that data stays on this device, and offers saving and opening a backup (`
 
 ## Colours
 
-The prototype's colours are the working palette until [Colour scheme](https://github.com/Noodleyy/boulderingtrainnig/issues/25) is decided. The coloured circle behind a Routine icon is not stored in the data.
+Each Routine has one Routine colour that follows it through the app. The palette and the rules are in `docs/colours.md`.
