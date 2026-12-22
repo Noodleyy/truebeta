@@ -1,0 +1,25 @@
+# The PR title becomes the squash commit, which release-please reads (docs/ci.md).
+# A workflow of its own, so editing a title does not rerun all of CI.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the title is a Conventional Commit
+        env:
+          # Through env only: a title is untrusted input and must never be part of the script.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^()]+\))?!?: [^ ].*$'
+          if ! [[ "$TITLE" =~ $pattern ]]; then
+            echo '::error::The PR title must be a Conventional Commit, such as "feat: add the week row".'
+            exit 1
+          fi
