@@ -36,6 +36,10 @@ _Avoid_: Target, plan
 A saved, reusable, ordered list of Prescriptions from which a Session is started.
 _Avoid_: Template, workout, plan, program
 
+**Routine colour**:
+The one colour that marks a Routine wherever it appears, chosen by the app at first and changeable by the athlete.
+_Avoid_: Hold colour, theme, accent
+
 ### Logging
 
 **Session**:
