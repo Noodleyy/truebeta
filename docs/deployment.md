@@ -31,7 +31,7 @@ base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
 - React `style={{…}}` props are allowed: they are set through CSSOM, which the CSP does not cover.
 - Chart libraries: SVG-based ones are fine as long as they inject no `<style>` elements.
 - `img-src data:` is there because Vite inlines small assets as data URIs.
-- `vite-plugin-pwa` uses `injectRegister: 'script'`, so the registration is an external `registerSW.js`.
+- `vite-plugin-pwa` registers the service worker through `virtual:pwa-register` with `injectRegister: false`, so the registration is part of the app's own bundle (see `docs/first-run-install-update.md`).
 - Export and import (Blob/File API) are not affected by the CSP.
 
 ### One source, enforced in tests

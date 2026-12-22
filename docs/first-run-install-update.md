@@ -1,0 +1,91 @@
+# First run, install and updates
+
+How the app welcomes a new user, gets installed, shows that data is local and safe, and updates itself. Decided in [First run, install and update experience](https://github.com/Noodleyy/boulderingtrainnig/issues/26). The principles of `docs/screens.md` apply: very little text, icons first, one thing at a time. Quoted UI texts are examples, not final copy.
+
+## First run
+
+There is no welcome screen, tour, consent button or sample data. The empty screens do the work.
+
+### Home without Routines
+
+- A **hologram** of the first Routine, in the place where the real card will appear: a translucent card with a dashed outline, a faint icon, a plus sign and a short invitation as its name ("Your first routine"). A slow sheen in the Sunset colours moves across it.
+- The whole card is one button that opens a new Routine. It is not a sample Routine and cannot be started. After saving, the real, coloured card takes its place.
+- The sheen stands still with `prefers-reduced-motion`. The text and the plus sign must meet AA contrast, however faint the rest of the card is.
+- Exercises can be created while making the Routine, so nobody has to visit another screen first.
+- Below it, a smaller button opens a backup, for someone who is changing devices.
+- A lock icon with one sentence: "Everything stays on this device." It disappears once there is a Routine or a Session.
+
+### Empty History and Progress
+
+The same style, but quieter: a faint Session row in History and a faint chart line in Progress. No sheen and no button, so the hologram on Home is the only one that asks for action.
+
+## Installing
+
+| Where | What the app does |
+| --- | --- |
+| Browsers with `beforeinstallprompt` (Chrome, Edge) | The card starts the browser's own install dialog |
+| Firefox for Android | The card opens a short picture guide: menu → add to Home Screen. Firefox has no `beforeinstallprompt`, so the app cannot start the install itself |
+| iPhone and iPad, not installed | A screen before any data is entered, see below |
+| Firefox on desktop, other browsers without the event, and the installed app | Nothing |
+
+- **The card** appears on Home after the first finished Session. It can be dismissed and then never comes back. Installing stays available in Settings wherever the table offers it.
+- **iPhone and iPad**: the first visit shows the install steps and the reason: Safari deletes a tab's data after 7 days without use, and data probably does not move to the installed app. A small option continues without installing. It is not a hard block, because we cannot test on a real iOS device.
+
+## Trust signals
+
+### Settings
+
+Short status lines, each with an icon:
+
+- **Storage**: whether the browser granted persistent storage (`persisted()`). If not: "This browser may clear your data when storage is full", with a button to ask again and the backup button next to it.
+- **Works offline**, with a check mark once the service worker has cached the app. There is no message elsewhere, and none when the device is offline, because everything keeps working.
+- Installing, and saving and opening a backup.
+
+When `persist()` is requested is set in ADR 0003. Firefox's permission prompt follows the first write, without an explanation beforehand.
+
+### About this app
+
+A screen of its own, opened from Settings, with little text:
+
+- What the app is, in one sentence.
+- Privacy: everything stays on this device; no account, no server, no tracking.
+- Offline: the app works without internet.
+- The downside: clearing the browser's data or losing the device means losing the data, so make a backup.
+- The version number.
+
+### Backup notice
+
+One notice on Home, with a button that makes a backup right away. It only appears when something has changed since the last backup.
+
+| | Persistent storage granted | Refused |
+| --- | --- | --- |
+| Never backed up | 30 days after the first data | After 3 Sessions or 7 days after the first data, whichever comes first |
+| Backed up before | Last backup more than 30 days ago | Last backup more than 14 days ago |
+| Text | Suggests a backup | Also names the risk that the browser clears the data |
+
+Dismissing it hides it for 14 days.
+
+There are no push notifications. A browser gives no warning before it clears data, so the app cannot know that it is about to happen, and a push message to a closed app needs a server.
+
+### One card at a time
+
+Home never shows more than one card. The backup notice goes first; the install card waits until Home is free.
+
+The dismissals and dates behind these cards are device-only state and are not in the export file.
+
+## Updates
+
+A new version takes over by itself, without a message, and never during a Session or while editing.
+
+- The app checks for a new version when it opens and when it returns to the foreground.
+- The new service worker is downloaded and **waits**. The app activates it and reloads when the user is on Home with no sheet open, and no other tab is busy.
+- A tab is **busy** when it shows a Session, an editor, an import or an open sheet. After activation every tab reloads, so all tabs run the same version.
+- When every tab is closed, the waiting version takes over at the next start, which is the browser's normal behaviour.
+
+### Implementation notes
+
+- `vite-plugin-pwa` with `registerType: 'prompt'`, not `'autoUpdate'`: that one forces `skipWaiting`, which takes over in the middle of a Session. The app calls `updateServiceWorker()` itself instead of showing a prompt.
+- Registration goes through `virtual:pwa-register`, which is bundled with the app and so passes the CSP. Set `injectRegister: false`, so it is not registered twice.
+- Suggestion for the busy check: each busy tab holds a shared Web Lock, and the update asks for the same lock exclusively with `ifAvailable`.
+- An old tab must not be left running against a database that a new version has migrated (ADR 0003). The rule that all tabs reload together covers this.
+- Playwright should cover: an update waits during a Session, and is applied on Home.

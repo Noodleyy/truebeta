@@ -73,4 +73,4 @@ The user picks a file and sees a preview: the export date and how many records a
 ## Export reminder
 
 - The device remembers when the last export was made, and shows it by the export button.
-- If that is more than 30 days ago and something has changed since, the app shows a dismissible notice. There are no push notifications.
+- If that is more than 30 days ago and something has changed since, the app shows a dismissible notice on Home. When the browser refused persistent storage, the notice comes sooner. The exact rules: see `docs/first-run-install-update.md`. There are no push notifications.
