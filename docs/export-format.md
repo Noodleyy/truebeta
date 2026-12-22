@@ -23,7 +23,7 @@ The shape, with illustrative field names inside the records:
 ```
 
 - `format` is a fixed marker. It never changes, even if the app is renamed.
-- There are three kinds of record, each stored whole: an Exercise with its Progression ladder, a Routine with its Prescriptions, and a Session with its Prescriptions, Session exercises and Sets.
+- There are three kinds of record, each stored whole: an Exercise with its Progression ladder, a Routine with its icon and Prescriptions, and a Session with its Prescriptions, Session exercises and Sets.
 - Every record has `id`, `createdAt`, `updatedAt` and `deletedAt` (ADR 0003). They are required in the file too.
 - All times, including a Session's start, are UTC instants in epoch milliseconds. The UI converts them to the device's time zone, so a Session viewed in another time zone may show another hour or day.
 - Each Set states whether it records reps or seconds, so a later change to an Exercise's Measure type cannot change what old Sets mean.
