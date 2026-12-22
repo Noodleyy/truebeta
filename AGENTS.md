@@ -22,6 +22,10 @@ Test tools, Playwright projects, coverage rules and testing standards: see `docs
 
 Styling (Tailwind 4), components (native HTML first, React Aria Components), icons, charts, dark mode and the WCAG 2.2 AA target: see `docs/ui.md`.
 
+## Export and import
+
+File format, versioning, validation and the Merge/Replace rules: see `docs/export-format.md`.
+
 ## CI and dependencies
 
 CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `docs/ci.md`.
