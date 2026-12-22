@@ -1,0 +1,5 @@
+*.md
+dist/
+coverage/
+playwright-report/
+test-results/
