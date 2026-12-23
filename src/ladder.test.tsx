@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from './test/renderApp.tsx'
@@ -250,5 +250,60 @@ describe('the Progression step while logging', () => {
     await user.click(screen.getByRole('link', { name: 'History' }))
     await user.click(await screen.findByRole('link', { name: /Levers/ }))
     expect(await screen.findByText('10 · 10 · 10 s · Wide straddle')).toBeDefined()
+  })
+})
+
+describe('what keeps a step in the ladder', () => {
+  it('is also a step that was just unchosen, as the draft still holds it', async () => {
+    const { user } = renderApp('/')
+    await planLevers(user, 'Tuck')
+    await click(user, /Front lever/)
+    await choose(user, 'Progression step from', '–')
+    await choose(user, 'Progression step to', '–')
+    await click(user, 'Progression steps')
+
+    await click(user, 'Remove Tuck')
+
+    expect(within(ladder()).getByRole('alert').textContent).toMatch(/Tuck is used/)
+  })
+
+  it('is not a Session with nothing logged, which no screen shows', async () => {
+    const { user } = renderApp('/')
+    await planLevers(user)
+    await startLevers(user)
+    // As after closing the app on the logging screen: nothing discards the Session.
+    cleanup()
+    const again = renderApp('/')
+    await again.user.click(await screen.findByRole('link', { name: 'Levers' }))
+    await again.user.click(await screen.findByRole('button', { name: /Front lever/ }))
+    await click(again.user, 'Progression steps')
+
+    await click(again.user, 'Remove Tuck')
+
+    await vi.waitFor(() => expect(steps()).toEqual(['Straddle', 'Full']))
+  })
+})
+
+describe('a ladder made after the Session started', () => {
+  it('gives the Session its first step', async () => {
+    const { user } = renderApp('/')
+    await openPrescription(user)
+    await click(user, 'Done')
+    await startLevers(user)
+    await click(user, 'Log set')
+    await circle('Set 1, 10 seconds')
+    await user.click(screen.getByRole('link', { name: 'Back' }))
+    await user.click(await screen.findByRole('link', { name: 'Levers' }))
+    await user.click(await screen.findByRole('button', { name: /Front lever/ }))
+    await makeLadder(user, 'Tuck', 'Straddle')
+    await click(user, 'Done')
+    await user.click(screen.getByRole('link', { name: 'Back' }))
+    await user.click(await screen.findByRole('link', { name: 'Continue' }))
+
+    await circle('Progression step, Tuck')
+    await click(user, 'Log set')
+    await circle('Set 2, 10 seconds')
+    await click(user, 'Log set')
+    expect(await screen.findByText('10 · 10 · 10 s · Tuck')).toBeDefined()
   })
 })

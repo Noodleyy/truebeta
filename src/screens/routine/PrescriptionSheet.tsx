@@ -24,7 +24,7 @@ const describeProblem = (what: string, problem: 'not a number' | 'reversed') =>
 export function PrescriptionSheet({
   prescription,
   exercise,
-  draftSteps,
+  draftStepIds,
   onDone,
   onRemove,
   onClose,
@@ -33,7 +33,7 @@ export function PrescriptionSheet({
   prescription: Prescription
   exercise: Exercise
   /** Step ids that the rest of the unsaved Routine holds for this Exercise. */
-  draftSteps: Set<string>
+  draftStepIds: Set<string>
   onDone: (prescription: Prescription) => void
   onRemove: () => void
   onClose: () => void
@@ -125,7 +125,7 @@ export function PrescriptionSheet({
       {editingLadder && (
         <LadderSheet
           exercise={exercise}
-          draftSteps={new Set([...draftSteps, ...chosen])}
+          draftStepIds={new Set([...draftStepIds, ...chosen])}
           onClose={() => setEditingLadder(false)}
         />
       )}

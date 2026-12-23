@@ -19,12 +19,12 @@ import { useSave } from '../useSave.ts'
 /** The Progression ladder of an Exercise. Every change is stored at once. */
 export function LadderSheet({
   exercise,
-  draftSteps,
+  draftStepIds,
   onClose,
 }: {
   exercise: Exercise
   /** Ids that a draft holds, which is not stored yet. */
-  draftSteps: Set<string>
+  draftStepIds: Set<string>
   onClose: () => void
 }) {
   const ladder = exercise.ladder ?? []
@@ -54,7 +54,7 @@ export function LadderSheet({
   const remove = async (step: ProgressionStep) => {
     reset()
     // Still loading counts as used: better to refuse than to lose a step.
-    if (!used || used.has(step.id) || draftSteps.has(step.id)) return setRefused(step.name)
+    if (!used || used.has(step.id) || draftStepIds.has(step.id)) return setRefused(step.name)
     await save(() => removeStep(exercise.id, step.id))
   }
 

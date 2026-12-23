@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
+import { plannedStepIds } from './ladder.ts'
 import { isLive } from './live.ts'
 import { addRecord, changeRecord, updateRecord, type StoredRecord } from './records.ts'
+import { isKept } from './sessions.ts'
 
 export type MeasureType = 'reps' | 'seconds'
 
@@ -44,11 +46,14 @@ export function renameExercise(id: string, name: string): Promise<void> {
 export function useUsedSteps(exerciseId: string): Set<string> | undefined {
   return useLiveQuery(async () => {
     const routines = (await db.routines.toArray()).filter(isLive)
-    const sessions = (await db.sessions.toArray()).filter(isLive)
-    const planned = [...routines, ...sessions]
-      .flatMap((record) => record.prescriptions)
-      .filter((each) => each.exerciseId === exerciseId)
-      .flatMap(({ step }) => (step ? [step.from, step.to] : []))
+    // A Session that no screen shows must not hold on to a step.
+    const sessions = (await db.sessions.toArray()).filter(
+      (session) => isLive(session) && isKept(session),
+    )
+    const planned = plannedStepIds(
+      [...routines, ...sessions].flatMap((record) => record.prescriptions),
+      exerciseId,
+    )
     const done = sessions
       .flatMap((session) => session.exercises)
       .flatMap((each) => (each.exerciseId === exerciseId && each.step ? [each.step] : []))

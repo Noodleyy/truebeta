@@ -64,6 +64,8 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
   const { value: suggested, hint } = suggest(last, position.set, measureType, prescription?.amount)
   // Only a suggestion: it is not data until it is confirmed.
   const suggestion = logged?.value ?? suggested
+  // Without one yet, the ladder was made after the Session started: it starts at the first step.
+  const step = current.step ?? exercise.ladder?.[0]?.id
   const place = `${current.id}:${position.set}`
   const text = draft?.place === place ? draft.text : String(suggestion)
   const value = toValue(text)
@@ -73,7 +75,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
     if (value === undefined) return
     const set = { measureType, value }
     await save(async () => {
-      await logSet(session.id, current.id, position.set, set)
+      await logSet(session.id, current.id, position.set, set, step)
       setDraft(undefined)
       // Assigned by index: a Set added a moment ago may not be in `current` yet.
       const sets = [...current.sets]
@@ -116,7 +118,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
             sessionId={session.id}
             sessionExerciseId={current.id}
             ladder={exercise.ladder}
-            value={current.step}
+            value={step}
           />
         )}
       </div>

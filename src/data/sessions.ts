@@ -35,7 +35,7 @@ export interface Session extends StoredRecord {
 }
 
 /** A Session is worth keeping once it holds a logged Set or a note (docs/screens.md). */
-const isKept = (session: Session) =>
+export const isKept = (session: Session) =>
   session.note.trim() !== '' ||
   session.exercises.some((exercise) => exercise.sets.some((set) => set !== null))
 
@@ -123,7 +123,7 @@ export async function startSession(routine: Routine): Promise<Session> {
     if (addedWeight) each.addedWeight = addedWeight
     const ladder = known[index]?.ladder ?? []
     const step =
-      ladder.find((rung) => rung.id === previous?.step) ??
+      ladder.find((each) => each.id === previous?.step) ??
       stepEnds(ladder, prescriptions[index]!.step)[0] ??
       ladder[0]
     if (step) each.step = step.id
@@ -137,30 +137,39 @@ export async function startSession(routine: Routine): Promise<Session> {
   })
 }
 
-function changeSets(
+function changeSessionExercise(
   sessionId: string,
   sessionExerciseId: string,
-  change: (sets: SessionExercise['sets']) => SessionExercise['sets'],
+  change: (exercise: SessionExercise) => SessionExercise,
 ) {
   return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
-    exercises: exercises.map((each) =>
-      each.id === sessionExerciseId ? { ...each, sets: change(each.sets) } : each,
-    ),
+    exercises: exercises.map((each) => (each.id === sessionExerciseId ? change(each) : each)),
   }))
 }
 
-/** Puts a Set in a place, also over one logged earlier. */
+/**
+ * Puts a Set in a place, also over one logged earlier. `step` is for a Session exercise that has
+ * none yet: its ladder was made after the Session started.
+ */
 export function logSet(
   sessionId: string,
   sessionExerciseId: string,
   index: number,
   set: LoggedSet,
+  step?: string,
 ): Promise<void> {
-  return changeSets(sessionId, sessionExerciseId, (sets) => sets.with(index, set))
+  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => {
+    const changed = { ...exercise, sets: exercise.sets.with(index, set) }
+    if (step !== undefined) changed.step ??= step
+    return changed
+  })
 }
 
 export function addEmptySet(sessionId: string, sessionExerciseId: string): Promise<void> {
-  return changeSets(sessionId, sessionExerciseId, (sets) => [...sets, null])
+  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => ({
+    ...exercise,
+    sets: [...exercise.sets, null],
+  }))
 }
 
 /** Without a weight it is taken off. */
@@ -169,15 +178,12 @@ export function setAddedWeight(
   sessionExerciseId: string,
   addedWeight: number | undefined,
 ): Promise<void> {
-  return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
-    exercises: exercises.map((each) => {
-      if (each.id !== sessionExerciseId) return each
-      const changed = { ...each }
-      delete changed.addedWeight
-      if (addedWeight !== undefined) changed.addedWeight = addedWeight
-      return changed
-    }),
-  }))
+  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => {
+    const changed = { ...exercise }
+    delete changed.addedWeight
+    if (addedWeight !== undefined) changed.addedWeight = addedWeight
+    return changed
+  })
 }
 
 export function setStep(sessionId: string, sessionExerciseId: string, step: string): Promise<void> {
