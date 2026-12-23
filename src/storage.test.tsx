@@ -41,6 +41,8 @@ describe('persistent storage', () => {
     await startRoutine(app.user, 'One')
     await saveRoutine(app.user)
     await waitFor(() => expect(persist).toHaveBeenCalledTimes(1))
+    // It is asked before the app is back on Home.
+    await screen.findByRole('link', { name: 'One' })
 
     await startRoutine(app.user, 'Two')
     await saveRoutine(app.user)
