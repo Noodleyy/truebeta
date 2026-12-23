@@ -9,6 +9,7 @@ import { ListRow } from '../../ui/ListRow.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { UndoMessage } from '../UndoMessage.tsx'
+import { describePutAway } from '../usePutAway.ts'
 import { useSave } from '../useSave.ts'
 import { measureTypes } from './measureTypes.ts'
 
@@ -44,14 +45,14 @@ export function AddExerciseSheet({
 
   const { error, save } = useSave()
   const used = useUsedIds()
-  const [gone, setGone] = useState<PutAway>()
+  const [putAwayHere, setPutAwayHere] = useState<PutAway>()
   const undoButton = useRef<HTMLButtonElement>(null)
   const offered = exercises.filter((exercise) => !exercise.archived)
 
   // The button that was pressed leaves with its row.
   useEffect(() => {
-    if (gone) undoButton.current?.focus()
-  }, [gone])
+    if (putAwayHere) undoButton.current?.focus()
+  }, [putAwayHere])
 
   const create = async () => {
     if (!name.trim()) return setNameMissing(true)
@@ -66,13 +67,13 @@ export function AddExerciseSheet({
       await onPick(exercise)
     })
 
-  const remove = ({ id, name }: Exercise) =>
+  const putExerciseAway = ({ id, name }: Exercise) =>
     save(async () => {
-      setGone(await putAway('exercise', id, name, { inDraft: draftIds?.has(id) ?? false }))
+      setPutAwayHere(await putAway('exercise', id, name, { inDraft: draftIds?.has(id) ?? false }))
     })
 
   /** Not before it is known which of the two it is. */
-  const removeButton = (exercise: Exercise) => {
+  const putAwayButton = (exercise: Exercise) => {
     if (!draftIds || !used) return null
     const inUse = draftIds.has(exercise.id) || used.exercise.has(exercise.id)
     return (
@@ -80,7 +81,7 @@ export function AddExerciseSheet({
         name={`${inUse ? 'Archive' : 'Delete'} ${exercise.name}`}
         Icon={inUse ? Archive : Trash2}
         variant="quiet"
-        onClick={() => void remove(exercise)}
+        onClick={() => void putExerciseAway(exercise)}
       />
     )
   }
@@ -89,12 +90,12 @@ export function AddExerciseSheet({
     <Sheet title={title} onClose={onClose} fallbackFocus={fallbackFocus}>
       {draftIds && (
         <UndoMessage
-          message={gone && `${gone.name} ${gone.how}`}
+          message={describePutAway(putAwayHere)}
           undoRef={undoButton}
           onUndo={async () => {
-            if (!gone) return
-            await bringBack(gone.kind, gone.id)
-            setGone(undefined)
+            if (!putAwayHere) return
+            await bringBack(putAwayHere.kind, putAwayHere.id)
+            setPutAwayHere(undefined)
           }}
         />
       )}
@@ -108,7 +109,7 @@ export function AddExerciseSheet({
               >
                 {exercise.name}
               </ListRow>
-              {removeButton(exercise)}
+              {putAwayButton(exercise)}
             </li>
           ))}
         </ul>

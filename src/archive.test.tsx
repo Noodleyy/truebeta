@@ -210,6 +210,28 @@ describe('tidying up Exercises', () => {
   })
 })
 
+describe('an old Undo, reached again with the browser', () => {
+  it('brings the Exercises of a deleted Routine back with it, as Archived', async () => {
+    const { user } = renderApp('/')
+    await makeRoutine(user, 'Pull day', 'Pull-up')
+    await follow(user, 'Pull day')
+    await click(user, 'Delete routine')
+    await heading('Home')
+    await follow(user, 'New routine')
+    await click(user, 'Add exercise')
+    await click(user, 'Delete Pull-up')
+    await screen.findByRole('button', { name: 'Undo' })
+    await click(user, 'Close')
+
+    window.history.back()
+    await heading('Home')
+    await click(user, 'Undo')
+
+    await follow(user, 'Pull day')
+    expect(await screen.findByRole('button', { name: /Pull-up/ })).toBeDefined()
+  })
+})
+
 describe('what counts as used', () => {
   it('counts an Exercise that only a Session refers to', async () => {
     const { user } = renderApp('/')

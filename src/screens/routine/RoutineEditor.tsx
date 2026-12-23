@@ -17,6 +17,7 @@ import { ListRow } from '../../ui/ListRow.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { AddExerciseSheet } from './AddExerciseSheet.tsx'
+import { putAwayState } from '../usePutAway.ts'
 import { useSave } from '../useSave.ts'
 import { describeDose } from './dose.ts'
 import { measureTypes } from './measureTypes.ts'
@@ -71,22 +72,27 @@ export function RoutineEditor({
   const putRoutineAway = ({ id, name }: Routine) =>
     save(async () => {
       onLeaving?.()
-      const state = { putAway: await putAway('routine', id, name) }
+      const state = putAwayState(await putAway('routine', id, name))
       await navigate(paths.home(), { replace: true, state })
     })
 
   // Not before it is known which of the two it is.
-  const offered = routine && !routine.archived && used && (
+  const inUse = routine !== undefined && used?.routine.has(routine.id)
+  const putAwayButton = routine && !routine.archived && used && (
     <IconButton
-      name={used.routine.has(routine.id) ? 'Archive routine' : 'Delete routine'}
-      Icon={used.routine.has(routine.id) ? Archive : Trash2}
+      name={inUse ? 'Archive routine' : 'Delete routine'}
+      Icon={inUse ? Archive : Trash2}
       variant="quiet"
       onClick={() => void putRoutineAway(routine)}
     />
   )
 
   return (
-    <Screen title={routine ? 'Edit routine' : 'New routine'} back={paths.home()} action={offered}>
+    <Screen
+      title={routine ? 'Edit routine' : 'New routine'}
+      back={paths.home()}
+      action={putAwayButton}
+    >
       <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} />
       {nameMissing && !name.trim() && <Alert>Give the routine a name.</Alert>}
 

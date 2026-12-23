@@ -1,7 +1,8 @@
-import { ArchiveRestore, ChevronRight } from 'lucide-react'
+import { ArchiveRestore } from 'lucide-react'
 import type { Kind } from '../data/archive.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
+import { Disclosure } from '../ui/Disclosure.tsx'
 import { ListLink } from '../ui/ListLink.tsx'
 import { usePutAway } from './usePutAway.ts'
 import { useSave } from './useSave.ts'
@@ -19,11 +20,7 @@ export function ArchivedGroup({
   const { error, save } = useSave()
   if (items.length === 0) return null
   return (
-    <details className="group rounded-2xl bg-card">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 px-4 font-bold text-muted -outline-offset-2">
-        <ChevronRight aria-hidden className="size-5 group-open:rotate-90" />
-        Archived
-      </summary>
+    <Disclosure summary="Archived">
       <ul aria-label={`Archived ${kind}s`} className="divide-y divide-edge border-t border-edge">
         {items.map(({ id, name, to }) => (
           <li key={id} className="flex items-center gap-2 pr-2">
@@ -44,6 +41,6 @@ export function ArchivedGroup({
         ))}
       </ul>
       {error && <Alert>{error}</Alert>}
-    </details>
+    </Disclosure>
   )
 }

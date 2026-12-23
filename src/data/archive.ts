@@ -72,7 +72,22 @@ export function putAway(
   )
 }
 
-/** Also undoes a deletion. */
+/**
+ * Also undoes a deletion. An Exercise of a Routine may have been deleted since the Routine was: it
+ * comes back as Archived, as after an import (ADR 0006).
+ */
 export function bringBack(kind: Kind, id: string): Promise<void> {
-  return restoreRecord(tables[kind], id, { archived: false })
+  return write(() =>
+    db.transaction('rw', [db.exercises, db.routines], async () => {
+      await restoreRecord(tables[kind], id, { archived: false })
+      if (kind !== 'routine') return
+      const routine = await db.routines.get(id)
+      const ids = routine?.prescriptions.map((each) => each.exerciseId) ?? []
+      for (const exercise of await db.exercises.bulkGet(ids)) {
+        if (exercise && !isLive(exercise)) {
+          await restoreRecord(tables.exercise, exercise.id, { archived: true })
+        }
+      }
+    }),
+  )
 }

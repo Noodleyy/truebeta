@@ -71,7 +71,7 @@ A used Exercise or Routine can only be Archived, an unused one only deleted (a s
 
 - A Routine: one button at the top of its editor.
 - An Exercise: a button on its row in the list of Exercises in the Routine editor, and on its Progress screen. The lists during a Session offer neither.
-- Both can be undone from a short message, which stays until the athlete moves on.
+- Both can be undone from a short message, which belongs to that visit of the screen and has no timer. In the list of Exercises it holds the last one only.
 - An Archived one is gone from the choice lists and from Home. Routines that hold an Archived Exercise, past Sessions and Progress do not change.
 - A collapsed **Archived** group ends the Routine list on Home and the list on Progress, to bring one back.
 

@@ -9,6 +9,7 @@ import { IconButton } from '../../ui/Button.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { describeValues, measureTypes } from '../routine/measureTypes.ts'
 import { sessionDate } from '../session/describeSession.ts'
+import { putAwayState } from '../usePutAway.ts'
 import { useSave } from '../useSave.ts'
 import type { ResultsProps } from './ProgressChart.tsx'
 
@@ -40,7 +41,7 @@ function ProgressOf({ exercise, results }: ExerciseProgress) {
 
   const archive = () =>
     save(async () => {
-      const state = { putAway: await putAway('exercise', exercise.id, name) }
+      const state = putAwayState(await putAway('exercise', exercise.id, name))
       await navigate(paths.progress(), { replace: true, state })
     })
 
