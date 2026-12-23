@@ -1,10 +1,11 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
-import { useState, type RefObject } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { renameExercise, type Exercise } from '../../data/exercises.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { AmountField } from '../../ui/AmountField.tsx'
 import { IconButton } from '../../ui/Button.tsx'
+import { capitalize } from '../../ui/capitalize.ts'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
 import { TextField } from '../../ui/TextField.tsx'
@@ -36,17 +37,19 @@ export function PrescriptionSheet({
   const [amount, setAmount] = useState(prescription.amount)
   const [name, setName] = useState(exercise.name)
   const unit = measureTypes[exercise.measureType].label.toLowerCase()
-  const [weightText, setWeightText] = useState(() => toRangeText(prescription.addedWeight))
+  const [addedWeightText, setAddedWeightText] = useState(() =>
+    toRangeText(prescription.addedWeight),
+  )
   const [restText, setRestText] = useState(() => toRangeText(prescription.rest))
   const [tempoText, setTempoText] = useState(prescription.tempo ?? '')
-  const weight = readRange(weightText)
+  const addedWeight = readRange(addedWeightText)
   const rest = readRange(restText, { whole: true })
   const tempo = tempoText.trim()
 
   const problem =
     (!isValid(sets) && reversed('sets')) ||
     (!isValid(amount) && reversed(unit)) ||
-    (weight.problem && describeProblem('added weight', weight.problem)) ||
+    (addedWeight.problem && describeProblem('added weight', addedWeight.problem)) ||
     (rest.problem && describeProblem('rest', rest.problem)) ||
     (tempo && !/^\d{4}$/.test(tempo) && 'Give the tempo as four digits, such as 3010.') ||
     undefined
@@ -69,7 +72,7 @@ export function PrescriptionSheet({
     delete changed.addedWeight
     delete changed.rest
     delete changed.tempo
-    if (weight.range) changed.addedWeight = weight.range
+    if (addedWeight.range) changed.addedWeight = addedWeight.range
     if (rest.range) changed.rest = rest.range
     if (tempo) changed.tempo = tempo
     onDone(changed)
@@ -103,8 +106,8 @@ export function PrescriptionSheet({
         legend="Added weight (kg)"
         label="added weight"
         step={0.5}
-        text={weightText}
-        onChange={setWeightText}
+        text={addedWeightText}
+        onChange={setAddedWeightText}
       />
       <AmountRange
         legend="Rest (s)"
@@ -150,26 +153,15 @@ function AmountRange({
   text: RangeText
   onChange: (text: RangeText) => void
 }) {
-  return (
-    <fieldset>
-      <legend className="mb-1 text-muted">{legend}</legend>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <AmountField
-          label={`${label} from`}
-          text={text.from}
-          step={step}
-          onChange={(from) => onChange({ ...text, from })}
-        />
-        <span aria-hidden>–</span>
-        <AmountField
-          label={`${label} to`}
-          text={text.to}
-          step={step}
-          onChange={(to) => onChange({ ...text, to })}
-        />
-      </div>
-    </fieldset>
+  const end = (key: keyof RangeText) => (
+    <AmountField
+      label={`${label} ${key}`}
+      text={text[key]}
+      step={step}
+      onChange={(typed) => onChange({ ...text, [key]: typed })}
+    />
   )
+  return <RangeFieldset legend={legend} from={end('from')} to={end('to')} />
 }
 
 function RangeSteppers({
@@ -182,22 +174,37 @@ function RangeSteppers({
   onChange: (range: Range) => void
 }) {
   return (
-    <fieldset>
-      <legend className="mb-1 text-muted capitalize">{label}</legend>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <RangeFieldset
+      legend={capitalize(label)}
+      from={
         <Stepper
           label={`${label} from`}
           value={range.min}
           min={1}
           onChange={(min) => onChange({ ...range, min })}
         />
-        <span aria-hidden>–</span>
+      }
+      to={
         <Stepper
           label={`${label} to`}
           value={range.max}
           min={1}
           onChange={(max) => onChange({ ...range, max })}
         />
+      }
+    />
+  )
+}
+
+/** The two ends of a range side by side. */
+function RangeFieldset({ legend, from, to }: { legend: string; from: ReactNode; to: ReactNode }) {
+  return (
+    <fieldset>
+      <legend className="mb-1 text-muted">{legend}</legend>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {from}
+        <span aria-hidden>–</span>
+        {to}
       </div>
     </fieldset>
   )

@@ -70,13 +70,13 @@ describe('rest and tempo', () => {
   })
 })
 
-const weightButton = () => screen.getByRole('button', { name: /^Added weight/ })
+const addedWeightButton = () => screen.getByRole('button', { name: /^Added weight/ })
 const check = (user: UserEvent) => click(user, 'Log set')
 const circle = (name: string) => screen.findByRole('button', { name })
 
 /** Opens the Added weight sheet, changes it and confirms. */
-async function setWeight(user: UserEvent, change: () => Promise<void>) {
-  await user.click(weightButton())
+async function setAddedWeightTo(user: UserEvent, change: () => Promise<void>) {
+  await user.click(addedWeightButton())
   await change()
   await click(user, 'Done')
 }
@@ -103,9 +103,9 @@ describe('Added weight', () => {
     await openPrescription(user)
     await click(user, 'Done')
     await startPullDay(user)
-    expect(weightButton().getAttribute('aria-label')).toBe('Added weight, none')
+    expect(addedWeightButton().getAttribute('aria-label')).toBe('Added weight, none')
 
-    await setWeight(user, async () => {
+    await setAddedWeightTo(user, async () => {
       await click(user, 'Increase added weight')
       await click(user, 'Increase added weight')
       await click(user, 'Increase added weight')
@@ -113,7 +113,7 @@ describe('Added weight', () => {
     })
 
     await circle('Added weight, 1 kg')
-    expect(document.activeElement).toBe(weightButton())
+    expect(document.activeElement).toBe(addedWeightButton())
     await logAll(user)
     expect(screen.getByText('5 · 5 · 5 reps · +1 kg')).toBeDefined()
   })
@@ -124,7 +124,7 @@ describe('Added weight', () => {
     await click(user, 'Done')
     await startPullDay(user)
 
-    await user.click(weightButton())
+    await user.click(addedWeightButton())
     await type(user, 'Added weight', 'ten')
     await click(user, 'Done')
     expect(screen.getByRole('alert').textContent).toMatch(/number/i)
@@ -144,7 +144,7 @@ describe('Added weight', () => {
     expect(screen.getByText('3 × 5')).toBeDefined()
     await circle('Added weight, 10 kg')
 
-    await setWeight(user, () => type(user, 'Added weight', '12.5'))
+    await setAddedWeightTo(user, () => type(user, 'Added weight', '12.5'))
     await circle('Added weight, 12.5 kg')
     await logAll(user)
     await startAgain(user)
@@ -157,13 +157,40 @@ describe('Added weight', () => {
     await openPrescription(user)
     await click(user, 'Done')
     await startPullDay(user)
-    await setWeight(user, () => type(user, 'Added weight', '5'))
+    await setAddedWeightTo(user, () => type(user, 'Added weight', '5'))
     await circle('Added weight, 5 kg')
 
-    await setWeight(user, () => type(user, 'Added weight', ''))
+    await setAddedWeightTo(user, () => type(user, 'Added weight', ''))
 
     await circle('Added weight, none')
     await logAll(user)
     expect(screen.getByText('5 · 5 · 5 reps')).toBeDefined()
+  })
+})
+
+describe('Added weight from the Prescription', () => {
+  it('does not come back once last time went without', async () => {
+    const { user } = renderApp('/')
+    await openPrescription(user)
+    await type(user, 'Added weight from', '10')
+    await click(user, 'Done')
+    await startPullDay(user)
+    await setAddedWeightTo(user, () => type(user, 'Added weight', ''))
+    await circle('Added weight, none')
+    await logAll(user)
+    await startAgain(user)
+
+    await circle('Added weight, none')
+  })
+
+  it('may start at zero, which is none', async () => {
+    const { user } = renderApp('/')
+    await openPrescription(user)
+    await type(user, 'Added weight from', '0')
+    await type(user, 'Added weight to', '5')
+    await click(user, 'Done')
+    await startPullDay(user)
+
+    await circle('Added weight, none')
   })
 })

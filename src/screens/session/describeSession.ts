@@ -3,7 +3,7 @@ import type { Session } from '../../data/sessions.ts'
 export const sessionName = (session: Session, routineNames: Map<string, string>) =>
   (session.routineId !== null && routineNames.get(session.routineId)) || 'Session'
 
-export const describeWeight = (kg: number) => `${kg} kg`
+export const describeAddedWeight = (kg: number) => `${kg} kg`
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',

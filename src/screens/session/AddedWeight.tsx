@@ -7,7 +7,7 @@ import { AmountField } from '../../ui/AmountField.tsx'
 import { Button, IconButton } from '../../ui/Button.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { useSave } from '../useSave.ts'
-import { describeWeight } from './describeSession.ts'
+import { describeAddedWeight } from './describeSession.ts'
 
 /** The button that shows the Added weight of a Session exercise, and its sheet. */
 export function AddedWeight({
@@ -20,7 +20,7 @@ export function AddedWeight({
   value: number | undefined
 }) {
   const [open, setOpen] = useState(false)
-  const shown = value === undefined ? 'none' : describeWeight(value)
+  const shown = value === undefined ? 'none' : describeAddedWeight(value)
   return (
     <>
       <Button
@@ -29,10 +29,10 @@ export function AddedWeight({
         className="px-4"
         onClick={() => setOpen(true)}
       >
-        {value !== undefined && describeWeight(value)}
+        {value !== undefined && describeAddedWeight(value)}
       </Button>
       {open && (
-        <WeightSheet
+        <AddedWeightSheet
           value={value}
           onDone={(next) => setAddedWeight(sessionId, sessionExerciseId, next)}
           onClose={() => setOpen(false)}
@@ -42,7 +42,7 @@ export function AddedWeight({
   )
 }
 
-function WeightSheet({
+function AddedWeightSheet({
   value,
   onDone,
   onClose,
@@ -65,7 +65,8 @@ function WeightSheet({
           event.preventDefault()
           if (invalid) return
           void save(async () => {
-            await onDone(next)
+            // Zero is none.
+            await onDone(next || undefined)
             onClose()
           })
         }}

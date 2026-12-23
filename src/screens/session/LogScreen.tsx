@@ -10,7 +10,7 @@ import { IconButton } from '../../ui/Button.tsx'
 import { NumberField } from '../../ui/NumberField.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { SetButton } from '../../ui/SetButton.tsx'
-import { describeDose, describePace } from '../routine/dose.ts'
+import { describeDose, describeRestAndTempo } from '../routine/dose.ts'
 import { describeValues, measureTypes } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
 import { AddedWeight } from './AddedWeight.tsx'
@@ -59,7 +59,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
   const logged = current.sets[position.set]
   const measureType = logged?.measureType ?? exercise.measureType
   const unit = measureTypes[measureType].label
-  const pace = prescription && describePace(prescription)
+  const restAndTempo = prescription && describeRestAndTempo(prescription)
   const { value: suggested, hint } = suggest(last, position.set, measureType, prescription?.amount)
   // Only a suggestion: it is not data until it is confirmed.
   const suggestion = logged?.value ?? suggested
@@ -97,7 +97,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
       <SessionProgress current={position.exercise} total={session.exercises.length} />
       <div className="text-center text-muted">
         {prescription && <p>{describeDose(prescription, exercise.measureType)}</p>}
-        {pace && <p>{pace}</p>}
+        {restAndTempo && <p>{restAndTempo}</p>}
         {hint !== undefined && <p>Last time: {describeValues([hint], measureType)}</p>}
       </div>
 

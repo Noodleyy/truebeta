@@ -10,7 +10,7 @@ export function describeDose({ sets, amount }: Prescription, measureType: Measur
 }
 
 /** The planned rest and tempo, such as "Rest 90–120 s · Tempo 3010". Empty without either. */
-export function describePace({ rest, tempo }: Prescription) {
+export function describeRestAndTempo({ rest, tempo }: Prescription) {
   return [rest && `Rest ${describeRange(rest)} s`, tempo && `Tempo ${tempo}`]
     .filter(Boolean)
     .join(' · ')

@@ -1,4 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
+import { capitalize } from './capitalize.ts'
 import { stepAmount } from './amount.ts'
 import { IconButton } from './Button.tsx'
 
@@ -27,7 +28,7 @@ export function AmountField({
         // Whole steps need no decimal key.
         inputMode={Number.isInteger(step) ? 'numeric' : 'decimal'}
         autoComplete="off"
-        aria-label={label.charAt(0).toUpperCase() + label.slice(1)}
+        aria-label={capitalize(label)}
         placeholder="–"
         value={text}
         onChange={(event) => onChange(event.target.value)}

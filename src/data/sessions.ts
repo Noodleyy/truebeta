@@ -59,7 +59,7 @@ export function useSession(id: string): Session | null | undefined {
  * something of that Exercise. An Exercise that comes twice is paired by its turn. Without a last
  * time there is no entry.
  */
-async function lastExercises(
+async function lastSessionExercises(
   current: Pick<Session, 'startedAt' | 'exercises'>,
 ): Promise<Map<string, SessionExercise>> {
   const all = await db.sessions.toArray()
@@ -86,7 +86,7 @@ async function lastExercises(
 export async function lastSets(
   current: Pick<Session, 'startedAt' | 'exercises'>,
 ): Promise<Map<string, SessionExercise['sets']>> {
-  const last = await lastExercises(current)
+  const last = await lastSessionExercises(current)
   return new Map(current.exercises.map(({ id }) => [id, last.get(id)?.sets ?? []]))
 }
 
@@ -110,10 +110,12 @@ export async function startSession(routine: Routine): Promise<Session> {
     prescriptionId: prescription.id,
     sets: Array.from({ length: prescription.sets.min }, () => null),
   }))
-  const last = await lastExercises({ startedAt, exercises })
+  const last = await lastSessionExercises({ startedAt, exercises })
   for (const [index, each] of exercises.entries()) {
-    const weight = last.get(each.id)?.addedWeight ?? prescriptions[index]!.addedWeight?.min
-    if (weight !== undefined) each.addedWeight = weight
+    // Going without last time counts too: the Prescription is only for a first time.
+    const previous = last.get(each.id)
+    const addedWeight = previous ? previous.addedWeight : prescriptions[index]!.addedWeight?.min
+    if (addedWeight) each.addedWeight = addedWeight
   }
   return addRecord(db.sessions, {
     startedAt,

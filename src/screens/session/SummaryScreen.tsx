@@ -11,7 +11,7 @@ import { Screen } from '../../ui/Screen.tsx'
 import { TextArea } from '../../ui/TextArea.tsx'
 import { describeValues } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
-import { describeWeight, sessionDate, sessionName } from './describeSession.ts'
+import { describeAddedWeight, sessionDate, sessionName } from './describeSession.ts'
 import { useSessionId } from './useSessionId.ts'
 
 export function SummaryScreen() {
@@ -73,7 +73,7 @@ function Summary({
               <span className="text-muted">
                 {[
                   describeSets(each.done),
-                  each.addedWeight !== undefined && `+${describeWeight(each.addedWeight)}`,
+                  each.addedWeight !== undefined && `+${describeAddedWeight(each.addedWeight)}`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
