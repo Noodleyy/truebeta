@@ -70,11 +70,11 @@ export async function lastSets(
     current.exercises.map(({ id, exerciseId }) => {
       const same = (each: SessionExercise) => each.exerciseId === exerciseId
       const turn = current.exercises.filter(same).findIndex((each) => each.id === id)
-      const then = earlier
+      const previous = earlier
         .map((session) => session.exercises.filter(same))
         .find((each) => each.some(done))
-      const paired = then?.[turn]
-      const last = paired && done(paired) ? paired : then?.findLast(done)
+      const paired = previous?.[turn]
+      const last = paired && done(paired) ? paired : previous?.findLast(done)
       return [id, last?.sets ?? []]
     }),
   )

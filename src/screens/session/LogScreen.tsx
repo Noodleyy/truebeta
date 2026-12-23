@@ -46,13 +46,13 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
   // A changed number, until it is confirmed. It belongs to one place only.
   const [draft, setDraft] = useState<{ place: string; text: string }>()
   const { error, save } = useSave()
-  const lastSets = useLastSets(session)
+  const lastByExercise = useLastSets(session)
 
   const current = session.exercises[position.exercise]!
   const exercise = exercises.find((each) => each.id === current.exerciseId)
   const prescription = session.prescriptions.find((each) => each.id === current.prescriptionId)
   // Waited for, so that a number is never confirmed before last time's is known.
-  const last = lastSets?.get(current.id)
+  const last = lastByExercise?.get(current.id)
   if (!exercise || !last) return null
 
   const logged = current.sets[position.set]
