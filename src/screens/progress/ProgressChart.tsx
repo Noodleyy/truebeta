@@ -2,6 +2,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -9,7 +10,7 @@ import {
   type TooltipContentProps,
 } from 'recharts'
 import type { MeasureType } from '../../data/exercises.ts'
-import { hasSteps, stepRuns, type SessionResult } from '../../data/progress.ts'
+import { stepRuns, type SessionResult } from '../../data/progress.ts'
 import { describeValues } from '../routine/measureTypes.ts'
 import { describeAddedWeight, sessionDate } from '../session/describeSession.ts'
 
@@ -39,6 +40,44 @@ export interface ResultsProps {
 
 type Shows = 'value' | 'addedWeight'
 
+/** What a step name takes on the narrowest phone, as a share of the width of the plot. */
+const nameShare = (name: string) => (name.length * 7.5 + 8) / 270
+const nameRows = 3
+
+interface StepName {
+  /** Where its run starts. */
+  startedAt: number
+  name: string
+  /** Counted up from the plot. */
+  row: number
+  anchor: 'start' | 'end'
+}
+
+/**
+ * The names of the steps, placed above the plot so that none covers a point or another name. One
+ * that fits in no row is left out: the tooltip and the table still say it.
+ */
+function placeNames(runs: SessionResult[][], first: number, last: number): StepName[] {
+  const taken: { row: number; from: number; to: number }[] = []
+  return runs.flatMap((run) => {
+    const { step, startedAt } = run[0]!
+    if (!step) return []
+    // A single day is drawn in the middle.
+    const at = last === first ? 0.5 : (startedAt - first) / (last - first)
+    const share = nameShare(step.name)
+    // To the right of where the run starts, unless that runs off the chart.
+    const anchor = at + share > 1 && at > 0.5 ? 'end' : 'start'
+    const from = anchor === 'start' ? at : at - share
+    const to = from + share
+    for (let row = 0; row < nameRows; row++) {
+      if (taken.some((other) => other.row === row && from < other.to && to > other.from)) continue
+      taken.push({ row, from, to })
+      return [{ startedAt, name: step.name, row, anchor }]
+    }
+    return []
+  })
+}
+
 /** A result as a point of the line: which stretch it is in, and how high it goes. */
 interface Point extends SessionResult {
   run: number
@@ -64,33 +103,14 @@ export default function ProgressChart({
     // Without Added weight nothing was added: 0 kg.
     run.map((result) => ({ ...result, run: index, height: result[shows] ?? 0 })),
   )
-  const stepped = hasSteps(results)
-
-  /** Names the step above the first point of a run, towards the middle of the chart. */
-  const stepLabel = (run: SessionResult[], runIndex: number) => {
-    const { step, startedAt } = run[0]!
-    const start = points.findIndex((point) => point.run === runIndex)
-    const late = startedAt - first > (last - first) / 2
-    return ({ x, y, index }: { x?: unknown; y?: unknown; index?: number }) =>
-      step && index === start ? (
-        <text
-          x={Number(x)}
-          y={Number(y)}
-          dy="-0.75em"
-          textAnchor={oneDay ? 'middle' : late ? 'end' : 'start'}
-          // A halo, so that it stays readable where it crosses a line.
-          className="fill-muted stroke-card stroke-4 text-sm [paint-order:stroke]"
-        >
-          {step.name}
-        </text>
-      ) : null
-  }
+  const names = placeNames(runs, first, last)
+  const rows = Math.max(0, ...names.map(({ row }) => row + 1))
 
   return (
     <figure aria-label={label} className="h-64 rounded-2xl bg-card py-4 pr-4">
       {/* The first size is only for the moment before it is measured, and for jsdom. */}
       <ResponsiveContainer initialDimension={{ width: 320, height: 224 }}>
-        <LineChart data={points} aria-label={label} margin={{ top: stepped ? 24 : 8, right: 8 }}>
+        <LineChart data={points} aria-label={label} margin={{ top: 8 + rows * 21, right: 8 }}>
           <CartesianGrid vertical={false} stroke="var(--color-fill)" />
           <XAxis
             {...axis}
@@ -106,8 +126,11 @@ export default function ProgressChart({
             {...axis}
             width="auto"
             // Close around the values, so that a small gain shows, also when they are all the same.
-            domain={[(low: number) => Math.max(0, low - 1), (high: number) => high + 1]}
-            allowDecimals={shows === 'addedWeight'}
+            domain={[
+              (low: number) => Math.max(0, Math.floor(low) - 1),
+              (high: number) => Math.ceil(high) + 1,
+            ]}
+            allowDecimals={false}
           />
           <Tooltip
             cursor={{ stroke: 'var(--color-edge)' }}
@@ -116,7 +139,27 @@ export default function ProgressChart({
             )}
             isAnimationActive={false}
           />
-          {runs.map((run, index) => (
+          {names.map(({ startedAt, name, row, anchor }) => (
+            <ReferenceLine
+              key={startedAt}
+              x={startedAt}
+              stroke="var(--color-edge)"
+              strokeDasharray="4 4"
+              label={({ viewBox }) => (
+                <text
+                  // The box of the line itself: no width, and as high as the plot.
+                  x={(viewBox as { x: number }).x}
+                  y={(viewBox as { y: number }).y}
+                  dy={`${-0.5 - row * 1.5}em`}
+                  textAnchor={anchor}
+                  className="fill-muted text-sm"
+                >
+                  {name}
+                </text>
+              )}
+            />
+          ))}
+          {runs.map((_, index) => (
             <Line
               key={index}
               // Only its own stretch, so that nothing joins it to the next.
@@ -125,7 +168,6 @@ export default function ProgressChart({
               strokeWidth={2}
               dot={{ r: 4, fill: 'var(--color-accent)' }}
               activeDot={{ r: 6, fill: 'var(--color-accent)', stroke: 'var(--color-card)' }}
-              label={stepLabel(run, index)}
               isAnimationActive={false}
             />
           ))}

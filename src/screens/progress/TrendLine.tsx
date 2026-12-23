@@ -33,7 +33,8 @@ export function TrendLine({ runs }: { runs: number[][] }) {
       {lines.map((points, index) => (
         <polyline
           key={index}
-          // Twice for a single point, which is drawn as a dot then.
+          // Twice for a single point, which is drawn as a dot then, thick enough to be seen.
+          className={points.length === 1 ? 'stroke-4' : undefined}
           points={(points.length === 1 ? [...points, ...points] : points)
             .map(({ x, y }) => `${x},${y}`)
             .join(' ')}

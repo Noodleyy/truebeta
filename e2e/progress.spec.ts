@@ -89,6 +89,8 @@ test('Added weight and Progression steps are told apart in Progress', async ({
 }) => {
   // Many axe scans, each in light and dark.
   test.slow()
+  // Weeks apart, as training is: the chart is drawn over time.
+  await page.clock.setFixedTime(new Date(2026, 2, 1, 10))
 
   await page.goto('/routines/new')
   await page.getByRole('textbox', { name: 'Name' }).fill('Levers')
@@ -110,7 +112,10 @@ test('Added weight and Progression steps are told apart in Progress', async ({
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Save routine' }).click()
 
+  let day = 1
   const logOne = async (value: string, step: string) => {
+    day += 7
+    await page.clock.setFixedTime(new Date(2026, 2, day, 10))
     await page.getByRole('link', { name: 'Home' }).click()
     await page.getByRole('button', { name: 'Start Levers' }).click()
     await page.getByRole('button', { name: /^Progression step,/ }).click()
@@ -123,28 +128,43 @@ test('Added weight and Progression steps are told apart in Progress', async ({
   }
   await logOne('20', 'Tuck')
   await logOne('25', 'Tuck')
+  await logOne('28', 'Tuck')
   await logOne('8', 'Advanced straddle')
   await page.getByRole('button', { name: 'Added weight, none' }).click()
   await page.getByRole('textbox', { name: 'Added weight' }).fill('2.5')
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('button', { name: 'Added weight, 2.5 kg' })).toBeVisible()
   await logOne('11', 'Advanced straddle')
+  await logOne('30', 'Tuck')
+  await logOne('12', 'Advanced straddle')
 
   await page.getByRole('link', { name: 'Progress' }).click()
   await expectScreen('Progress')
   // The small trend line breaks too.
-  await expect(page.getByRole('list', { name: 'Exercises' }).locator('polyline')).toHaveCount(2)
+  await expect(page.getByRole('list', { name: 'Exercises' }).locator('polyline')).toHaveCount(4)
   await page.getByRole('link', { name: /Front lever/ }).click()
   await expect(page.getByText('Best on Advanced straddle')).toBeVisible()
   for (const name of ['best Set', 'Added weight']) {
     const chart = page.getByRole('figure', { name: `Front lever, ${name} per Session` })
-    await expect(chart.locator('.recharts-line-curve')).toHaveCount(2)
-    await expect(chart.getByText('Tuck', { exact: true })).toBeVisible()
-    await expect(chart.getByText('Advanced straddle', { exact: true })).toBeVisible()
+    await expect(chart.locator('.recharts-line-curve')).toHaveCount(4)
+    const names = chart.getByText(/^(Tuck|Advanced straddle)$/)
+    await expect(names).toHaveCount(4)
+    // No name covers another.
+    const boxes = await Promise.all((await names.all()).map((each) => each.boundingBox()))
+    for (const [index, one] of boxes.entries()) {
+      for (const other of boxes.slice(index + 1)) {
+        const apart =
+          one!.x + one!.width <= other!.x ||
+          other!.x + other!.width <= one!.x ||
+          one!.y + one!.height <= other!.y ||
+          other!.y + other!.height <= one!.y
+        expect(apart).toBe(true)
+      }
+    }
   }
   await expectScreen('Front lever')
 
   await page.getByRole('button', { name: 'Show table' }).click()
-  await expect(page.getByRole('row')).toHaveCount(5)
+  await expect(page.getByRole('row')).toHaveCount(8)
   await expectScreen('Front lever')
 })
