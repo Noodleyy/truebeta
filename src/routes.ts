@@ -5,4 +5,6 @@ export const paths = {
   progress: () => '/progress',
   newRoutine: () => '/routines/new',
   routine: (id: string) => `/routines/${id}`,
+  session: (id: string) => `/sessions/${id}`,
+  summary: (id: string) => `/sessions/${id}/summary`,
 }

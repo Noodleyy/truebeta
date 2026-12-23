@@ -1,0 +1,104 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './db.ts'
+import type { MeasureType } from './exercises.ts'
+import { isLive } from './live.ts'
+import { addRecord, changeRecord, deleteRecordIf, type StoredRecord } from './records.ts'
+import type { Prescription, Routine } from './routines.ts'
+
+/** One continuous effort, saying itself what its value counts. */
+export interface LoggedSet {
+  measureType: MeasureType
+  value: number
+}
+
+export interface SessionExercise {
+  id: string
+  exerciseId: string
+  /** Of the Session's own Prescriptions. */
+  prescriptionId: string
+  /** The places for Sets, in order. `null` is an empty one: nothing of it was done. */
+  sets: (LoggedSet | null)[]
+}
+
+export interface Session extends StoredRecord {
+  startedAt: number
+  note: string
+  /** For display only: no Prescription is read through it (ADR 0004). */
+  routineId: string | null
+  prescriptions: Prescription[]
+  exercises: SessionExercise[]
+}
+
+/** A Session is worth keeping once it holds a logged Set or a note (docs/screens.md). */
+const isKept = (session: Session) =>
+  session.note.trim() !== '' ||
+  session.exercises.some((exercise) => exercise.sets.some((set) => set !== null))
+
+/** The Sessions to show, the latest start first. `undefined` while loading. */
+export function useSessions(): Session[] | undefined {
+  return useLiveQuery(async () => {
+    const all = await db.sessions.toArray()
+    return all
+      .filter((session) => isLive(session) && isKept(session))
+      .sort((a, b) => b.startedAt - a.startedAt)
+  })
+}
+
+/** `undefined` while loading, `null` when there is no such Session. */
+export function useSession(id: string): Session | null | undefined {
+  return useLiveQuery(async () => {
+    const session = await db.sessions.get(id)
+    return session && isLive(session) ? session : null
+  }, [id])
+}
+
+/** Starts from a copy of the Routine's Prescriptions (ADR 0004). */
+export function startSession(routine: Routine): Promise<Session> {
+  const prescriptions = structuredClone(routine.prescriptions)
+  return addRecord(db.sessions, {
+    startedAt: Date.now(),
+    note: '',
+    routineId: routine.id,
+    prescriptions,
+    exercises: prescriptions.map((prescription) => ({
+      id: crypto.randomUUID(),
+      exerciseId: prescription.exerciseId,
+      prescriptionId: prescription.id,
+      sets: Array.from({ length: prescription.sets.min }, () => null),
+    })),
+  })
+}
+
+function changeSets(
+  sessionId: string,
+  sessionExerciseId: string,
+  change: (sets: SessionExercise['sets']) => SessionExercise['sets'],
+) {
+  return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
+    exercises: exercises.map((each) =>
+      each.id === sessionExerciseId ? { ...each, sets: change(each.sets) } : each,
+    ),
+  }))
+}
+
+/** Puts a Set in a place, also over one logged earlier. */
+export function logSet(
+  sessionId: string,
+  sessionExerciseId: string,
+  index: number,
+  set: LoggedSet,
+): Promise<void> {
+  return changeSets(sessionId, sessionExerciseId, (sets) => sets.with(index, set))
+}
+
+export function addEmptySet(sessionId: string, sessionExerciseId: string): Promise<void> {
+  return changeSets(sessionId, sessionExerciseId, (sets) => [...sets, null])
+}
+
+export function setSessionNote(id: string, note: string): Promise<void> {
+  return changeRecord(db.sessions, id, () => ({ note }))
+}
+
+export function discardIfEmpty(id: string): Promise<void> {
+  return deleteRecordIf(db.sessions, id, (session) => !isKept(session))
+}

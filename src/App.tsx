@@ -7,6 +7,8 @@ import { HistoryScreen } from './screens/HistoryScreen.tsx'
 import { HomeScreen } from './screens/HomeScreen.tsx'
 import { ProgressScreen } from './screens/ProgressScreen.tsx'
 import { EditRoutineScreen, NewRoutineScreen } from './screens/routine/RoutineScreen.tsx'
+import { LogScreen } from './screens/session/LogScreen.tsx'
+import { SummaryScreen } from './screens/session/SummaryScreen.tsx'
 import { AppShell } from './shell/AppShell.tsx'
 
 function createAppRouter() {
@@ -19,6 +21,8 @@ function createAppRouter() {
         { path: paths.progress(), element: <ProgressScreen /> },
         { path: paths.newRoutine(), element: <NewRoutineScreen /> },
         { path: paths.routine(':id'), element: <EditRoutineScreen /> },
+        { path: paths.session(':id'), element: <LogScreen /> },
+        { path: paths.summary(':id'), element: <SummaryScreen /> },
         { path: '*', element: <Navigate to={paths.home()} replace /> },
       ],
     },

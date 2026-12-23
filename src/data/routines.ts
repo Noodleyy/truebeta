@@ -40,6 +40,14 @@ export function useRoutine(id: string): Routine | null | undefined {
   }, [id])
 }
 
+/** The name of every Routine there ever was, for the Sessions that were started from it. */
+export function useRoutineNames(): Map<string, string> | undefined {
+  return useLiveQuery(async () => {
+    const all = await db.routines.toArray()
+    return new Map(all.map((routine) => [routine.id, routine.name]))
+  })
+}
+
 export function createRoutine(fields: RoutineFields): Promise<Routine> {
   return addRecord(db.routines, fields)
 }
