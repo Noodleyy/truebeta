@@ -11,7 +11,7 @@ import { Screen } from '../../ui/Screen.tsx'
 import { TextArea } from '../../ui/TextArea.tsx'
 import { describeValues } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
-import { sessionDate, sessionName } from './describeSession.ts'
+import { describeWeight, sessionDate, sessionName } from './describeSession.ts'
 import { useSessionId } from './useSessionId.ts'
 
 export function SummaryScreen() {
@@ -70,7 +70,14 @@ function Summary({
               <span className="font-bold break-words">
                 {exercises.find((exercise) => exercise.id === each.exerciseId)?.name}
               </span>
-              <span className="text-muted">{describeSets(each.done)}</span>
+              <span className="text-muted">
+                {[
+                  describeSets(each.done),
+                  each.addedWeight !== undefined && `+${describeWeight(each.addedWeight)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
             </li>
           ))}
         </ul>

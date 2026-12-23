@@ -1,0 +1,90 @@
+import { Check, Weight } from 'lucide-react'
+import { useState } from 'react'
+import { setAddedWeight } from '../../data/sessions.ts'
+import { Alert } from '../../ui/Alert.tsx'
+import { parseAmount } from '../../ui/amount.ts'
+import { AmountField } from '../../ui/AmountField.tsx'
+import { Button, IconButton } from '../../ui/Button.tsx'
+import { Sheet } from '../../ui/Sheet.tsx'
+import { useSave } from '../useSave.ts'
+import { describeWeight } from './describeSession.ts'
+
+/** The button that shows the Added weight of a Session exercise, and its sheet. */
+export function AddedWeight({
+  sessionId,
+  sessionExerciseId,
+  value,
+}: {
+  sessionId: string
+  sessionExerciseId: string
+  value: number | undefined
+}) {
+  const [open, setOpen] = useState(false)
+  const shown = value === undefined ? 'none' : describeWeight(value)
+  return (
+    <>
+      <Button
+        name={`Added weight, ${shown}`}
+        Icon={Weight}
+        className="px-4"
+        onClick={() => setOpen(true)}
+      >
+        {value !== undefined && describeWeight(value)}
+      </Button>
+      {open && (
+        <WeightSheet
+          value={value}
+          onDone={(next) => setAddedWeight(sessionId, sessionExerciseId, next)}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  )
+}
+
+function WeightSheet({
+  value,
+  onDone,
+  onClose,
+}: {
+  value: number | undefined
+  onDone: (value: number | undefined) => Promise<void>
+  onClose: () => void
+}) {
+  const [text, setText] = useState(String(value ?? ''))
+  const next = parseAmount(text)
+  const invalid = Number.isNaN(next)
+  const { error, save } = useSave()
+
+  return (
+    <Sheet title="Added weight" onClose={onClose}>
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (invalid) return
+          void save(async () => {
+            await onDone(next)
+            onClose()
+          })
+        }}
+      >
+        <div className="flex items-center justify-center gap-2">
+          <AmountField label="added weight" text={text} step={0.5} onChange={setText} />
+          <span className="text-muted">kg</span>
+        </div>
+        {invalid && <Alert>Give the added weight as a number.</Alert>}
+        {error && <Alert>{error}</Alert>}
+        <IconButton
+          type="submit"
+          name="Done"
+          Icon={Check}
+          variant="primary"
+          // Not `disabled`: it stays focusable, so that it can be found and explained.
+          aria-disabled={invalid}
+        />
+      </form>
+    </Sheet>
+  )
+}

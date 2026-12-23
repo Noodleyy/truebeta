@@ -3,14 +3,19 @@ import { useState, type RefObject } from 'react'
 import { renameExercise, type Exercise } from '../../data/exercises.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Alert } from '../../ui/Alert.tsx'
+import { AmountField } from '../../ui/AmountField.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useSave } from '../useSave.ts'
 import { measureTypes } from './measureTypes.ts'
+import { readRange, toRangeText, type RangeText } from './optionalRange.ts'
 
 const isValid = ({ min, max }: Range) => min <= max
+const reversed = (what: string) => `The ${what} range ends below its start.`
+const describeProblem = (what: string, problem: 'not a number' | 'reversed') =>
+  problem === 'reversed' ? reversed(what) : `Give the ${what} as a number.`
 
 export function PrescriptionSheet({
   prescription,
@@ -31,7 +36,20 @@ export function PrescriptionSheet({
   const [amount, setAmount] = useState(prescription.amount)
   const [name, setName] = useState(exercise.name)
   const unit = measureTypes[exercise.measureType].label.toLowerCase()
-  const invalid = !isValid(sets) ? 'sets' : !isValid(amount) ? unit : undefined
+  const [weightText, setWeightText] = useState(() => toRangeText(prescription.addedWeight))
+  const [restText, setRestText] = useState(() => toRangeText(prescription.rest))
+  const [tempoText, setTempoText] = useState(prescription.tempo ?? '')
+  const weight = readRange(weightText)
+  const rest = readRange(restText, { whole: true })
+  const tempo = tempoText.trim()
+
+  const problem =
+    (!isValid(sets) && reversed('sets')) ||
+    (!isValid(amount) && reversed(unit)) ||
+    (weight.problem && describeProblem('added weight', weight.problem)) ||
+    (rest.problem && describeProblem('rest', rest.problem)) ||
+    (tempo && !/^\d{4}$/.test(tempo) && 'Give the tempo as four digits, such as 3010.') ||
+    undefined
 
   const { error, save } = useSave()
 
@@ -45,7 +63,16 @@ export function PrescriptionSheet({
   }
 
   const done = async () => {
-    if (!invalid && (await rename())) onDone({ ...prescription, sets, amount })
+    if (problem || !(await rename())) return
+    const changed: Prescription = { ...prescription, sets, amount }
+    // Left out rather than stored as empty.
+    delete changed.addedWeight
+    delete changed.rest
+    delete changed.tempo
+    if (weight.range) changed.addedWeight = weight.range
+    if (rest.range) changed.rest = rest.range
+    if (tempo) changed.tempo = tempo
+    onDone(changed)
   }
 
   return (
@@ -72,7 +99,27 @@ export function PrescriptionSheet({
 
       <RangeSteppers label="sets" range={sets} onChange={setSets} />
       <RangeSteppers label={unit} range={amount} onChange={setAmount} />
-      {invalid && <Alert>The {invalid} range ends below its start.</Alert>}
+      <AmountRange
+        legend="Added weight (kg)"
+        label="added weight"
+        step={0.5}
+        text={weightText}
+        onChange={setWeightText}
+      />
+      <AmountRange
+        legend="Rest (s)"
+        label="rest"
+        step={15}
+        text={restText}
+        onChange={setRestText}
+      />
+      <TextField
+        label="Tempo"
+        inputMode="numeric"
+        value={tempoText}
+        onChange={(event) => setTempoText(event.target.value)}
+      />
+      {problem && <Alert>{problem}</Alert>}
 
       <div className="flex gap-2">
         <IconButton name="Remove from routine" Icon={Trash2} variant="danger" onClick={onRemove} />
@@ -82,11 +129,46 @@ export function PrescriptionSheet({
           variant="primary"
           className="flex-1"
           // Not `disabled`: it stays focusable, so that it can be found and explained.
-          aria-disabled={invalid !== undefined || !newName}
+          aria-disabled={problem !== undefined || !newName}
           onClick={() => void done()}
         />
       </div>
     </Sheet>
+  )
+}
+
+function AmountRange({
+  legend,
+  label,
+  step,
+  text,
+  onChange,
+}: {
+  legend: string
+  label: string
+  step: number
+  text: RangeText
+  onChange: (text: RangeText) => void
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-1 text-muted">{legend}</legend>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <AmountField
+          label={`${label} from`}
+          text={text.from}
+          step={step}
+          onChange={(from) => onChange({ ...text, from })}
+        />
+        <span aria-hidden>–</span>
+        <AmountField
+          label={`${label} to`}
+          text={text.to}
+          step={step}
+          onChange={(to) => onChange({ ...text, to })}
+        />
+      </div>
+    </fieldset>
   )
 }
 

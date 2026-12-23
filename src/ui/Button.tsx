@@ -3,15 +3,16 @@ import type { LucideIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { buttonClass, type ButtonVariant } from './buttonClass.ts'
 
-/** A button with an icon and no visible word, so it needs a `name`. */
-export function IconButton({
+/** A button with an icon and a value, such as "10 kg". Its `name` says what the value is. */
+export function Button({
   name,
   Icon,
   variant = 'secondary',
   className,
   type = 'button',
+  children,
   ...props
-}: Omit<ComponentProps<'button'>, 'name' | 'children'> & {
+}: Omit<ComponentProps<'button'>, 'name'> & {
   name: string
   Icon: LucideIcon
   variant?: ButtonVariant
@@ -24,6 +25,12 @@ export function IconButton({
       {...props}
     >
       <Icon aria-hidden className="size-6" />
+      {children}
     </button>
   )
+}
+
+/** A button with an icon and no visible word, so it needs a `name`. */
+export function IconButton(props: Omit<ComponentProps<typeof Button>, 'children'>) {
+  return <Button {...props} />
 }
