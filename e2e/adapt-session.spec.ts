@@ -32,7 +32,7 @@ test('an empty Session is filled, adapted and finished early', async ({
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
     await page.getByRole('button', { name: 'Create exercise' }).click()
-    await expectScreen(name)
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   }
 
   await all.press('Enter')
@@ -45,16 +45,22 @@ test('an empty Session is filled, adapted and finished early', async ({
   await page.getByRole('button', { name: 'Swap Curl' }).press('Enter')
   await expectSheet('Swap Curl')
   await page.getByRole('button', { name: 'Row', exact: true }).press('Enter')
-  await expectScreen('Row')
+  await expect(page.getByRole('heading', { level: 1, name: 'Row' })).toBeVisible()
   await expect(all).toBeFocused()
 
   await all.click()
   await page.getByRole('button', { name: /^Pull-up/ }).click()
-  await expectScreen('Pull-up')
   await page.getByRole('button', { name: 'Log set' }).click()
-  await expectScreen('Row')
+  await expect(page.getByRole('heading', { level: 1, name: 'Row' })).toBeVisible()
   await page.reload()
+
+  await all.click()
+  await page.getByRole('button', { name: 'Remove Pull-up' }).click()
+  await expect(page.getByRole('status')).toHaveText('Pull-up removed')
   await expectScreen('Row')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Pull-up' })).toBeVisible()
+
   await all.click()
   await page.getByRole('link', { name: 'Finish' }).click()
 

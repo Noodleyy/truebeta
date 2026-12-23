@@ -27,28 +27,44 @@ import { AddedWeight } from './AddedWeight.tsx'
 import { sessionName } from './describeSession.ts'
 import { ExerciseNote } from './ExerciseNote.tsx'
 import { ExercisesButton } from './ExercisesButton.tsx'
-import { isPlace, nextEmpty, startPlace, type Position } from './position.ts'
+import { hasExerciseOf, nextEmpty, placeIn, startPlace, type Position } from './position.ts'
+import { RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { suggest } from './suggestion.ts'
 import { StepPicker } from './StepPicker.tsx'
 import { useSessionId } from './useSessionId.ts'
 
 export function LogScreen() {
-  const session = useSession(useSessionId())
+  const id = useSessionId()
+  return <SessionScreen key={id} id={id} />
+}
+
+function SessionScreen({ id }: { id: string }) {
+  const session = useSession(id)
   const exercises = useExercises()
   const routineNames = useRoutineNames()
+  // Kept here, because removing the only Exercise changes the screen.
+  const [removed, setRemoved] = useState<Removed>()
   if (session === null) return <Navigate to={paths.home()} replace />
   if (!session || !exercises || !routineNames) return null
   if (session.exercises.length === 0) {
     return (
       <ChooseFirst
-        key={session.id}
         sessionId={session.id}
         name={sessionName(session, routineNames)}
         exercises={exercises}
+        removed={removed}
+        onRemoved={setRemoved}
       />
     )
   }
-  return <SessionLogger key={session.id} session={session} exercises={exercises} />
+  return (
+    <SessionLogger
+      session={session}
+      exercises={exercises}
+      removed={removed}
+      onRemoved={setRemoved}
+    />
+  )
 }
 
 /** A Session without Exercises starts by choosing one. */
@@ -56,15 +72,25 @@ function ChooseFirst({
   sessionId,
   name,
   exercises,
+  removed,
+  onRemoved,
 }: {
   sessionId: string
   name: string
   exercises: Exercise[]
+  removed: Removed | undefined
+  onRemoved: (removed: Removed | undefined) => void
 }) {
-  const [choosing, setChoosing] = useState(true)
+  // The sheet would cover the way to undo.
+  const [choosing, setChoosing] = useState(!removed)
   const addButton = useRef<HTMLButtonElement>(null)
   return (
     <Screen title={name} back={paths.home()}>
+      <RemovedMessage
+        sessionId={sessionId}
+        removed={removed}
+        onUndone={() => onRemoved(undefined)}
+      />
       <div className="flex justify-center gap-4">
         <IconButton
           ref={addButton}
@@ -94,19 +120,31 @@ function ChooseFirst({
 const toValue = (text: string) => (/^[1-9]\d*$/.test(text.trim()) ? Number(text) : undefined)
 
 /** One Exercise fills the screen (docs/screens.md). */
-function SessionLogger({ session, exercises }: { session: Session; exercises: Exercise[] }) {
+function SessionLogger({
+  session,
+  exercises,
+  removed,
+  onRemoved,
+}: {
+  session: Session
+  exercises: Exercise[]
+  removed: Removed | undefined
+  onRemoved: (removed: Removed | undefined) => void
+}) {
   const navigate = useNavigate()
   // Where to carry on is read from the Sets, so it survives a reload.
   const [chosen, setPosition] = useState<Position>(() => startPlace(session.exercises))
   // The chosen Exercise can be gone, or not have arrived yet.
-  const position = isPlace(session.exercises, chosen) ? chosen : startPlace(session.exercises)
+  const position = hasExerciseOf(session.exercises, chosen) ? chosen : startPlace(session.exercises)
   // A changed number, until it is confirmed. It belongs to one place only.
   const [draft, setDraft] = useState<{ place: string; text: string }>()
   const { error, save } = useSave()
   const lastByExercise = useLastSets(session)
 
-  const index = session.exercises.findIndex((each) => each.id === position.exercise)
-  const current = session.exercises[index]!
+  const exerciseIndex = session.exercises.findIndex(
+    (each) => each.id === position.sessionExerciseId,
+  )
+  const current = session.exercises[exerciseIndex]!
   const exercise = exercises.find((each) => each.id === current.exerciseId)
   const prescription = session.prescriptions.find((each) => each.id === current.prescriptionId)
   // Waited for, so that a number is never confirmed before last time's is known.
@@ -122,6 +160,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
         exercises={exercises}
         currentId={current.id}
         onPlace={setPosition}
+        onRemoved={onRemoved}
       />
     ),
   }
@@ -148,6 +187,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
     await save(async () => {
       await logSet(session.id, current.id, position.set, set, step)
       setDraft(undefined)
+      onRemoved(undefined)
       // Assigned by index: a Set added a moment ago may not be in `current` yet.
       const sets = [...current.sets]
       sets[position.set] = set
@@ -163,12 +203,20 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
   const addSet = () =>
     save(async () => {
       await addEmptySet(session.id, current.id)
-      setPosition({ exercise: current.id, set: current.sets.length })
+      setPosition({ sessionExerciseId: current.id, set: current.sets.length })
     })
 
   return (
     <Screen {...header}>
-      <SessionProgress current={index} total={session.exercises.length} />
+      <RemovedMessage
+        sessionId={session.id}
+        removed={removed}
+        onUndone={({ exercise }) => {
+          onRemoved(undefined)
+          setPosition(placeIn(exercise))
+        }}
+      />
+      <SessionProgress current={exerciseIndex} total={session.exercises.length} />
       <div className="text-center text-muted">
         {prescription && <p>{describeDose(prescription, exercise)}</p>}
         {restAndTempo && <p>{restAndTempo}</p>}
@@ -240,7 +288,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
               }`}
               logged={set !== null}
               selected={index === position.set}
-              onClick={() => setPosition({ exercise: current.id, set: index })}
+              onClick={() => setPosition({ sessionExerciseId: current.id, set: index })}
             >
               {set ? set.value : index + 1}
             </SetButton>

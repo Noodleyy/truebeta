@@ -36,7 +36,10 @@ export interface Session extends StoredRecord {
   exercises: SessionExercise[]
 }
 
-const isDone = (exercise: SessionExercise) => exercise.sets.some((set) => set !== null)
+/** Its Sets without the empty places. */
+export const loggedSets = ({ sets }: SessionExercise) => sets.filter((set) => set !== null)
+
+const isDone = (exercise: SessionExercise) => loggedSets(exercise).length > 0
 
 /** Whether it holds something the athlete put in: a logged Set or a note. */
 export const isFilled = (exercise: SessionExercise) => isDone(exercise) || !!exercise.note?.trim()
@@ -203,7 +206,7 @@ export function swapSessionExercise(
   return placeExercise(sessionId, exerciseId, (exercises, added) =>
     exercises.flatMap((each) => {
       if (each.id !== sessionExerciseId) return [each]
-      const kept = { ...each, sets: each.sets.filter((set) => set !== null) }
+      const kept = { ...each, sets: loggedSets(each) }
       return isFilled(each) ? [kept, added] : [added]
     }),
   )
@@ -213,6 +216,17 @@ export function swapSessionExercise(
 export function removeSessionExercise(sessionId: string, sessionExerciseId: string): Promise<void> {
   return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
     exercises: exercises.filter((each) => each.id !== sessionExerciseId),
+  }))
+}
+
+/** Undoes a removal: as it was, at the same place. */
+export function restoreSessionExercise(
+  sessionId: string,
+  removed: SessionExercise,
+  index: number,
+): Promise<void> {
+  return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
+    exercises: exercises.toSpliced(index, 0, removed),
   }))
 }
 

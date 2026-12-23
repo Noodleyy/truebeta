@@ -5,6 +5,7 @@ import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutineNames } from '../../data/routines.ts'
 import {
   isFilled,
+  loggedSets,
   setSessionNote,
   useSession,
   type LoggedSet,
@@ -64,7 +65,7 @@ function Summary({
 
   const logged = session.exercises
     .filter(isFilled)
-    .map((each) => ({ ...each, done: each.sets.filter((set) => set !== null) }))
+    .map((each) => ({ ...each, done: loggedSets(each) }))
 
   return (
     <Screen title={name}>

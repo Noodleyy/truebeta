@@ -4,6 +4,8 @@ import { useState } from 'react'
 import type { Exercise } from '../../data/exercises.ts'
 import {
   addSessionExercise,
+  isFilled,
+  loggedSets,
   removeSessionExercise,
   swapSessionExercise,
   type Session,
@@ -18,6 +20,7 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { AddExerciseSheet } from '../routine/AddExerciseSheet.tsx'
 import { useSave } from '../useSave.ts'
 import { placeIn, type Position } from './position.ts'
+import type { Removed } from './RemovedMessage.tsx'
 
 /** The button for all Exercises of the Session, and its sheets: jump, add, swap, remove, finish. */
 export function ExercisesButton({
@@ -25,15 +28,17 @@ export function ExercisesButton({
   exercises,
   currentId,
   onPlace,
+  onRemoved,
 }: {
   session: Session
   exercises: Exercise[]
   /** The Session exercise on screen. */
   currentId: string
   onPlace: (position: Position) => void
+  /** With what can be put back: `undefined` when the removed one held nothing. */
+  onRemoved: (removed: Removed | undefined) => void
 }) {
   const [open, setOpen] = useState<'list' | 'add' | { swap: SessionExercise }>()
-  const { error, save } = useSave()
   const close = () => setOpen(undefined)
   const nameOf = (each: SessionExercise) =>
     exercises.find((known) => known.id === each.exerciseId)?.name ?? ''
@@ -43,14 +48,14 @@ export function ExercisesButton({
     close()
   }
 
-  const remove = (removed: SessionExercise) =>
-    save(async () => {
-      await removeSessionExercise(session.id, removed.id)
-      const index = session.exercises.indexOf(removed)
-      const neighbour = session.exercises[index + 1] ?? session.exercises[index - 1]
-      if (removed.id === currentId && neighbour) onPlace(placeIn(neighbour))
-      close()
-    })
+  const remove = async (removed: SessionExercise) => {
+    await removeSessionExercise(session.id, removed.id)
+    const index = session.exercises.indexOf(removed)
+    const neighbour = session.exercises[index + 1] ?? session.exercises[index - 1]
+    if (removed.id === currentId && neighbour) onPlace(placeIn(neighbour))
+    onRemoved(isFilled(removed) ? { exercise: removed, name: nameOf(removed), index } : undefined)
+    close()
+  }
 
   return (
     <>
@@ -61,67 +66,22 @@ export function ExercisesButton({
         onClick={() => setOpen('list')}
       />
       {open === 'list' && (
-        <Sheet title="Exercises" onClose={close}>
-          <ul aria-label="In this session" className="divide-y divide-edge rounded-2xl bg-fill">
-            {session.exercises.map((each) => {
-              const name = nameOf(each)
-              const logged = each.sets.filter((set) => set !== null).length
-              return (
-                <li key={each.id} className="flex items-center pr-1">
-                  <ListRow
-                    aria-current={each.id === currentId}
-                    className="min-w-0 flex-1"
-                    onClick={() => show(placeIn(each))}
-                  >
-                    <span
-                      className={clsx(
-                        'max-w-full font-bold break-words',
-                        each.id === currentId && 'underline decoration-2 underline-offset-4',
-                      )}
-                    >
-                      {name}
-                    </span>
-                    <span className="flex items-center gap-1 text-muted">
-                      {`${logged} / ${each.sets.length} sets`}
-                      {logged > 0 && logged === each.sets.length && (
-                        <Check aria-hidden className="size-4" />
-                      )}
-                    </span>
-                  </ListRow>
-                  <IconButton
-                    name={`Swap ${name}`}
-                    Icon={ArrowLeftRight}
-                    variant="quiet"
-                    onClick={() => setOpen({ swap: each })}
-                  />
-                  <IconButton
-                    name={`Remove ${name}`}
-                    Icon={Trash2}
-                    variant="quiet"
-                    className="text-danger"
-                    onClick={() => void remove(each)}
-                  />
-                </li>
-              )
-            })}
-          </ul>
-          {error && <Alert>{error}</Alert>}
-          <div className="flex justify-center gap-4">
-            <IconButton name="Add exercise" Icon={Plus} onClick={() => setOpen('add')} />
-            <IconLink
-              to={paths.summary(session.id)}
-              name="Finish"
-              Icon={Flag}
-              variant="secondary"
-            />
-          </div>
-        </Sheet>
+        <ExerciseList
+          session={session}
+          nameOf={nameOf}
+          currentId={currentId}
+          onJump={(each) => show(placeIn(each))}
+          onSwap={(each) => setOpen({ swap: each })}
+          onRemove={remove}
+          onAdd={() => setOpen('add')}
+          onClose={close}
+        />
       )}
       {open === 'add' && (
         <AddExerciseSheet
           exercises={exercises}
           onPick={async (exercise) =>
-            show({ exercise: await addSessionExercise(session.id, exercise.id), set: 0 })
+            show({ sessionExerciseId: await addSessionExercise(session.id, exercise.id), set: 0 })
           }
           onClose={close}
         />
@@ -132,7 +92,7 @@ export function ExercisesButton({
           exercises={exercises.filter((each) => each.id !== open.swap.exerciseId)}
           onPick={async (exercise) =>
             show({
-              exercise: await swapSessionExercise(session.id, open.swap.id, exercise.id),
+              sessionExerciseId: await swapSessionExercise(session.id, open.swap.id, exercise.id),
               set: 0,
             })
           }
@@ -140,5 +100,79 @@ export function ExercisesButton({
         />
       )}
     </>
+  )
+}
+
+function ExerciseList({
+  session,
+  nameOf,
+  currentId,
+  onJump,
+  onSwap,
+  onRemove,
+  onAdd,
+  onClose,
+}: {
+  session: Session
+  nameOf: (each: SessionExercise) => string
+  currentId: string
+  onJump: (each: SessionExercise) => void
+  onSwap: (each: SessionExercise) => void
+  onRemove: (each: SessionExercise) => Promise<void>
+  onAdd: () => void
+  onClose: () => void
+}) {
+  const { error, save } = useSave()
+  return (
+    <Sheet title="Exercises" onClose={onClose}>
+      <ul aria-label="In this session" className="divide-y divide-edge rounded-2xl bg-fill">
+        {session.exercises.map((each) => {
+          const name = nameOf(each)
+          const logged = loggedSets(each).length
+          return (
+            <li key={each.id} className="flex items-center pr-1">
+              <ListRow
+                aria-current={each.id === currentId}
+                className="min-w-0 flex-1"
+                onClick={() => onJump(each)}
+              >
+                <span
+                  className={clsx(
+                    'max-w-full font-bold break-words',
+                    each.id === currentId && 'underline decoration-2 underline-offset-4',
+                  )}
+                >
+                  {name}
+                </span>
+                <span className="flex items-center gap-1 text-muted">
+                  {`${logged} / ${each.sets.length} sets`}
+                  {logged > 0 && logged === each.sets.length && (
+                    <Check aria-hidden className="size-4" />
+                  )}
+                </span>
+              </ListRow>
+              <IconButton
+                name={`Swap ${name}`}
+                Icon={ArrowLeftRight}
+                variant="quiet"
+                onClick={() => onSwap(each)}
+              />
+              <IconButton
+                name={`Remove ${name}`}
+                Icon={Trash2}
+                variant="quiet"
+                className="text-danger"
+                onClick={() => void save(() => onRemove(each))}
+              />
+            </li>
+          )
+        })}
+      </ul>
+      {error && <Alert>{error}</Alert>}
+      <div className="flex justify-center gap-4">
+        <IconButton name="Add exercise" Icon={Plus} onClick={onAdd} />
+        <IconLink to={paths.summary(session.id)} name="Finish" Icon={Flag} variant="secondary" />
+      </div>
+    </Sheet>
   )
 }

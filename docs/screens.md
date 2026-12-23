@@ -31,7 +31,7 @@ One Exercise fills the screen:
 - Added weight, Progression step and a note on this Exercise as buttons that open a sheet.
 - One main check button. It logs the Set and moves to the next empty Set, then to the next Exercise, then to the summary.
 - A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early. None of this changes the Routine.
-- An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets along.
+- An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets and note along, and can be undone from a short message until the next Set is logged.
 - A Session without Exercises, such as an empty one, opens with choosing an Exercise.
 
 The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/boulderingtrainnig/issues/9), where the field was shown empty.

@@ -128,6 +128,45 @@ describe('the Exercises of a Session', () => {
     await screen.findByRole('dialog', { name: 'Add exercise' })
   })
 
+  it('can be put back after removing one that holds something, also the only one', async () => {
+    const { user } = renderApp('/')
+    await startPullDay(user, 'Pull-up', 'Row')
+    await click(user, 'Log set')
+    await circle('Set 1, 5 reps')
+
+    let list = await openList(user)
+    await user.click(list.getByRole('button', { name: 'Remove Row' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // Nothing was lost, so there is nothing to put back.
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+
+    list = await openList(user)
+    await user.click(list.getByRole('button', { name: 'Remove Pull-up' }))
+    await heading('Pull day')
+    expect(screen.getByRole('status').textContent).toBe('Pull-up removed')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await click(user, 'Undo')
+
+    await heading('Pull-up')
+    await circle('Set 1, 5 reps')
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(await listed(user)).toEqual(['Pull-up1 / 3 sets'])
+  })
+
+  it('come back in their own place, and on screen', async () => {
+    const { user } = renderApp('/')
+    await startPullDay(user, 'Pull-up', 'Row')
+    await click(user, 'Log set')
+    await circle('Set 1, 5 reps')
+
+    const list = await openList(user)
+    await user.click(list.getByRole('button', { name: 'Remove Pull-up' }))
+    await heading('Row')
+    await click(user, 'Undo')
+    await heading('Pull-up')
+    expect(await listed(user)).toEqual(['Pull-up1 / 3 sets', 'Row0 / 3 sets'])
+  })
+
   it('change without changing the Routine', async () => {
     const { user } = renderApp('/')
     await startPullDay(user, 'Pull-up', 'Row')
