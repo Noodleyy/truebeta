@@ -45,6 +45,6 @@ Offline/PWA tests (precache, opening offline, data surviving a reload) run only 
 Target: WCAG 2.2 AA (see `docs/ui.md`). Decided in [Styling and component approach](https://github.com/Noodleyy/boulderingtrainnig/issues/13).
 
 - **Automated in end-to-end tests**: `@axe-core/playwright` scans every screen an e2e test visits, in both light and dark colour scheme (`colorScheme` emulation). Any violation fails the test, and so CI.
-- **Lint**: `eslint-plugin-jsx-a11y` with its recommended rules.
+- **Lint**: `eslint-plugin-jsx-a11y-x` with its recommended rules.
 - **Component tests**: query by role and accessible name (see above). A control that cannot be found that way is an accessibility bug.
 - **Manual, now and then**: keyboard only, 200% zoom, and a screen reader (NVDA with Firefox on desktop, TalkBack on Android). Automated checks catch only part of WCAG.
