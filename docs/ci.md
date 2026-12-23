@@ -50,6 +50,7 @@ Decided in [Host and deployment](https://github.com/Noodleyy/boulderingtrainnig/
 ## Dependabot (`.github/dependabot.yml`)
 
 - Ecosystems: `npm` and `github-actions`, weekly.
+- TypeScript major updates are ignored until `typescript-eslint` supports TypeScript 7 ([#74](https://github.com/Noodleyy/boulderingtrainnig/issues/74)).
 - Version updates wait 7 days (`cooldown`, matching `min-release-age=7`); security updates are not delayed.
 - Groups: dev dependencies (minor + patch) in one PR, production dependencies (minor + patch) in another; every major update is its own PR.
 - Commit prefixes, so PR titles pass the title check and release-please reads them right: `fix(deps)` for production dependencies (they ship in the bundle), `chore(deps)` for dev dependencies and actions.
