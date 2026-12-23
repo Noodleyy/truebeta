@@ -38,6 +38,8 @@ export function useStorageProtection() {
   }, [])
 
   const askAgain = async () => {
+    // So that the first write does not ask once more.
+    rememberAsking()
     const granted = await requestPersistence()
     setProtected(granted)
     return granted
@@ -51,17 +53,22 @@ export function requestPersistenceAtStart() {
   if (isInstalled()) void requestPersistence()
 }
 
-// In a tab it asks after the first write: once per tab, and in Firefox, which prompts, once ever.
-function requestPersistenceAfterWrite() {
-  if (isInstalled()) return
+/** False when it had asked before. */
+function rememberAsking(): boolean {
   try {
     const asked = navigator.userAgent.includes('Firefox/') ? localStorage : sessionStorage
-    if (asked.getItem(askedKey)) return
+    if (asked.getItem(askedKey)) return false
     asked.setItem(askedKey, 'yes')
   } catch {
-    // Without web storage it cannot remember that it asked. The write itself succeeded, so this
-    // must not fail it.
+    // Without web storage it cannot remember that it asked. A write that succeeded must not fail
+    // on this.
   }
+  return true
+}
+
+// In a tab it asks after the first write: once per tab, and in Firefox, which prompts, once ever.
+function requestPersistenceAfterWrite() {
+  if (isInstalled() || !rememberAsking()) return
   void requestPersistence()
 }
 

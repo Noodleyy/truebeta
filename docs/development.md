@@ -2,7 +2,7 @@
 
 ## The service worker while developing
 
-`vite dev` has no service worker, so Settings says "Not ready for offline use yet" there. `vite preview` has one: after a new build, a browser keeps showing the old version until every tab of it is closed.
+`vite dev` has no service worker, so Settings says "Not ready for offline use" there. `vite preview` has one: after a new build, a browser keeps showing the old version until every tab of it is closed.
 
 ## App icons
 

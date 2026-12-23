@@ -17,7 +17,7 @@ export function SettingsScreen() {
         {offlineReady ? (
           <StatusLine Icon={CircleCheck}>Works offline</StatusLine>
         ) : (
-          <StatusLine Icon={CircleDashed}>Not ready for offline use yet</StatusLine>
+          <StatusLine Icon={CircleDashed}>Not ready for offline use</StatusLine>
         )}
         <ListLink to={paths.about()}>
           <span className="flex items-center gap-3 font-bold">
@@ -33,19 +33,19 @@ export function SettingsScreen() {
 function StorageStatus() {
   const { isProtected, askAgain } = useStorageProtection()
   const [refused, setRefused] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const statusRef = useRef<HTMLDivElement>(null)
 
   const ask = async () => {
     setRefused(false)
     if (await askAgain()) {
       // The button goes away, and would take the focus with it.
-      ref.current?.focus()
+      statusRef.current?.focus()
     } else setRefused(true)
   }
 
   if (isProtected === undefined) return null
   return (
-    <div ref={ref} tabIndex={-1} className="-outline-offset-2">
+    <div ref={statusRef} tabIndex={-1} className="-outline-offset-2">
       {isProtected ? (
         <StatusLine Icon={ShieldCheck}>Your data is protected on this device</StatusLine>
       ) : (

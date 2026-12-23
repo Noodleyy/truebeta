@@ -85,14 +85,14 @@ describe('Settings', () => {
   it('says that the app works offline only once it is cached', async () => {
     fakeBrowser({ cached: false })
     const first = renderApp('/settings')
-    expect(await screen.findByText('Not ready for offline use yet')).toBeDefined()
+    expect(await screen.findByText('Not ready for offline use')).toBeDefined()
     expect(screen.queryByText('Works offline')).toBeNull()
     first.unmount()
 
     fakeBrowser({ cached: true })
     renderApp('/settings')
     expect(await screen.findByText('Works offline')).toBeDefined()
-    expect(screen.queryByText('Not ready for offline use yet')).toBeNull()
+    expect(screen.queryByText('Not ready for offline use')).toBeNull()
   })
 })
 

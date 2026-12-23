@@ -11,40 +11,50 @@ async function visitOnce(page: Page) {
   await expect(page.getByText('Works offline')).toBeVisible()
 }
 
-test('after the first visit the app opens offline', offline, async ({ page, context }) => {
-  await visitOnce(page)
-  await context.setOffline(true)
+test(
+  'after the first visit the app opens offline',
+  offline,
+  async ({ page, context, expectScreen }) => {
+    await visitOnce(page)
+    await context.setOffline(true)
 
-  const response = await page.goto('/')
+    const response = await page.goto('/')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
-  // From the cache the page is still under the CSP.
-  expect(response?.headers()['content-security-policy']).toBe(
-    securityHeaders['Content-Security-Policy'],
-  )
-})
+    await expectScreen('Home')
+    // From the cache the page is still under the CSP.
+    expect(response?.headers()['content-security-policy']).toBe(
+      securityHeaders['Content-Security-Policy'],
+    )
+  },
+)
 
-test('deep links work offline, and data survives a reload', offline, async ({ page, context }) => {
-  await visitOnce(page)
-  await context.setOffline(true)
+test(
+  'deep links work offline, and data survives a reload',
+  offline,
+  async ({ page, context, expectScreen }) => {
+    await visitOnce(page)
+    await context.setOffline(true)
 
-  await page.goto('/routines/new')
-  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
-  await page.getByRole('button', { name: 'Add exercise' }).click()
-  await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await page.getByRole('button', { name: 'Save routine' }).click()
-  await page.getByRole('button', { name: 'Start Pull day' }).click()
-  await page.getByRole('button', { name: 'Log set' }).click()
-  await expect(page.getByRole('button', { name: 'Set 1, 5 reps' })).toBeVisible()
+    await page.goto('/routines/new')
+    await expectScreen('New routine')
+    await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
+    await page.getByRole('button', { name: 'Create exercise' }).click()
+    await page.getByRole('button', { name: 'Save routine' }).click()
+    await page.getByRole('button', { name: 'Start Pull day' }).click()
+    await page.getByRole('button', { name: 'Log set' }).click()
+    await expect(page.getByRole('button', { name: 'Set 1, 5 reps' })).toBeVisible()
 
-  await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: 'Pull-up' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Set 1, 5 reps' })).toBeVisible()
+    await page.reload()
+    await expectScreen('Pull-up')
+    await expect(page.getByRole('button', { name: 'Set 1, 5 reps' })).toBeVisible()
 
-  await page.goto('/history')
-  await expect(page.getByRole('link', { name: /Pull day/ })).toBeVisible()
-})
+    await page.goto('/history')
+    await expectScreen('History')
+    await expect(page.getByRole('link', { name: /Pull day/ })).toBeVisible()
+  },
+)
 
 test('the app can be installed', offline, async ({ page, context }) => {
   await visitOnce(page)
