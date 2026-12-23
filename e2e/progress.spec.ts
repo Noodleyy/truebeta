@@ -21,6 +21,7 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
   await expectSheet('Add exercise')
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
   await page.getByRole('button', { name: 'Create exercise' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
   await expectScreen('New routine')
   await page.getByRole('button', { name: 'Save routine' }).click()
   await expectScreen('Home')
