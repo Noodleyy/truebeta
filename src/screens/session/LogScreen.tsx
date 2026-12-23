@@ -16,6 +16,7 @@ import { useSave } from '../useSave.ts'
 import { AddedWeight } from './AddedWeight.tsx'
 import { nextEmpty, type Position } from './position.ts'
 import { suggest } from './suggestion.ts'
+import { StepPicker } from './StepPicker.tsx'
 import { useSessionId } from './useSessionId.ts'
 
 export function LogScreen() {
@@ -96,19 +97,28 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
     <Screen title={exercise.name} back={paths.home()}>
       <SessionProgress current={position.exercise} total={session.exercises.length} />
       <div className="text-center text-muted">
-        {prescription && <p>{describeDose(prescription, exercise.measureType)}</p>}
+        {prescription && <p>{describeDose(prescription, exercise)}</p>}
         {restAndTempo && <p>{restAndTempo}</p>}
         {hint !== undefined && <p>Last time: {describeValues([hint], measureType)}</p>}
       </div>
 
       {/* Outside the form: its sheet has one of its own. */}
-      <div className="flex justify-center">
+      <div className="flex justify-center gap-2">
         <AddedWeight
           key={current.id}
           sessionId={session.id}
           sessionExerciseId={current.id}
           value={current.addedWeight}
         />
+        {exercise.ladder && exercise.ladder.length > 0 && (
+          <StepPicker
+            key={`step-${current.id}`}
+            sessionId={session.id}
+            sessionExerciseId={current.id}
+            ladder={exercise.ladder}
+            value={current.step}
+          />
+        )}
       </div>
 
       <form

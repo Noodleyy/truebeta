@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <!--
+      React Aria adds a <style> element with this id unless it exists, and the CSP blocks that
+      (docs/deployment.md). Its rule is in src/index.css.
+    -->
+    <meta id="react-aria-pressable-style" />
     <title>Training Tracker</title>
   </head>
   <body>

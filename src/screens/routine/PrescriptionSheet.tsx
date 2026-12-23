@@ -1,15 +1,18 @@
-import { Check, Pencil, Trash2 } from 'lucide-react'
+import { Check, Footprints, Pencil, Trash2 } from 'lucide-react'
 import { useState, type ReactNode, type RefObject } from 'react'
-import { renameExercise, type Exercise } from '../../data/exercises.ts'
+import { renameExercise, type Exercise, type ProgressionStep } from '../../data/exercises.ts'
+import { stepEnds } from '../../data/ladder.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { AmountField } from '../../ui/AmountField.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { capitalize } from '../../ui/capitalize.ts'
+import { SelectField } from '../../ui/SelectField.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useSave } from '../useSave.ts'
+import { LadderSheet } from './LadderSheet.tsx'
 import { measureTypes } from './measureTypes.ts'
 import { readRange, toRangeText, type RangeText } from './optionalRange.ts'
 
@@ -21,6 +24,7 @@ const describeProblem = (what: string, problem: 'not a number' | 'reversed') =>
 export function PrescriptionSheet({
   prescription,
   exercise,
+  draftSteps,
   onDone,
   onRemove,
   onClose,
@@ -28,11 +32,14 @@ export function PrescriptionSheet({
 }: {
   prescription: Prescription
   exercise: Exercise
+  /** Step ids that the rest of the unsaved Routine holds for this Exercise. */
+  draftSteps: Set<string>
   onDone: (prescription: Prescription) => void
   onRemove: () => void
   onClose: () => void
   fallbackFocus: RefObject<HTMLButtonElement | null>
 }) {
+  const [editingLadder, setEditingLadder] = useState(false)
   const [sets, setSets] = useState(prescription.sets)
   const [amount, setAmount] = useState(prescription.amount)
   const [name, setName] = useState(exercise.name)
@@ -42,6 +49,12 @@ export function PrescriptionSheet({
   )
   const [restText, setRestText] = useState(() => toRangeText(prescription.rest))
   const [tempoText, setTempoText] = useState(prescription.tempo ?? '')
+  const ladder = exercise.ladder ?? []
+  const [stepFrom, setStepFrom] = useState(() => stepEnds(ladder, prescription.step)[0]?.id ?? '')
+  const [stepTo, setStepTo] = useState(() => stepEnds(ladder, prescription.step).at(-1)?.id ?? '')
+  // Place on the ladder; -1 for an end left open, or one that was removed since it was chosen.
+  const place = (id: string) => ladder.findIndex((step) => step.id === id)
+  const chosen = [stepFrom, stepTo].filter((id) => place(id) >= 0)
   const addedWeight = readRange(addedWeightText)
   const rest = readRange(restText, { whole: true })
   const tempo = tempoText.trim()
@@ -52,6 +65,7 @@ export function PrescriptionSheet({
     (addedWeight.problem && describeProblem('added weight', addedWeight.problem)) ||
     (rest.problem && describeProblem('rest', rest.problem)) ||
     (tempo && !/^\d{4}$/.test(tempo) && 'Give the tempo as four digits, such as 3010.') ||
+    (chosen.length === 2 && place(stepFrom) > place(stepTo) && reversed('Progression step')) ||
     undefined
 
   const { error, save } = useSave()
@@ -72,6 +86,9 @@ export function PrescriptionSheet({
     delete changed.addedWeight
     delete changed.rest
     delete changed.tempo
+    delete changed.step
+    // One chosen end makes a single step.
+    if (chosen.length > 0) changed.step = { from: chosen[0]!, to: chosen.at(-1)! }
     if (addedWeight.range) changed.addedWeight = addedWeight.range
     if (rest.range) changed.rest = rest.range
     if (tempo) changed.tempo = tempo
@@ -100,8 +117,28 @@ export function PrescriptionSheet({
       {!newName && <Alert>Give the exercise a name.</Alert>}
       {error && <Alert>{error}</Alert>}
 
+      <IconButton
+        name="Progression steps"
+        Icon={Footprints}
+        onClick={() => setEditingLadder(true)}
+      />
+      {editingLadder && (
+        <LadderSheet
+          exercise={exercise}
+          draftSteps={new Set([...draftSteps, ...chosen])}
+          onClose={() => setEditingLadder(false)}
+        />
+      )}
+
       <RangeSteppers label="sets" range={sets} onChange={setSets} />
       <RangeSteppers label={unit} range={amount} onChange={setAmount} />
+      {ladder.length > 0 && (
+        <RangeFieldset
+          legend="Progression step"
+          from={<StepSelect end="from" ladder={ladder} value={stepFrom} onChange={setStepFrom} />}
+          to={<StepSelect end="to" ladder={ladder} value={stepTo} onChange={setStepTo} />}
+        />
+      )}
       <AmountRange
         legend="Added weight (kg)"
         label="added weight"
@@ -137,6 +174,35 @@ export function PrescriptionSheet({
         />
       </div>
     </Sheet>
+  )
+}
+
+function StepSelect({
+  end,
+  ladder,
+  value,
+  onChange,
+}: {
+  end: 'from' | 'to'
+  ladder: ProgressionStep[]
+  value: string
+  onChange: (id: string) => void
+}) {
+  return (
+    <div className="min-w-28 flex-1">
+      <SelectField
+        label={`Progression step ${end}`}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">–</option>
+        {ladder.map((step) => (
+          <option key={step.id} value={step.id}>
+            {step.name}
+          </option>
+        ))}
+      </SelectField>
+    </div>
   )
 }
 

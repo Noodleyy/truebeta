@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import type { MeasureType } from './exercises.ts'
+import { stepEnds } from './ladder.ts'
 import { isLive } from './live.ts'
 import { addRecord, changeRecord, deleteRecordIf, type StoredRecord } from './records.ts'
 import type { Prescription, Routine } from './routines.ts'
@@ -20,6 +21,8 @@ export interface SessionExercise {
   sets: (LoggedSet | null)[]
   /** In kg, for all its Sets. Left out without any. */
   addedWeight?: number
+  /** The id of the Progression step, for all its Sets. */
+  step?: string
 }
 
 export interface Session extends StoredRecord {
@@ -98,8 +101,9 @@ export function useLastSets(session: Session) {
 }
 
 /**
- * Starts from a copy of the Routine's Prescriptions (ADR 0004). Added weight starts from last
- * time, otherwise from the low end of the Prescription.
+ * Starts from a copy of the Routine's Prescriptions (ADR 0004). Added weight and Progression step
+ * start from last time, otherwise from the low end of the Prescription; a step that neither gives
+ * is the first of the ladder.
  */
 export async function startSession(routine: Routine): Promise<Session> {
   const startedAt = Date.now()
@@ -111,11 +115,18 @@ export async function startSession(routine: Routine): Promise<Session> {
     sets: Array.from({ length: prescription.sets.min }, () => null),
   }))
   const last = await lastSessionExercises({ startedAt, exercises })
+  const known = await db.exercises.bulkGet(exercises.map((each) => each.exerciseId))
   for (const [index, each] of exercises.entries()) {
     // Going without last time counts too: the Prescription is only for a first time.
     const previous = last.get(each.id)
     const addedWeight = previous ? previous.addedWeight : prescriptions[index]!.addedWeight?.min
     if (addedWeight) each.addedWeight = addedWeight
+    const ladder = known[index]?.ladder ?? []
+    const step =
+      ladder.find((rung) => rung.id === previous?.step) ??
+      stepEnds(ladder, prescriptions[index]!.step)[0] ??
+      ladder[0]
+    if (step) each.step = step.id
   }
   return addRecord(db.sessions, {
     startedAt,
@@ -166,6 +177,12 @@ export function setAddedWeight(
       if (addedWeight !== undefined) changed.addedWeight = addedWeight
       return changed
     }),
+  }))
+}
+
+export function setStep(sessionId: string, sessionExerciseId: string, step: string): Promise<void> {
+  return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
+    exercises: exercises.map((each) => (each.id === sessionExerciseId ? { ...each, step } : each)),
   }))
 }
 

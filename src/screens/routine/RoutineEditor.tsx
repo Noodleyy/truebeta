@@ -76,9 +76,7 @@ export function RoutineEditor({
               <li key={prescription.id}>
                 <ListRow onClick={() => setOpenId(prescription.id)}>
                   <span className="font-bold break-words">{exercise.name}</span>
-                  <span className="text-muted">
-                    {describeDose(prescription, exercise.measureType)}
-                  </span>
+                  <span className="text-muted">{describeDose(prescription, exercise)}</span>
                 </ListRow>
               </li>
             )
@@ -110,6 +108,13 @@ export function RoutineEditor({
           prescription={openPrescription}
           fallbackFocus={addButton}
           exercise={openExercise}
+          draftSteps={
+            new Set(
+              prescriptions
+                .filter((each) => each.exerciseId === openExercise.id && each.id !== openId)
+                .flatMap(({ step }) => (step ? [step.from, step.to] : [])),
+            )
+          }
           onDone={(changed) => {
             setPrescriptions((current) =>
               current.map((each) => (each.id === changed.id ? changed : each)),
