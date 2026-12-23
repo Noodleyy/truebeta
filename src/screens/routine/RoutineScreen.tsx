@@ -2,16 +2,19 @@ import { Navigate } from 'react-router'
 import { useExercises } from '../../data/exercises.ts'
 import { useRoutine } from '../../data/routines.ts'
 import { paths } from '../../routes.ts'
+import { useBusy } from '../../update/useBusy.ts'
 import { RoutineEditor } from './RoutineEditor.tsx'
 import { useRoutineId } from './useRoutineId.ts'
 
 export function NewRoutineScreen() {
+  useBusy()
   const exercises = useExercises()
   if (!exercises) return null
   return <RoutineEditor exercises={exercises} />
 }
 
 export function EditRoutineScreen() {
+  useBusy()
   const routine = useRoutine(useRoutineId())
   const exercises = useExercises()
   if (routine === null) return <Navigate to={paths.home()} replace />

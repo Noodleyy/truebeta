@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
+import { useBusy } from '../update/useBusy.ts'
 import { IconButton } from './Button.tsx'
 
 /**
@@ -20,6 +21,7 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  useBusy()
 
   useEffect(() => {
     const dialog = ref.current

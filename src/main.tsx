@@ -13,5 +13,21 @@ createRoot(root).render(
   </StrictMode>,
 )
 
-// Caches the whole app for offline use. A new version waits until every tab is closed.
-registerSW()
+reloadOnNewVersion()
+// Caches the whole app for offline use. A new version waits until no tab is busy (useApplyUpdate).
+// Reloading is left to reloadOnNewVersion, which also reaches the tab of a first visit.
+registerSW({ onNeedReload: () => {} })
+
+/** Reloads this tab when a new version takes over, whichever tab asked for it. */
+function reloadOnNewVersion() {
+  const { serviceWorker } = navigator
+  if (!serviceWorker) return
+  // False on a first visit, where the first takeover needs no reload.
+  let installed = serviceWorker.getRegistration().then((registration) => !!registration?.active)
+  serviceWorker.addEventListener('controllerchange', () => {
+    void installed.then((was) => {
+      if (was) window.location.reload()
+    })
+    installed = Promise.resolve(true)
+  })
+}
