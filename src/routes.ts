@@ -3,6 +3,7 @@ export const paths = {
   home: () => '/',
   history: () => '/history',
   progress: () => '/progress',
+  exerciseProgress: (id: string) => `/progress/${id}`,
   newRoutine: () => '/routines/new',
   routine: (id: string) => `/routines/${id}`,
   session: (id: string) => `/sessions/${id}`,
