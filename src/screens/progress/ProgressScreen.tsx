@@ -1,4 +1,4 @@
-import { useProgress } from '../../data/progress.ts'
+import { stepRuns, useProgress } from '../../data/progress.ts'
 import { paths } from '../../routes.ts'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
@@ -22,7 +22,9 @@ export function ProgressScreen() {
                       {describeValues([results.at(-1)!.value], exercise.measureType)}
                     </span>
                   </span>
-                  <TrendLine values={results.map((result) => result.value)} />
+                  <TrendLine
+                    runs={stepRuns(results).map((run) => run.map((result) => result.value))}
+                  />
                 </span>
               </ListLink>
             </li>

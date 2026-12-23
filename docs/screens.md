@@ -51,7 +51,7 @@ A list of Sessions, newest first: Routine icon, name and date. Opening one shows
 - A list of Exercises with the latest result and a small trend line.
 - **Every Exercise gets the same chart**, flexibility included: the domain model does not mark an Exercise as flexibility, so the app cannot treat it differently.
 - The chart shows the best Set per Session over the whole history, in reps or seconds. When Added weight was used, a second chart shows the weight.
-- With a Progression ladder, the line breaks at each change of step, because values on different steps cannot be compared.
+- With a Progression ladder, the line breaks at each change of step, because values on different steps cannot be compared. Each stretch is named, and the small trend line in the list breaks too. A Session that did the Exercise on two steps gives a point per step, the easier first, so the harder one counts as the current step.
 - The best result shown is the best Set on the current Progression step. It does not take Added weight into account.
 - A button switches to a table with the same data.
 - This is good enough for v0.1 and may change later. Known weak spot: an Exercise used in two Routines with different weights gives a zigzag line.

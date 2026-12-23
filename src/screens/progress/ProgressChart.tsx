@@ -9,9 +9,9 @@ import {
   type TooltipContentProps,
 } from 'recharts'
 import type { MeasureType } from '../../data/exercises.ts'
-import type { SessionResult } from '../../data/progress.ts'
+import { stepRuns, type SessionResult } from '../../data/progress.ts'
 import { describeValues } from '../routine/measureTypes.ts'
-import { sessionDate } from '../session/describeSession.ts'
+import { describeAddedWeight, sessionDate } from '../session/describeSession.ts'
 
 const dayMs = 24 * 60 * 60 * 1000
 
@@ -29,7 +29,7 @@ const axis = {
   tickMargin: 8,
 }
 
-/** What the chart and its table both show. */
+/** What the charts and their table both show. */
 export interface ResultsProps {
   label: string
   /** Oldest first, and never empty. */
@@ -37,20 +37,59 @@ export interface ResultsProps {
   measureType: MeasureType
 }
 
+type Shows = 'value' | 'addedWeight'
+
+/** A result as a point of the line: which stretch it is in, and how high it goes. */
+interface Point extends SessionResult {
+  run: number
+  height: number
+}
+
 /**
- * The best Set per Session over time. Import it lazily: it brings the chart library along
- * (docs/ui.md).
+ * The best Set per Session over time, or the Added weight used for it. The line breaks where the
+ * Progression step changes, and each stretch is named. Import it lazily: it brings the chart
+ * library along (docs/ui.md).
  */
-export default function ProgressChart({ label, results, measureType }: ResultsProps) {
+export default function ProgressChart({
+  label,
+  results,
+  measureType,
+  shows = 'value',
+}: ResultsProps & { shows?: Shows }) {
   const first = results[0]!.startedAt
   const last = results.at(-1)!.startedAt
   const oneDay = axisDate.format(first) === axisDate.format(last)
+  const runs = stepRuns(results)
+  const points: Point[] = runs.flatMap((run, index) =>
+    // Without Added weight nothing was added: 0 kg.
+    run.map((result) => ({ ...result, run: index, height: result[shows] ?? 0 })),
+  )
+  const stepped = results.some((result) => result.step)
+
+  /** The step, above the first point of a stretch, and towards the middle of the chart. */
+  const stepName = (run: SessionResult[], index: number) => {
+    const { step, startedAt } = run[0]!
+    const start = points.findIndex((point) => point.run === index)
+    const late = startedAt - first > (last - first) / 2
+    return ({ x, y, index: at }: { x?: unknown; y?: unknown; index?: number }) =>
+      step && at === start ? (
+        <text
+          x={Number(x)}
+          y={Number(y) - 12}
+          textAnchor={oneDay ? 'middle' : late ? 'end' : 'start'}
+          // A halo, so that it stays readable where it crosses a line.
+          className="fill-muted stroke-card stroke-4 text-sm [paint-order:stroke]"
+        >
+          {step.name}
+        </text>
+      ) : null
+  }
 
   return (
     <figure aria-label={label} className="h-64 rounded-2xl bg-card py-4 pr-4">
       {/* The first size is only for the moment before it is measured, and for jsdom. */}
       <ResponsiveContainer initialDimension={{ width: 320, height: 224 }}>
-        <LineChart data={results} aria-label={label} margin={{ top: 8, right: 8 }}>
+        <LineChart data={points} aria-label={label} margin={{ top: stepped ? 24 : 8, right: 8 }}>
           <CartesianGrid vertical={false} stroke="var(--color-fill)" />
           <XAxis
             {...axis}
@@ -67,21 +106,28 @@ export default function ProgressChart({ label, results, measureType }: ResultsPr
             width="auto"
             // Close around the values, so that a small gain shows, also when they are all the same.
             domain={[(low: number) => Math.max(0, low - 1), (high: number) => high + 1]}
-            allowDecimals={false}
+            allowDecimals={shows === 'addedWeight'}
           />
           <Tooltip
             cursor={{ stroke: 'var(--color-edge)' }}
-            content={(props) => <ResultTooltip {...props} measureType={measureType} />}
+            content={(props) => (
+              <ResultTooltip {...props} measureType={measureType} shows={shows} />
+            )}
             isAnimationActive={false}
           />
-          <Line
-            dataKey="value"
-            stroke="var(--color-accent)"
-            strokeWidth={2}
-            dot={{ r: 4, fill: 'var(--color-accent)' }}
-            activeDot={{ r: 6, fill: 'var(--color-accent)', stroke: 'var(--color-card)' }}
-            isAnimationActive={false}
-          />
+          {runs.map((run, index) => (
+            <Line
+              key={index}
+              // Only its own stretch, so that nothing joins it to the next.
+              dataKey={(point: Point) => (point.run === index ? point.height : null)}
+              stroke="var(--color-accent)"
+              strokeWidth={2}
+              dot={{ r: 4, fill: 'var(--color-accent)' }}
+              activeDot={{ r: 6, fill: 'var(--color-accent)', stroke: 'var(--color-card)' }}
+              label={stepName(run, index)}
+              isAnimationActive={false}
+            />
+          ))}
         </LineChart>
       </ResponsiveContainer>
     </figure>
@@ -93,13 +139,19 @@ function ResultTooltip({
   active,
   payload,
   measureType,
-}: Pick<TooltipContentProps, 'active' | 'payload'> & { measureType: MeasureType }) {
-  const result = payload[0]?.payload as SessionResult | undefined
-  if (!active || !result) return null
+  shows,
+}: Pick<TooltipContentProps, 'active' | 'payload'> & { measureType: MeasureType; shows: Shows }) {
+  const point = payload[0]?.payload as Point | undefined
+  if (!active || !point) return null
   return (
     <p className="flex flex-col rounded-lg border border-edge bg-card px-3 py-2">
-      <span className="font-bold">{describeValues([result.value], measureType)}</span>
-      <span className="text-muted">{sessionDate(result)}</span>
+      <span className="font-bold">
+        {shows === 'value'
+          ? describeValues([point.value], measureType)
+          : describeAddedWeight(point.height)}
+      </span>
+      {point.step && <span>{point.step.name}</span>}
+      <span className="text-muted">{sessionDate(point)}</span>
     </p>
   )
 }
