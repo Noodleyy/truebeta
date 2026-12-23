@@ -179,8 +179,8 @@ describe('the Exercises of a Session', () => {
 
     await follow(user, 'Home')
     await follow(user, 'Pull day')
-    const planned = within(await screen.findByRole('list', { name: 'Exercises' }))
-    expect(planned.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+    const planned = within(await screen.findByRole('grid', { name: 'Exercises' }))
+    expect(planned.getAllByRole('row').map((row) => row.textContent)).toEqual([
       'Pull-up3 × 5',
       'Row3 × 5',
     ])

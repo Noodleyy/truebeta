@@ -22,9 +22,9 @@ export function SetButton({
       aria-current={selected}
       onClick={onClick}
       className={clsx(
-        'size-12 cursor-pointer rounded-[46%_54%_52%_48%/53%_47%_53%_47%] border-2 font-bold tabular-nums',
-        logged ? 'border-accent bg-accent text-on-accent' : 'border-edge text-muted',
-        selected && 'ring-2 ring-accent ring-offset-4 ring-offset-surface',
+        'size-12 cursor-pointer rounded-hold border-2 font-bold tabular-nums',
+        logged ? 'border-routine-line bg-routine text-on-routine' : 'border-edge text-muted',
+        selected && 'ring-2 ring-routine-line ring-offset-4 ring-offset-surface',
       )}
     >
       {children}

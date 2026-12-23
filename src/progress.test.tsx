@@ -75,7 +75,7 @@ describe('the progress of an Exercise', () => {
     await train(user, 2, 'Plank', [20, 35])
     await train(user, 9, 'Plank', [30])
     await tab(user, 'Progress')
-    await user.click(await screen.findByRole('link', { name: /Plank/ }))
+    await user.click(await screen.findByRole('link', { name: /^Plank/ }))
 
     await heading('Plank')
     expect(screen.getByText('Best').parentElement?.textContent).toBe('Best35 s')

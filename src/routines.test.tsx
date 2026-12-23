@@ -9,7 +9,7 @@ describe('Routines', () => {
 
     await startRoutine(user, 'Pull day')
     await addNewExercise(user, 'Weighted pull-up', 'Reps')
-    expect(screen.getByRole('button', { name: /Weighted pull-up/ }).textContent).toContain('3 × 5')
+    expect(screen.getByRole('button', { name: /^Weighted pull-up/ }).textContent).toContain('3 × 5')
     await saveRoutine(user)
 
     expect(await screen.findByRole('link', { name: 'Pull day' })).toBeDefined()
@@ -17,7 +17,7 @@ describe('Routines', () => {
     const reloaded = renderApp('/')
     await reloaded.user.click(await screen.findByRole('link', { name: 'Pull day' }))
 
-    const list = await screen.findByRole('list', { name: 'Exercises' })
+    const list = await screen.findByRole('grid', { name: 'Exercises' })
     expect(within(list).getByText('Weighted pull-up')).toBeDefined()
   })
 })
@@ -31,7 +31,7 @@ describe('Prescriptions', () => {
     return { ...app, sheet: within(screen.getByRole('dialog', { name: 'Plank' })) }
   }
 
-  const row = () => screen.getByRole('button', { name: /Plank/ })
+  const row = () => screen.getByRole('button', { name: /^Plank/ })
 
   it('sets sets and reps as ranges with minus and plus', async () => {
     const { user, sheet } = await openPrescription('Reps')
@@ -90,7 +90,7 @@ describe('Prescriptions', () => {
     await user.type(name, 'Side plank')
     await user.click(sheet.getByRole('button', { name: 'Done' }))
 
-    expect(await screen.findByRole('button', { name: /Side plank/ })).toBeDefined()
+    expect(await screen.findByRole('button', { name: /^Side plank/ })).toBeDefined()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -109,7 +109,7 @@ describe('Prescriptions', () => {
 
     await user.click(sheet.getByRole('button', { name: 'Remove from routine' }))
 
-    expect(screen.queryByRole('button', { name: /Plank/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Plank/ })).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add exercise' }))
   })
 
@@ -144,8 +144,8 @@ describe('saved Routines', () => {
     await saveRoutine(user)
 
     await user.click(await screen.findByRole('link', { name: 'Core and more' }))
-    const list = await screen.findByRole('list', { name: 'Exercises' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    const list = await screen.findByRole('grid', { name: 'Exercises' })
+    expect(within(list).getAllByRole('row')).toHaveLength(2)
     expect(screen.queryByRole('link', { name: 'Core' })).toBeNull()
   })
 

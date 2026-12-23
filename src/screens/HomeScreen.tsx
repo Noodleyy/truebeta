@@ -1,14 +1,15 @@
 import { CirclePlay, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { useRoutineNames, useRoutines, type Routine } from '../data/routines.ts'
+import { useRoutines, useRoutinesById, type Routine } from '../data/routines.ts'
 import { startEmptySession, startSession, useSessions, type Session } from '../data/sessions.ts'
 import { paths } from '../routes.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
 import { IconLink } from '../ui/IconLink.tsx'
 import { ListLink } from '../ui/ListLink.tsx'
+import { RoutineBadge } from '../ui/RoutineBadge.tsx'
 import { Screen } from '../ui/Screen.tsx'
-import { sessionName } from './session/describeSession.ts'
+import { sessionName, sessionRoutine } from './session/describeSession.ts'
 import { useSave } from './useSave.ts'
 
 export function HomeScreen() {
@@ -34,14 +35,19 @@ export function HomeScreen() {
       {routines !== undefined && routines.length > 0 && (
         <ul aria-label="Routines" className="divide-y divide-edge rounded-2xl bg-card">
           {routines.map((routine) => (
-            <li key={routine.id} className="flex items-center gap-2 pr-2">
-              <ListLink to={paths.routine(routine.id)} className="flex-1 font-bold break-words">
-                {routine.name}
+            <li
+              key={routine.id}
+              data-routine-colour={routine.colour}
+              className="flex items-center gap-2 pr-2"
+            >
+              <ListLink to={paths.routine(routine.id)} row className="min-w-0 flex-1 font-bold">
+                <RoutineBadge icon={routine.icon} colour={routine.colour} />
+                <span className="min-w-0 break-words">{routine.name}</span>
               </ListLink>
               <IconButton
                 name={`Start ${routine.name}`}
                 Icon={Play}
-                variant="primary"
+                variant="routine"
                 onClick={() => void start(routine)}
               />
             </li>
@@ -64,16 +70,19 @@ export function HomeScreen() {
 /** Back to the Session that was started last, if that was today. */
 function Continue() {
   const latest = useSessions()?.[0]
-  const routineNames = useRoutineNames()
-  if (!latest || !routineNames || !isToday(latest.startedAt)) return null
+  const routines = useRoutinesById()
+  if (!latest || !routines || !isToday(latest.startedAt)) return null
   return (
-    <div className="flex items-center justify-between gap-2 rounded-2xl bg-card p-2 pl-4">
-      <span className="font-bold break-words">{sessionName(latest, routineNames)}</span>
+    <div
+      data-routine-colour={sessionRoutine(latest, routines)?.colour}
+      className="flex items-center justify-between gap-2 rounded-2xl bg-card p-2 pl-4"
+    >
+      <span className="font-bold break-words">{sessionName(latest, routines)}</span>
       <IconLink
         to={paths.session(latest.id)}
         name="Continue"
         Icon={StepForward}
-        variant="primary"
+        variant="routine"
       />
     </div>
   )

@@ -2,7 +2,7 @@ import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
-import { useRoutineNames } from '../../data/routines.ts'
+import { useRoutinesById } from '../../data/routines.ts'
 import {
   isFilled,
   loggedSets,
@@ -11,6 +11,7 @@ import {
   type LoggedSet,
   type Session,
 } from '../../data/sessions.ts'
+import type { RoutineColour } from '../../data/routineLook.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
@@ -18,21 +19,22 @@ import { Screen } from '../../ui/Screen.tsx'
 import { TextArea } from '../../ui/TextArea.tsx'
 import { describeValues } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
-import { describeAddedWeight, sessionDate, sessionName } from './describeSession.ts'
+import { describeAddedWeight, sessionDate, sessionName, sessionRoutine } from './describeSession.ts'
 import { useSessionId } from './useSessionId.ts'
 
 export function SummaryScreen() {
   const session = useSession(useSessionId())
   const exercises = useExercises()
-  const routineNames = useRoutineNames()
+  const routines = useRoutinesById()
   if (session === null) return <Navigate to={paths.home()} replace />
-  if (!session || !exercises || !routineNames) return null
+  if (!session || !exercises || !routines) return null
   return (
     <Summary
       key={session.id}
       session={session}
       exercises={exercises}
-      name={sessionName(session, routineNames)}
+      name={sessionName(session, routines)}
+      colour={sessionRoutine(session, routines)?.colour}
     />
   )
 }
@@ -54,10 +56,12 @@ function Summary({
   session,
   exercises,
   name,
+  colour,
 }: {
   session: Session
   exercises: Exercise[]
   name: string
+  colour: RoutineColour | undefined
 }) {
   // The field keeps its own text: the stored one arrives a moment later, which moves the cursor.
   const [note, setNote] = useState(session.note)
@@ -68,7 +72,7 @@ function Summary({
     .map((each) => ({ ...each, done: loggedSets(each) }))
 
   return (
-    <Screen title={name}>
+    <Screen title={name} colour={colour}>
       <p className="text-muted">{sessionDate(session)}</p>
       {logged.length > 0 && (
         <ul aria-label="Logged" className="divide-y divide-edge rounded-2xl bg-card">
@@ -106,7 +110,7 @@ function Summary({
         }}
       />
       {error && <Alert>{error}</Alert>}
-      <IconLink to={paths.home()} name="Done" Icon={Check} variant="primary" />
+      <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />
     </Screen>
   )
 }

@@ -1,3 +1,4 @@
+import { clsx } from 'clsx'
 import { GripVertical } from 'lucide-react'
 import type { ReactNode } from 'react'
 import {
@@ -18,12 +19,17 @@ export function ReorderList<T extends { id: string; name: string }>({
   items,
   onMove,
   actions,
+  children,
+  className = 'bg-fill',
 }: {
   label: string
   items: T[]
   onMove: (moved: Set<string>, targetId: string, position: 'before' | 'after') => void
   /** Buttons at the end of a row. */
-  actions: (item: T) => ReactNode
+  actions?: (item: T) => ReactNode
+  /** What a row shows. Without it, the name. */
+  children?: (item: T) => ReactNode
+  className?: string
 }) {
   const { dragAndDropHooks } = useDragAndDrop({
     getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
@@ -43,9 +49,9 @@ export function ReorderList<T extends { id: string; name: string }>({
       aria-label={label}
       items={items}
       // A new function each render would not redraw the rows: React Aria caches them per item.
-      dependencies={[actions]}
+      dependencies={[actions, children]}
       dragAndDropHooks={dragAndDropHooks}
-      className="divide-y divide-edge rounded-2xl bg-fill"
+      className={clsx('divide-y divide-edge rounded-2xl', className)}
     >
       {(item) => (
         <GridListItem
@@ -56,8 +62,12 @@ export function ReorderList<T extends { id: string; name: string }>({
           <Button slot="drag" className={buttonClass('quiet')}>
             <GripVertical aria-hidden className="size-6" />
           </Button>
-          <span className="flex-1 font-bold break-words">{item.name}</span>
-          {actions(item)}
+          {children ? (
+            children(item)
+          ) : (
+            <span className="flex-1 font-bold break-words">{item.name}</span>
+          )}
+          {actions?.(item)}
         </GridListItem>
       )}
     </GridList>

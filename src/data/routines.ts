@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import { isLive } from './live.ts'
 import { addRecord, updateRecord, type StoredRecord } from './records.ts'
+import type { RoutineColour, RoutineIcon } from './routineLook.ts'
 
 /** A single number is a range whose ends are equal. */
 export interface Range {
@@ -32,10 +33,12 @@ export interface Prescription {
 
 export interface Routine extends StoredRecord {
   name: string
+  icon: RoutineIcon
+  colour: RoutineColour
   prescriptions: Prescription[]
 }
 
-type RoutineFields = Pick<Routine, 'name' | 'prescriptions'>
+type RoutineFields = Pick<Routine, 'name' | 'icon' | 'colour' | 'prescriptions'>
 
 /** The Routines that are not deleted, oldest first. `undefined` while loading. */
 export function useRoutines(): Routine[] | undefined {
@@ -53,11 +56,11 @@ export function useRoutine(id: string): Routine | null | undefined {
   }, [id])
 }
 
-/** The name of every Routine there ever was, for the Sessions that were started from it. */
-export function useRoutineNames(): Map<string, string> | undefined {
+/** Every Routine there ever was, for the Sessions that were started from it. */
+export function useRoutinesById(): Map<string, Routine> | undefined {
   return useLiveQuery(async () => {
     const all = await db.routines.toArray()
-    return new Map(all.map((routine) => [routine.id, routine.name]))
+    return new Map(all.map((routine) => [routine.id, routine]))
   })
 }
 

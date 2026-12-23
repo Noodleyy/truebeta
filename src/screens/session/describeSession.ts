@@ -1,7 +1,12 @@
+import type { Routine } from '../../data/routines.ts'
 import type { Session } from '../../data/sessions.ts'
 
-export const sessionName = (session: Session, routineNames: Map<string, string>) =>
-  (session.routineId !== null && routineNames.get(session.routineId)) || 'Session'
+/** The Routine it was started from, deleted or not. */
+export const sessionRoutine = (session: Session, routines: Map<string, Routine>) =>
+  session.routineId === null ? undefined : routines.get(session.routineId)
+
+export const sessionName = (session: Session, routines: Map<string, Routine>) =>
+  sessionRoutine(session, routines)?.name || 'Session'
 
 export const describeAddedWeight = (kg: number) => `${kg} kg`
 
