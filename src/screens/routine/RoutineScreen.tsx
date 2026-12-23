@@ -10,7 +10,7 @@ export function NewRoutineScreen() {
   const exercises = useExercises()
   const routines = useRoutines()
   if (!exercises || !routines) return null
-  return <RoutineEditor newColour={leastUsedColour(routines)} exercises={exercises} />
+  return <RoutineEditor initialColour={leastUsedColour(routines)} exercises={exercises} />
 }
 
 export function EditRoutineScreen() {
@@ -23,7 +23,7 @@ export function EditRoutineScreen() {
     <RoutineEditor
       key={routine.id}
       routine={routine}
-      newColour={routine.colour}
+      initialColour={routine.colour}
       exercises={exercises}
     />
   )

@@ -1,4 +1,5 @@
 import { Shapes } from 'lucide-react'
+import type { ComponentProps } from 'react'
 import type { RoutineColour, RoutineIcon } from '../data/routineLook.ts'
 import { routineIconLooks } from './routineIcons.ts'
 
@@ -17,9 +18,27 @@ export function RoutineBadge({
   return (
     <span
       data-routine-colour={colour}
-      className="flex size-12 shrink-0 items-center justify-center rounded-hold border-2 border-routine-line bg-routine text-on-routine"
+      className="flex size-12 shrink-0 items-center justify-center rounded-hold routine-shape"
     >
       <Icon aria-hidden className="size-6" />
     </span>
+  )
+}
+
+/** The badge as a button, such as to change what it shows. */
+export function RoutineBadgeButton({
+  name,
+  onClick,
+  ...badge
+}: ComponentProps<typeof RoutineBadge> & { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={name}
+      onClick={onClick}
+      className="shrink-0 cursor-pointer rounded-hold"
+    >
+      <RoutineBadge {...badge} />
+    </button>
   )
 }

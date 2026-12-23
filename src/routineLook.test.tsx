@@ -99,8 +99,11 @@ describe('the Routine colour through the app', () => {
     await heading('Pull-up')
     const log = await screen.findByRole('button', { name: 'Log set' })
     expect(colourOf(log)).toBe('2')
-    for (let set = 0; set < 3; set++)
+    for (const set of [1, 2, 3]) {
       await user.click(screen.getByRole('button', { name: 'Log set' }))
+      // The last one goes on to the summary. Before that, each is waited for.
+      if (set < 3) await screen.findByRole('button', { name: `Set ${set}, 5 reps` })
+    }
 
     await heading('Pull')
     expect(colourOf(screen.getByRole('link', { name: 'Done' }))).toBe('2')

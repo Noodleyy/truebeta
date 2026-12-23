@@ -14,20 +14,20 @@ export function HistoryScreen() {
     <Screen title="History">
       {sessions !== undefined && sessions.length > 0 && routines && (
         <ul aria-label="Sessions" className="divide-y divide-edge rounded-2xl bg-card">
-          {sessions.map((session) => (
-            <li key={session.id}>
-              <ListLink to={paths.summary(session.id)} row>
-                <RoutineBadge
-                  icon={sessionRoutine(session, routines)?.icon}
-                  colour={sessionRoutine(session, routines)?.colour}
-                />
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-bold break-words">{sessionName(session, routines)}</span>
-                  <span className="text-muted">{sessionDate(session)}</span>
-                </span>
-              </ListLink>
-            </li>
-          ))}
+          {sessions.map((session) => {
+            const routine = sessionRoutine(session, routines)
+            return (
+              <li key={session.id}>
+                <ListLink to={paths.summary(session.id)} row>
+                  <RoutineBadge icon={routine?.icon} colour={routine?.colour} />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-bold break-words">{sessionName(session, routines)}</span>
+                    <span className="text-muted">{sessionDate(session)}</span>
+                  </span>
+                </ListLink>
+              </li>
+            )
+          })}
         </ul>
       )}
     </Screen>

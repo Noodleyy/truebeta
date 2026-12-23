@@ -49,6 +49,13 @@
   --color-routine-line: var(--routine-line, var(--color-accent));
 }
 
+/* A filled shape in the Routine colour, with the border a light fill needs (docs/colours.md). */
+@utility routine-shape {
+  border: 2px solid var(--routine-line, var(--color-accent));
+  background-color: var(--routine-fill, var(--color-accent));
+  color: var(--routine-on, var(--color-on-accent));
+}
+
 /* The slightly irregular outline of a climbing hold (docs/colours.md). */
 @utility rounded-hold {
   border-radius: 46% 54% 52% 48% / 53% 47% 53% 47%;

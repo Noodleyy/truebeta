@@ -42,11 +42,17 @@ export function LookSheet({
           return (
             <span
               className={clsx(
-                'flex size-14 items-center justify-center rounded-hold border-2',
-                selected ? 'border-routine-line bg-routine text-on-routine' : 'border-edge',
+                'relative flex size-14 items-center justify-center rounded-hold',
+                selected ? 'routine-shape' : 'border-2 border-edge',
               )}
             >
               <Icon aria-hidden className="size-6" />
+              {selected && (
+                <Check
+                  aria-hidden
+                  className="absolute -right-1 -bottom-1 size-5 rounded-full bg-text p-0.5 text-card"
+                />
+              )}
               <span className="sr-only">{label}</span>
             </span>
           )
@@ -56,7 +62,7 @@ export function LookSheet({
         {(each, selected) => (
           <span
             data-routine-colour={each}
-            className="flex size-14 items-center justify-center rounded-hold border-2 border-routine-line bg-routine text-on-routine"
+            className="flex size-14 items-center justify-center rounded-hold routine-shape"
           >
             {selected && <Check aria-hidden className="size-6" />}
             <span className="sr-only">{colourNames[each]}</span>

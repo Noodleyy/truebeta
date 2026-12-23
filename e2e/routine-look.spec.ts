@@ -65,12 +65,17 @@ test('Prescriptions are reordered by dragging and with the keyboard', async ({
   await page.keyboard.press('Enter')
   await expect(rows).toContainText(['Hang', 'Row', 'Curl'])
 
-  // By dragging the row: Hang back to the end.
+  // By dragging from its handle: Hang back to the end. The pointer takes hold of the row there; the
+  // button itself is for the keyboard and the screen reader.
   const last = page.getByRole('row', { name: 'Curl' })
   const box = (await last.boundingBox())!
-  await page
-    .getByRole('row', { name: 'Hang' })
-    .dragTo(last, { targetPosition: { x: box.width / 2, y: box.height - 4 } })
+  const hang = page.getByRole('row', { name: 'Hang' })
+  const row = (await hang.boundingBox())!
+  const handle = (await page.getByRole('button', { name: 'Drag Hang' }).boundingBox())!
+  await hang.dragTo(last, {
+    sourcePosition: { x: handle.x - row.x + handle.width / 2, y: row.height / 2 },
+    targetPosition: { x: box.width / 2, y: box.height - 4 },
+  })
   await expect(rows).toContainText(['Row', 'Curl', 'Hang'])
 
   // A row still opens its Prescription, also with the keyboard.
