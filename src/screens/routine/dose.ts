@@ -8,3 +8,10 @@ const describeRange = ({ min, max }: Range) => (min === max ? `${min}` : `${min}
 export function describeDose({ sets, amount }: Prescription, measureType: MeasureType) {
   return `${describeRange(sets)} × ${describeRange(amount)}${measureTypes[measureType].suffix}`
 }
+
+/** The planned rest and tempo, such as "Rest 90–120 s · Tempo 3010". Empty without either. */
+export function describeRestAndTempo({ rest, tempo }: Prescription) {
+  return [rest && `Rest ${describeRange(rest)} s`, tempo && `Tempo ${tempo}`]
+    .filter(Boolean)
+    .join(' · ')
+}

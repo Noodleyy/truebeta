@@ -1,4 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
+import { capitalize } from './capitalize.ts'
 import { IconButton } from './Button.tsx'
 
 /** A whole number set with minus and plus. */
@@ -22,7 +23,7 @@ export function Stepper({
         onClick={() => onChange(Math.max(min, value - 1))}
       />
       <output
-        aria-label={label.charAt(0).toUpperCase() + label.slice(1)}
+        aria-label={capitalize(label)}
         className="min-w-10 text-center text-xl font-bold tabular-nums"
       >
         {value}

@@ -18,6 +18,8 @@ export interface SessionExercise {
   prescriptionId: string
   /** The places for Sets, in order. `null` is an empty one: nothing of it was done. */
   sets: (LoggedSet | null)[]
+  /** In kg, for all its Sets. Left out without any. */
+  addedWeight?: number
 }
 
 export interface Session extends StoredRecord {
@@ -53,13 +55,13 @@ export function useSession(id: string): Session | null | undefined {
 }
 
 /**
- * The Sets of last time, per Session exercise: from the Session that started latest before this
- * one and did something of that Exercise. Empty when there is none. An Exercise that comes twice
- * is paired by its turn.
+ * Last time, per Session exercise: from the Session that started latest before this one and did
+ * something of that Exercise. An Exercise that comes twice is paired by its turn. Without a last
+ * time there is no entry.
  */
-export async function lastSets(
+async function lastSessionExercises(
   current: Pick<Session, 'startedAt' | 'exercises'>,
-): Promise<Map<string, SessionExercise['sets']>> {
+): Promise<Map<string, SessionExercise>> {
   const all = await db.sessions.toArray()
   const earlier = all
     .filter((session) => isLive(session) && session.startedAt < current.startedAt)
@@ -67,7 +69,7 @@ export async function lastSets(
   const done = (each: SessionExercise) => each.sets.some((set) => set !== null)
 
   return new Map(
-    current.exercises.map(({ id, exerciseId }) => {
+    current.exercises.flatMap(({ id, exerciseId }) => {
       const same = (each: SessionExercise) => each.exerciseId === exerciseId
       const turn = current.exercises.filter(same).findIndex((each) => each.id === id)
       const previous = earlier
@@ -75,9 +77,17 @@ export async function lastSets(
         .find((each) => each.some(done))
       const paired = previous?.[turn]
       const last = paired && done(paired) ? paired : previous?.findLast(done)
-      return [id, last?.sets ?? []]
+      return last ? [[id, last] as const] : []
     }),
   )
+}
+
+/** The Sets of last time, per Session exercise. Empty when there is none. */
+export async function lastSets(
+  current: Pick<Session, 'startedAt' | 'exercises'>,
+): Promise<Map<string, SessionExercise['sets']>> {
+  const last = await lastSessionExercises(current)
+  return new Map(current.exercises.map(({ id }) => [id, last.get(id)?.sets ?? []]))
 }
 
 /** `undefined` while loading. A Session exercise that is not in it yet is still loading too. */
@@ -87,20 +97,32 @@ export function useLastSets(session: Session) {
   return useLiveQuery(() => lastSets(session), [session.id, session.startedAt, exercises])
 }
 
-/** Starts from a copy of the Routine's Prescriptions (ADR 0004). */
-export function startSession(routine: Routine): Promise<Session> {
+/**
+ * Starts from a copy of the Routine's Prescriptions (ADR 0004). Added weight starts from last
+ * time, otherwise from the low end of the Prescription.
+ */
+export async function startSession(routine: Routine): Promise<Session> {
+  const startedAt = Date.now()
   const prescriptions = structuredClone(routine.prescriptions)
+  const exercises: SessionExercise[] = prescriptions.map((prescription) => ({
+    id: crypto.randomUUID(),
+    exerciseId: prescription.exerciseId,
+    prescriptionId: prescription.id,
+    sets: Array.from({ length: prescription.sets.min }, () => null),
+  }))
+  const last = await lastSessionExercises({ startedAt, exercises })
+  for (const [index, each] of exercises.entries()) {
+    // Going without last time counts too: the Prescription is only for a first time.
+    const previous = last.get(each.id)
+    const addedWeight = previous ? previous.addedWeight : prescriptions[index]!.addedWeight?.min
+    if (addedWeight) each.addedWeight = addedWeight
+  }
   return addRecord(db.sessions, {
-    startedAt: Date.now(),
+    startedAt,
     note: '',
     routineId: routine.id,
     prescriptions,
-    exercises: prescriptions.map((prescription) => ({
-      id: crypto.randomUUID(),
-      exerciseId: prescription.exerciseId,
-      prescriptionId: prescription.id,
-      sets: Array.from({ length: prescription.sets.min }, () => null),
-    })),
+    exercises,
   })
 }
 
@@ -128,6 +150,23 @@ export function logSet(
 
 export function addEmptySet(sessionId: string, sessionExerciseId: string): Promise<void> {
   return changeSets(sessionId, sessionExerciseId, (sets) => [...sets, null])
+}
+
+/** Without a weight it is taken off. */
+export function setAddedWeight(
+  sessionId: string,
+  sessionExerciseId: string,
+  addedWeight: number | undefined,
+): Promise<void> {
+  return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
+    exercises: exercises.map((each) => {
+      if (each.id !== sessionExerciseId) return each
+      const changed = { ...each }
+      delete changed.addedWeight
+      if (addedWeight !== undefined) changed.addedWeight = addedWeight
+      return changed
+    }),
+  }))
 }
 
 export function setSessionNote(id: string, note: string): Promise<void> {

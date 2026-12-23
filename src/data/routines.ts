@@ -15,6 +15,12 @@ export interface Prescription {
   sets: Range
   /** Reps or seconds, as the Exercise's Measure type says. */
   amount: Range
+  /** In kg. */
+  addedWeight?: Range
+  /** Planned only, in seconds. */
+  rest?: Range
+  /** Planned only: four digits. */
+  tempo?: string
 }
 
 export interface Routine extends StoredRecord {
