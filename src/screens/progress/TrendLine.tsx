@@ -18,11 +18,11 @@ export function TrendLine({ runs }: { runs: number[][] }) {
     // Without a difference the line runs through the middle.
     y: high === low ? height / 2 : inset + ((high - value) / (high - low)) * (height - 2 * inset),
   })
-  const stretches = runs.map((run, index) => {
+  const lines = runs.map((run, index) => {
     const start = runs.slice(0, index).flat().length
     return run.map((value, at) => place(value, start + at))
   })
-  const last = stretches.at(-1)!.at(-1)!
+  const last = lines.at(-1)!.at(-1)!
 
   return (
     <svg
@@ -30,7 +30,7 @@ export function TrendLine({ runs }: { runs: number[][] }) {
       viewBox={`0 0 ${width} ${height}`}
       className="h-8 w-20 shrink-0 fill-none stroke-accent stroke-2"
     >
-      {stretches.map((points, index) => (
+      {lines.map((points, index) => (
         <polyline
           key={index}
           // Twice for a single point, which is drawn as a dot then.

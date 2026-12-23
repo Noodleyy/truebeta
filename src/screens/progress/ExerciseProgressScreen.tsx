@@ -1,7 +1,12 @@
 import { ChartLine, Table } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
-import { bestResult, useProgress, type ExerciseProgress } from '../../data/progress.ts'
+import {
+  hasAddedWeight,
+  hasSteps,
+  useProgress,
+  type ExerciseProgress,
+} from '../../data/progress.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -28,12 +33,11 @@ export function ExerciseProgressScreen() {
   return <ProgressOf {...shown} />
 }
 
-function ProgressOf({ exercise, results }: ExerciseProgress) {
+function ProgressOf({ exercise, results, best }: ExerciseProgress) {
   const [asTable, setAsTable] = useState(false)
   const { name, measureType } = exercise
-  const best = bestResult(results)
   const label = `${name}, best Set per Session`
-  const weighted = results.some((result) => result.addedWeight !== undefined)
+  const weighted = hasAddedWeight(results)
   const unit = measureTypes[measureType].label
 
   return (
@@ -76,8 +80,8 @@ function ProgressOf({ exercise, results }: ExerciseProgress) {
 
 /** The same data as the charts, the newest first as in History. */
 function ResultsTable({ label, results, measureType }: ResultsProps) {
-  const stepped = results.some((result) => result.step)
-  const weighted = results.some((result) => result.addedWeight !== undefined)
+  const stepped = hasSteps(results)
+  const weighted = hasAddedWeight(results)
   return (
     <table className="w-full rounded-2xl bg-card">
       <caption className="sr-only">{label}</caption>
@@ -103,7 +107,7 @@ function ResultsTable({ label, results, measureType }: ResultsProps) {
       </thead>
       <tbody>
         {results.toReversed().map((result) => (
-          <tr key={`${result.sessionId} ${result.step?.id}`} className="border-t border-edge">
+          <tr key={result.sessionId} className="border-t border-edge">
             <th scope="row" className="px-3 py-2 text-left font-normal">
               {sessionDate(result)}
             </th>

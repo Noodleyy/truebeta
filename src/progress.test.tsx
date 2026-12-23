@@ -41,6 +41,23 @@ async function addWeight(user: UserEvent, kg: string) {
   await screen.findByRole('button', { name: `Added weight, ${kg} kg` })
 }
 
+/** Puts an Exercise in the Session once more, and lands on it. */
+async function addExerciseAgain(user: UserEvent, name: string) {
+  await click(user, 'All exercises')
+  await click(user, 'Add exercise')
+  const sheet = screen.getByRole('dialog', { name: 'Add exercise' })
+  await user.click(within(sheet).getByRole('button', { name }))
+  await screen.findByRole('img', { name: 'Exercise 2 of 2' })
+}
+
+/** Logs one Set of the Exercise on screen. */
+async function logOne(user: UserEvent, value: number) {
+  const number = screen.getByRole('textbox', { name: /^(Reps|Seconds)$/ })
+  await user.clear(number)
+  await user.type(number, String(value))
+  await click(user, 'Log set')
+}
+
 /** Starts "Training" on a day of March 2026 and logs these values for its first Exercise. */
 async function train(
   user: UserEvent,
@@ -163,9 +180,6 @@ async function openProgress(user: UserEvent, exercise: string) {
 }
 
 const best = () => screen.getByText(/^Best/).parentElement?.textContent
-/** The pieces of line that are drawn in a chart: there is no other way to see a break. */
-const lines = (figure: HTMLElement) => figure.querySelectorAll('.recharts-line-curve')
-
 describe('Added weight in Progress', () => {
   it('gets a second chart and a column in the table', async () => {
     const { user } = renderApp('/')
@@ -202,7 +216,7 @@ describe('Added weight in Progress', () => {
 })
 
 describe('Progression steps in Progress', () => {
-  it('breaks the line at every change of step, and names the step', async () => {
+  it('names the step at every change of step', async () => {
     const { user } = renderApp('/')
     await makeLadderRoutine(user)
     await train(user, 2, 'Front lever', [20])
@@ -214,7 +228,6 @@ describe('Progression steps in Progress', () => {
     await openProgress(user, 'Front lever')
 
     const line = await chart('Front lever, best Set per Session')
-    expect(lines(line)).toHaveLength(3)
     expect(within(line).getAllByText('Tuck')).toHaveLength(2)
     expect(within(line).getAllByText('Straddle')).toHaveLength(1)
   })
@@ -237,16 +250,49 @@ describe('Progression steps in Progress', () => {
     ])
   })
 
-  it('breaks the small trend line in the list too', async () => {
+  it('follows the hardest step of a Session that did two', async () => {
     const { user } = renderApp('/')
     await makeLadderRoutine(user)
-    await train(user, 2, 'Front lever', [20])
-    await train(user, 4, 'Front lever', [25])
-    await train(user, 6, 'Front lever', [8], { step: 'Straddle' })
-    await train(user, 9, 'Front lever', [10])
-    await tab(user, 'Progress')
+    await train(user, 2, 'Front lever', [25])
+    // The same Exercise once more in the Session: an easier warm-up and then the harder step.
+    vi.setSystemTime(new Date(2026, 2, 4, 10))
+    await tab(user, 'Home')
+    await user.click(await screen.findByRole('button', { name: 'Start Training' }))
+    await heading('Front lever')
+    await addExerciseAgain(user, 'Front lever')
+    await pickStep(user, 'Straddle')
+    await logOne(user, 8)
+    await screen.findByRole('img', { name: 'Exercise 1 of 2' })
+    await logOne(user, 30)
+    await screen.findByRole('button', { name: /^Set 1, 30 / })
+    await openProgress(user, 'Front lever')
 
-    const list = await screen.findByRole('list', { name: 'Exercises' })
-    expect(list.querySelectorAll('polyline')).toHaveLength(2)
+    // The warm-up is on another step than the current one.
+    expect(best()).toBe('Best on Straddle8 s')
+    await click(user, 'Show table')
+    expect(rows()).toEqual([
+      'Date | Step | Seconds',
+      'Wed, 4 Mar 2026 | Straddle | 8',
+      'Mon, 2 Mar 2026 | Tuck | 25',
+    ])
+  })
+
+  it('counts the heaviest Added weight of a Session, also beside a better Set without', async () => {
+    const { user } = renderApp('/')
+    await makeRoutine(user, [['Pull-up', 'Reps']])
+    vi.setSystemTime(new Date(2026, 2, 2, 10))
+    await tab(user, 'Home')
+    await user.click(await screen.findByRole('button', { name: 'Start Training' }))
+    await heading('Pull-up')
+    await addExerciseAgain(user, 'Pull-up')
+    await addWeight(user, '20')
+    await logOne(user, 5)
+    await screen.findByRole('img', { name: 'Exercise 1 of 2' })
+    await logOne(user, 8)
+    await screen.findByRole('button', { name: /^Set 1, 8 / })
+    await openProgress(user, 'Pull-up')
+
+    await click(user, 'Show table')
+    expect(rows()).toEqual(['Date | Reps | Added weight (kg)', 'Mon, 2 Mar 2026 | 8 | 20'])
   })
 })

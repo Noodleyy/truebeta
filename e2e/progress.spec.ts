@@ -132,6 +132,8 @@ test('Added weight and Progression steps are told apart in Progress', async ({
 
   await page.getByRole('link', { name: 'Progress' }).click()
   await expectScreen('Progress')
+  // The small trend line breaks too.
+  await expect(page.getByRole('list', { name: 'Exercises' }).locator('polyline')).toHaveCount(2)
   await page.getByRole('link', { name: /Front lever/ }).click()
   await expect(page.getByText('Best on Advanced straddle')).toBeVisible()
   for (const name of ['best Set', 'Added weight']) {

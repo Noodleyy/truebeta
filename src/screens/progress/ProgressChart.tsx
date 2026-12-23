@@ -9,7 +9,7 @@ import {
   type TooltipContentProps,
 } from 'recharts'
 import type { MeasureType } from '../../data/exercises.ts'
-import { stepRuns, type SessionResult } from '../../data/progress.ts'
+import { hasSteps, stepRuns, type SessionResult } from '../../data/progress.ts'
 import { describeValues } from '../routine/measureTypes.ts'
 import { describeAddedWeight, sessionDate } from '../session/describeSession.ts'
 
@@ -64,18 +64,19 @@ export default function ProgressChart({
     // Without Added weight nothing was added: 0 kg.
     run.map((result) => ({ ...result, run: index, height: result[shows] ?? 0 })),
   )
-  const stepped = results.some((result) => result.step)
+  const stepped = hasSteps(results)
 
-  /** The step, above the first point of a stretch, and towards the middle of the chart. */
-  const stepName = (run: SessionResult[], index: number) => {
+  /** Names the step above the first point of a run, towards the middle of the chart. */
+  const stepLabel = (run: SessionResult[], runIndex: number) => {
     const { step, startedAt } = run[0]!
-    const start = points.findIndex((point) => point.run === index)
+    const start = points.findIndex((point) => point.run === runIndex)
     const late = startedAt - first > (last - first) / 2
-    return ({ x, y, index: at }: { x?: unknown; y?: unknown; index?: number }) =>
-      step && at === start ? (
+    return ({ x, y, index }: { x?: unknown; y?: unknown; index?: number }) =>
+      step && index === start ? (
         <text
           x={Number(x)}
-          y={Number(y) - 12}
+          y={Number(y)}
+          dy="-0.75em"
           textAnchor={oneDay ? 'middle' : late ? 'end' : 'start'}
           // A halo, so that it stays readable where it crosses a line.
           className="fill-muted stroke-card stroke-4 text-sm [paint-order:stroke]"
@@ -124,7 +125,7 @@ export default function ProgressChart({
               strokeWidth={2}
               dot={{ r: 4, fill: 'var(--color-accent)' }}
               activeDot={{ r: 6, fill: 'var(--color-accent)', stroke: 'var(--color-card)' }}
-              label={stepName(run, index)}
+              label={stepLabel(run, index)}
               isAnimationActive={false}
             />
           ))}
