@@ -52,6 +52,41 @@ export function useSession(id: string): Session | null | undefined {
   }, [id])
 }
 
+/**
+ * The Sets of last time, per Session exercise: from the Session that started latest before this
+ * one and did something of that Exercise. Empty when there is none. An Exercise that comes twice
+ * is paired by its turn.
+ */
+export async function lastSets(
+  current: Pick<Session, 'startedAt' | 'exercises'>,
+): Promise<Map<string, SessionExercise['sets']>> {
+  const all = await db.sessions.toArray()
+  const earlier = all
+    .filter((session) => isLive(session) && session.startedAt < current.startedAt)
+    .sort((a, b) => b.startedAt - a.startedAt)
+  const done = (each: SessionExercise) => each.sets.some((set) => set !== null)
+
+  return new Map(
+    current.exercises.map(({ id, exerciseId }) => {
+      const same = (each: SessionExercise) => each.exerciseId === exerciseId
+      const turn = current.exercises.filter(same).findIndex((each) => each.id === id)
+      const then = earlier
+        .map((session) => session.exercises.filter(same))
+        .find((each) => each.some(done))
+      const paired = then?.[turn]
+      const last = paired && done(paired) ? paired : then?.findLast(done)
+      return [id, last?.sets ?? []]
+    }),
+  )
+}
+
+/** `undefined` while loading. A Session exercise that is not in it yet is still loading too. */
+export function useLastSets(session: Session) {
+  // Not the Sets: logging one does not change what was done before.
+  const exercises = session.exercises.map((each) => `${each.id}:${each.exerciseId}`).join()
+  return useLiveQuery(() => lastSets(session), [session.id, session.startedAt, exercises])
+}
+
 /** Starts from a copy of the Routine's Prescriptions (ADR 0004). */
 export function startSession(routine: Routine): Promise<Session> {
   const prescriptions = structuredClone(routine.prescriptions)

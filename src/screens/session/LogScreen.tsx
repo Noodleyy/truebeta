@@ -3,7 +3,7 @@ import { Check, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
-import { addEmptySet, logSet, useSession, type Session } from '../../data/sessions.ts'
+import { addEmptySet, logSet, useLastSets, useSession, type Session } from '../../data/sessions.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -11,9 +11,10 @@ import { NumberField } from '../../ui/NumberField.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { SetButton } from '../../ui/SetButton.tsx'
 import { describeDose } from '../routine/dose.ts'
-import { measureTypes } from '../routine/measureTypes.ts'
+import { describeValues, measureTypes } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
 import { nextEmpty, type Position } from './position.ts'
+import { suggest } from './suggestion.ts'
 import { useSessionId } from './useSessionId.ts'
 
 export function LogScreen() {
@@ -45,17 +46,21 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
   // A changed number, until it is confirmed. It belongs to one place only.
   const [draft, setDraft] = useState<{ place: string; text: string }>()
   const { error, save } = useSave()
+  const lastSets = useLastSets(session)
 
   const current = session.exercises[position.exercise]!
   const exercise = exercises.find((each) => each.id === current.exerciseId)
   const prescription = session.prescriptions.find((each) => each.id === current.prescriptionId)
-  if (!exercise || !prescription) return null
+  // Waited for, so that a number is never confirmed before last time's is known.
+  const last = lastSets?.get(current.id)
+  if (!exercise || !last) return null
 
   const logged = current.sets[position.set]
   const measureType = logged?.measureType ?? exercise.measureType
   const unit = measureTypes[measureType].label
+  const { value: suggested, hint } = suggest(last, position.set, measureType, prescription?.amount)
   // Only a suggestion: it is not data until it is confirmed.
-  const suggestion = logged?.value ?? prescription.amount.min
+  const suggestion = logged?.value ?? suggested
   const place = `${current.id}:${position.set}`
   const text = draft?.place === place ? draft.text : String(suggestion)
   const value = toValue(text)
@@ -88,7 +93,10 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
   return (
     <Screen title={exercise.name} back={paths.home()}>
       <SessionProgress current={position.exercise} total={session.exercises.length} />
-      <p className="text-center text-muted">{describeDose(prescription, exercise.measureType)}</p>
+      <div className="text-center text-muted">
+        {prescription && <p>{describeDose(prescription, exercise.measureType)}</p>}
+        {hint !== undefined && <p>Last time: {describeValues([hint], measureType)}</p>}
+      </div>
 
       <form
         className="flex flex-1 flex-col items-center justify-between gap-4"
