@@ -28,7 +28,10 @@ test('a Progression ladder is made, put in order and logged', async ({
 
   // With the keyboard: pick up Full and drop it before the first step.
   await page.getByRole('button', { name: 'Drag Full' }).press('Enter')
+  // Each key waits for the drop target it needs: the drag starts a moment after the key.
+  await expect(page.locator(':focus')).toHaveAccessibleName(/^Insert /)
   await page.keyboard.press('Home')
+  await expect(page.getByRole('button', { name: 'Insert before Tuck' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(steps).toHaveText(['Full', 'Tuck', 'Straddle'])
 
