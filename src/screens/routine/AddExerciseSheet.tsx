@@ -1,5 +1,6 @@
-import { Plus } from 'lucide-react'
-import { useState, type RefObject } from 'react'
+import { Archive, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { bringBack, putAway, useUsedIds, type PutAway } from '../../data/archive.ts'
 import { createExercise, type Exercise, type MeasureType } from '../../data/exercises.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -7,10 +8,14 @@ import { ChoiceGroup } from '../../ui/ChoiceGroup.tsx'
 import { ListRow } from '../../ui/ListRow.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { TextField } from '../../ui/TextField.tsx'
+import { UndoMessage } from '../UndoMessage.tsx'
 import { useSave } from '../useSave.ts'
 import { measureTypes } from './measureTypes.ts'
 
-const choices = (['reps', 'seconds'] as const).map((value) => ({ value, ...measureTypes[value] }))
+const measureChoices = (['reps', 'seconds'] as const).map((value) => ({
+  value,
+  ...measureTypes[value],
+}))
 
 /** Choose an Exercise, or make one on the spot. */
 export function AddExerciseSheet({
@@ -19,6 +24,7 @@ export function AddExerciseSheet({
   onPick,
   onClose,
   fallbackFocus,
+  draftIds,
 }: {
   title?: string
   exercises: Exercise[]
@@ -26,12 +32,26 @@ export function AddExerciseSheet({
   onPick: (exercise: Exercise) => void | Promise<void>
   onClose: () => void
   fallbackFocus?: RefObject<HTMLElement | null>
+  /**
+   * With it, Exercises can be archived and deleted here. It holds the ids that an unsaved draft
+   * refers to.
+   */
+  draftIds?: Set<string>
 }) {
   const [name, setName] = useState('')
   const [measureType, setMeasureType] = useState<MeasureType>('reps')
   const [nameMissing, setNameMissing] = useState(false)
 
   const { error, save } = useSave()
+  const used = useUsedIds()
+  const [gone, setGone] = useState<PutAway>()
+  const undoButton = useRef<HTMLButtonElement>(null)
+  const offered = exercises.filter((exercise) => !exercise.archived)
+
+  // The button that was pressed leaves with its row.
+  useEffect(() => {
+    if (gone) undoButton.current?.focus()
+  }, [gone])
 
   const create = async () => {
     if (!name.trim()) return setNameMissing(true)
@@ -46,15 +66,49 @@ export function AddExerciseSheet({
       await onPick(exercise)
     })
 
+  const remove = ({ id, name }: Exercise) =>
+    save(async () => {
+      setGone(await putAway('exercise', id, name, { inDraft: draftIds?.has(id) ?? false }))
+    })
+
+  /** Not before it is known which of the two it is. */
+  const removeButton = (exercise: Exercise) => {
+    if (!draftIds || !used) return null
+    const inUse = draftIds.has(exercise.id) || used.exercise.has(exercise.id)
+    return (
+      <IconButton
+        name={`${inUse ? 'Archive' : 'Delete'} ${exercise.name}`}
+        Icon={inUse ? Archive : Trash2}
+        variant="quiet"
+        onClick={() => void remove(exercise)}
+      />
+    )
+  }
+
   return (
     <Sheet title={title} onClose={onClose} fallbackFocus={fallbackFocus}>
-      {exercises.length > 0 && (
+      {draftIds && (
+        <UndoMessage
+          message={gone && `${gone.name} ${gone.how}`}
+          undoRef={undoButton}
+          onUndo={async () => {
+            if (!gone) return
+            await bringBack(gone.kind, gone.id)
+            setGone(undefined)
+          }}
+        />
+      )}
+      {offered.length > 0 && (
         <ul aria-label="Your exercises" className="divide-y divide-edge rounded-2xl bg-fill">
-          {exercises.map((exercise) => (
-            <li key={exercise.id}>
-              <ListRow onClick={() => void pick(exercise)} className="font-bold break-words">
+          {offered.map((exercise) => (
+            <li key={exercise.id} className="flex items-center pr-1">
+              <ListRow
+                onClick={() => void pick(exercise)}
+                className="min-w-0 flex-1 font-bold break-words"
+              >
                 {exercise.name}
               </ListRow>
+              {removeButton(exercise)}
             </li>
           ))}
         </ul>
@@ -74,7 +128,7 @@ export function AddExerciseSheet({
         {nameMissing && !name.trim() && <Alert>Give the exercise a name.</Alert>}
         <ChoiceGroup
           legend="Measure type"
-          choices={choices}
+          choices={measureChoices}
           value={measureType}
           onChange={setMeasureType}
         />

@@ -1,6 +1,7 @@
-import { Check, Plus } from 'lucide-react'
+import { Archive, Check, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { putAway, useUsedIds } from '../../data/archive.ts'
 import type { Exercise } from '../../data/exercises.ts'
 import {
   createRoutine,
@@ -25,9 +26,12 @@ import { PrescriptionSheet } from './PrescriptionSheet.tsx'
 export function RoutineEditor({
   routine,
   exercises,
+  onLeaving,
 }: {
   routine?: Routine
   exercises: Exercise[]
+  /** Called before the Routine is archived or deleted. */
+  onLeaving?: () => void
 }) {
   const navigate = useNavigate()
   const [name, setName] = useState(routine?.name ?? '')
@@ -36,6 +40,7 @@ export function RoutineEditor({
   const [openId, setOpenId] = useState<string>()
   const [nameMissing, setNameMissing] = useState(false)
   const { error, save } = useSave()
+  const used = useUsedIds()
   const openPrescription = prescriptions.find((each) => each.id === openId)
   const openExercise = exercises.find((each) => each.id === openPrescription?.exerciseId)
   const addButton = useRef<HTMLButtonElement>(null)
@@ -63,8 +68,25 @@ export function RoutineEditor({
     })
   }
 
+  const putRoutineAway = ({ id, name }: Routine) =>
+    save(async () => {
+      onLeaving?.()
+      const state = { putAway: await putAway('routine', id, name) }
+      await navigate(paths.home(), { replace: true, state })
+    })
+
+  // Not before it is known which of the two it is.
+  const offered = routine && !routine.archived && used && (
+    <IconButton
+      name={used.routine.has(routine.id) ? 'Archive routine' : 'Delete routine'}
+      Icon={used.routine.has(routine.id) ? Archive : Trash2}
+      variant="quiet"
+      onClick={() => void putRoutineAway(routine)}
+    />
+  )
+
   return (
-    <Screen title={routine ? 'Edit routine' : 'New routine'} back={paths.home()}>
+    <Screen title={routine ? 'Edit routine' : 'New routine'} back={paths.home()} action={offered}>
       <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} />
       {nameMissing && !name.trim() && <Alert>Give the routine a name.</Alert>}
 
@@ -102,7 +124,12 @@ export function RoutineEditor({
       />
 
       {adding && (
-        <AddExerciseSheet exercises={exercises} onPick={add} onClose={() => setAdding(false)} />
+        <AddExerciseSheet
+          exercises={exercises}
+          draftIds={new Set(prescriptions.map((each) => each.exerciseId))}
+          onPick={add}
+          onClose={() => setAdding(false)}
+        />
       )}
       {openPrescription && openExercise && (
         <PrescriptionSheet

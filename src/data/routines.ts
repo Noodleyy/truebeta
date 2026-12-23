@@ -33,6 +33,8 @@ export interface Prescription {
 export interface Routine extends StoredRecord {
   name: string
   prescriptions: Prescription[]
+  /** Archived: out of the choice lists, but kept. */
+  archived?: boolean
 }
 
 type RoutineFields = Pick<Routine, 'name' | 'prescriptions'>

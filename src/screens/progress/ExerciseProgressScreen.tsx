@@ -1,6 +1,7 @@
-import { ChartLine, Table } from 'lucide-react'
+import { Archive, ChartLine, Table } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { Navigate, useNavigate, useParams } from 'react-router'
+import { putAway } from '../../data/archive.ts'
 import { useProgress, type ExerciseProgress } from '../../data/progress.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -8,6 +9,7 @@ import { IconButton } from '../../ui/Button.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { describeValues, measureTypes } from '../routine/measureTypes.ts'
 import { sessionDate } from '../session/describeSession.ts'
+import { useSave } from '../useSave.ts'
 import type { ResultsProps } from './ProgressChart.tsx'
 
 const ProgressChart = lazy(() =>
@@ -33,9 +35,31 @@ function ProgressOf({ exercise, results }: ExerciseProgress) {
   const { name, measureType } = exercise
   const best = Math.max(...results.map((result) => result.value))
   const label = `${name}, best Set per Session`
+  const navigate = useNavigate()
+  const { error, save } = useSave()
+
+  const archive = () =>
+    save(async () => {
+      const state = { putAway: await putAway('exercise', exercise.id, name) }
+      await navigate(paths.progress(), { replace: true, state })
+    })
 
   return (
-    <Screen title={name} back={paths.progress()}>
+    <Screen
+      title={name}
+      back={paths.progress()}
+      action={
+        !exercise.archived && (
+          <IconButton
+            name="Archive exercise"
+            Icon={Archive}
+            variant="quiet"
+            onClick={() => void archive()}
+          />
+        )
+      }
+    >
+      {error && <Alert>{error}</Alert>}
       <div className="flex items-center justify-between gap-2">
         <p className="flex flex-col">
           <span className="text-muted">Best</span>
