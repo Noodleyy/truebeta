@@ -71,6 +71,19 @@ describe('persistent storage', () => {
     expect(persist).toHaveBeenCalledTimes(1)
   })
 
+  it('is not asked for after a write in Firefox when Settings asked already', async () => {
+    const persist = fakeBrowser({ firefox: true })
+    const { user, unmount } = renderApp('/settings')
+    await user.click(await screen.findByRole('button', { name: 'Ask again' }))
+    await screen.findByText(/browser said no/i)
+    unmount()
+
+    await saveARoutine('One')
+    await settle()
+
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
   it('does not call a stored record unsaved when the request itself fails', async () => {
     fakeBrowser()
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

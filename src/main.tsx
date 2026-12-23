@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { registerSW } from 'virtual:pwa-register'
 import { App } from './App.tsx'
 import './index.css'
 
@@ -11,3 +12,6 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 )
+
+// Caches the whole app for offline use. A new version waits until every tab is closed.
+registerSW()

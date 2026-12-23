@@ -1,4 +1,4 @@
-import { CirclePlay, Play, Plus, StepForward } from 'lucide-react'
+import { CirclePlay, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useRoutineNames, useRoutines, type Routine } from '../data/routines.ts'
 import { startEmptySession, startSession, useSessions, type Session } from '../data/sessions.ts'
@@ -25,7 +25,10 @@ export function HomeScreen() {
   const start = (routine: Routine) => open(() => startSession(routine))
 
   return (
-    <Screen title="Home">
+    <Screen
+      title="Home"
+      action={<IconLink to={paths.settings()} name="Settings" Icon={Settings} />}
+    >
       <Continue />
       {error && <Alert>{error}</Alert>}
       {routines !== undefined && routines.length > 0 && (

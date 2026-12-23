@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures.ts'
 
+// The service worker would serve the chart from its cache, past the route that blocks it below.
+test.use({ serviceWorkers: 'block' })
+
 test('an Exercise is followed in Progress, as a chart and as a table', async ({
   page,
   expectScreen,

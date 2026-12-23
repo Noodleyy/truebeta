@@ -11,7 +11,7 @@ export function Screen({
   title: string
   /** Where the back button leads, for a screen below a tab. */
   back?: string
-  /** A button at the end of the header. */
+  /** A link or button at the end of the header. */
   action?: ReactNode
   children?: ReactNode
 }) {

@@ -7,5 +7,7 @@ export const paths = {
   newRoutine: () => '/routines/new',
   routine: (id: string) => `/routines/${id}`,
   session: (id: string) => `/sessions/${id}`,
+  settings: () => '/settings',
+  about: () => '/settings/about',
   summary: (id: string) => `/sessions/${id}/summary`,
 }

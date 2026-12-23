@@ -16,10 +16,12 @@ export default defineConfig({
     reuseExistingServer: false,
   },
   projects: [
-    { name: 'firefox-desktop', use: devices['Desktop Firefox'] },
+    // Offline tests run only in Chromium (docs/testing.md).
+    { name: 'firefox-desktop', use: devices['Desktop Firefox'], grepInvert: /@offline/ },
     {
       name: 'firefox-narrow',
       use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 } },
+      grepInvert: /@offline/,
     },
     { name: 'mobile-chrome', use: devices['Pixel 7'] },
     // Smoke test only (docs/testing.md).
