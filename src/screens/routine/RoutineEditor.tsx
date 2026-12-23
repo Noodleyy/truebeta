@@ -8,6 +8,7 @@ import {
   type Prescription,
   type Routine,
 } from '../../data/routines.ts'
+import { plannedStepIds } from '../../data/ladder.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -76,9 +77,7 @@ export function RoutineEditor({
               <li key={prescription.id}>
                 <ListRow onClick={() => setOpenId(prescription.id)}>
                   <span className="font-bold break-words">{exercise.name}</span>
-                  <span className="text-muted">
-                    {describeDose(prescription, exercise.measureType)}
-                  </span>
+                  <span className="text-muted">{describeDose(prescription, exercise)}</span>
                 </ListRow>
               </li>
             )
@@ -110,6 +109,7 @@ export function RoutineEditor({
           prescription={openPrescription}
           fallbackFocus={addButton}
           exercise={openExercise}
+          draftStepIds={new Set(plannedStepIds(prescriptions, openExercise.id))}
           onDone={(changed) => {
             setPrescriptions((current) =>
               current.map((each) => (each.id === changed.id ? changed : each)),

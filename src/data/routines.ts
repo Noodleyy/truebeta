@@ -9,6 +9,12 @@ export interface Range {
   max: number
 }
 
+/** Two Progression step ids, equal for a single step. Their order is the ladder's, not this one's. */
+export interface StepRange {
+  from: string
+  to: string
+}
+
 export interface Prescription {
   id: string
   exerciseId: string
@@ -21,6 +27,7 @@ export interface Prescription {
   rest?: Range
   /** Planned only: four digits. */
   tempo?: string
+  step?: StepRange
 }
 
 export interface Routine extends StoredRecord {

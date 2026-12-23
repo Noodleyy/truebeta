@@ -65,21 +65,23 @@ function Summary({
       <p className="text-muted">{sessionDate(session)}</p>
       {logged.length > 0 && (
         <ul aria-label="Logged" className="divide-y divide-edge rounded-2xl bg-card">
-          {logged.map((each) => (
-            <li key={each.id} className="flex flex-col px-4 py-2">
-              <span className="font-bold break-words">
-                {exercises.find((exercise) => exercise.id === each.exerciseId)?.name}
-              </span>
-              <span className="text-muted">
-                {[
-                  describeSets(each.done),
-                  each.addedWeight !== undefined && `+${describeAddedWeight(each.addedWeight)}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </li>
-          ))}
+          {logged.map((each) => {
+            const exercise = exercises.find((known) => known.id === each.exerciseId)
+            return (
+              <li key={each.id} className="flex flex-col px-4 py-2">
+                <span className="font-bold break-words">{exercise?.name}</span>
+                <span className="text-muted">
+                  {[
+                    describeSets(each.done),
+                    exercise?.ladder?.find((step) => step.id === each.step)?.name,
+                    each.addedWeight !== undefined && `+${describeAddedWeight(each.addedWeight)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </li>
+            )
+          })}
         </ul>
       )}
       <TextArea

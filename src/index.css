@@ -89,3 +89,10 @@
     outline: 2px solid var(--color-accent);
   }
 }
+
+/* React Aria's own rule, which the CSP keeps it from adding (index.html). */
+@layer base {
+  [data-react-aria-pressable] {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+}
