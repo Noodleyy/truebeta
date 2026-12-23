@@ -12,4 +12,5 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 })
 
-export const sessionDate = (session: Session) => dateFormat.format(session.startedAt)
+export const sessionDate = (session: Pick<Session, 'startedAt'>) =>
+  dateFormat.format(session.startedAt)

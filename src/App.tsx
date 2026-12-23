@@ -5,7 +5,8 @@ import { requestPersistenceAtStart } from './data/storage.ts'
 import { paths } from './routes.ts'
 import { HistoryScreen } from './screens/HistoryScreen.tsx'
 import { HomeScreen } from './screens/HomeScreen.tsx'
-import { ProgressScreen } from './screens/ProgressScreen.tsx'
+import { ExerciseProgressScreen } from './screens/progress/ExerciseProgressScreen.tsx'
+import { ProgressScreen } from './screens/progress/ProgressScreen.tsx'
 import { EditRoutineScreen, NewRoutineScreen } from './screens/routine/RoutineScreen.tsx'
 import { LogScreen } from './screens/session/LogScreen.tsx'
 import { SummaryScreen } from './screens/session/SummaryScreen.tsx'
@@ -19,6 +20,7 @@ function createAppRouter() {
         { path: paths.home(), element: <HomeScreen /> },
         { path: paths.history(), element: <HistoryScreen /> },
         { path: paths.progress(), element: <ProgressScreen /> },
+        { path: paths.exerciseProgress(':id'), element: <ExerciseProgressScreen /> },
         { path: paths.newRoutine(), element: <NewRoutineScreen /> },
         { path: paths.routine(':id'), element: <EditRoutineScreen /> },
         { path: paths.session(':id'), element: <LogScreen /> },
