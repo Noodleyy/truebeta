@@ -1,0 +1,65 @@
+import { expect, test } from './fixtures.ts'
+
+test('an empty Session is filled, adapted and finished early', async ({
+  page,
+  expectScreen,
+  expectSheet,
+}) => {
+  // Many axe scans, each in light and dark.
+  test.slow()
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start empty session' }).click()
+  await expectSheet('Add exercise')
+  await page.keyboard.press('Escape')
+  await expectScreen('Session')
+  const add = page.getByRole('button', { name: 'Add exercise' })
+  await expect(add).toBeFocused()
+  await add.click()
+  await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
+  await page.getByRole('button', { name: 'Create exercise' }).click()
+  await expectScreen('Pull-up')
+
+  await page.getByRole('button', { name: 'Exercise note, none' }).click()
+  await expectSheet('Exercise note')
+  await page.getByRole('textbox', { name: 'Note' }).fill('Slow on the way down')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('button', { name: 'Exercise note, Slow' })).toBeVisible()
+
+  const all = page.getByRole('button', { name: 'All exercises' })
+  for (const name of ['Row', 'Curl']) {
+    await all.click()
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
+    await page.getByRole('button', { name: 'Create exercise' }).click()
+    await expectScreen(name)
+  }
+
+  await all.press('Enter')
+  await expectSheet('Exercises')
+  await page.getByRole('button', { name: 'Remove Row' }).press('Enter')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(all).toBeFocused()
+
+  await all.press('Enter')
+  await page.getByRole('button', { name: 'Swap Curl' }).press('Enter')
+  await expectSheet('Swap Curl')
+  await page.getByRole('button', { name: 'Row', exact: true }).press('Enter')
+  await expectScreen('Row')
+  await expect(all).toBeFocused()
+
+  await all.click()
+  await page.getByRole('button', { name: /^Pull-up/ }).click()
+  await expectScreen('Pull-up')
+  await page.getByRole('button', { name: 'Log set' }).click()
+  await expectScreen('Row')
+  await page.reload()
+  await expectScreen('Row')
+  await all.click()
+  await page.getByRole('link', { name: 'Finish' }).click()
+
+  await expectScreen('Session')
+  await expect(page.getByRole('list', { name: 'Logged' }).getByRole('listitem')).toHaveText([
+    'Pull-up5 repsSlow on the way down',
+  ])
+})

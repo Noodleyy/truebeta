@@ -1,20 +1,33 @@
 import { clsx } from 'clsx'
-import { Check, Minus, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Flag, Minus, Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
-import { addEmptySet, logSet, useLastSets, useSession, type Session } from '../../data/sessions.ts'
+import { useRoutineNames } from '../../data/routines.ts'
+import {
+  addEmptySet,
+  addSessionExercise,
+  logSet,
+  useLastSets,
+  useSession,
+  type Session,
+} from '../../data/sessions.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
+import { IconLink } from '../../ui/IconLink.tsx'
 import { NumberField } from '../../ui/NumberField.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { SetButton } from '../../ui/SetButton.tsx'
+import { AddExerciseSheet } from '../routine/AddExerciseSheet.tsx'
 import { describeDose, describeRestAndTempo } from '../routine/dose.ts'
 import { describeValues, measureTypes } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
 import { AddedWeight } from './AddedWeight.tsx'
-import { nextEmpty, type Position } from './position.ts'
+import { sessionName } from './describeSession.ts'
+import { ExerciseNote } from './ExerciseNote.tsx'
+import { ExercisesButton } from './ExercisesButton.tsx'
+import { isPlace, nextEmpty, startPlace, type Position } from './position.ts'
 import { suggest } from './suggestion.ts'
 import { StepPicker } from './StepPicker.tsx'
 import { useSessionId } from './useSessionId.ts'
@@ -22,11 +35,59 @@ import { useSessionId } from './useSessionId.ts'
 export function LogScreen() {
   const session = useSession(useSessionId())
   const exercises = useExercises()
+  const routineNames = useRoutineNames()
   if (session === null) return <Navigate to={paths.home()} replace />
-  if (!session || !exercises) return null
-  // A Routine without Exercises leaves nothing to log.
-  if (session.exercises.length === 0) return <Navigate to={paths.summary(session.id)} replace />
+  if (!session || !exercises || !routineNames) return null
+  if (session.exercises.length === 0) {
+    return (
+      <ChooseFirst
+        key={session.id}
+        sessionId={session.id}
+        name={sessionName(session, routineNames)}
+        exercises={exercises}
+      />
+    )
+  }
   return <SessionLogger key={session.id} session={session} exercises={exercises} />
+}
+
+/** A Session without Exercises starts by choosing one. */
+function ChooseFirst({
+  sessionId,
+  name,
+  exercises,
+}: {
+  sessionId: string
+  name: string
+  exercises: Exercise[]
+}) {
+  const [choosing, setChoosing] = useState(true)
+  const addButton = useRef<HTMLButtonElement>(null)
+  return (
+    <Screen title={name} back={paths.home()}>
+      <div className="flex justify-center gap-4">
+        <IconButton
+          ref={addButton}
+          name="Add exercise"
+          Icon={Plus}
+          variant="primary"
+          onClick={() => setChoosing(true)}
+        />
+        <IconLink to={paths.summary(sessionId)} name="Finish" Icon={Flag} variant="secondary" />
+      </div>
+      {choosing && (
+        <AddExerciseSheet
+          exercises={exercises}
+          fallbackFocus={addButton}
+          onPick={async (exercise) => {
+            await addSessionExercise(sessionId, exercise.id)
+            setChoosing(false)
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+    </Screen>
+  )
 }
 
 /** A whole number of at least one, or `undefined`. */
@@ -36,26 +97,36 @@ const toValue = (text: string) => (/^[1-9]\d*$/.test(text.trim()) ? Number(text)
 function SessionLogger({ session, exercises }: { session: Session; exercises: Exercise[] }) {
   const navigate = useNavigate()
   // Where to carry on is read from the Sets, so it survives a reload.
-  const [position, setPosition] = useState<Position>(() => {
-    const last = session.exercises.length - 1
-    return (
-      nextEmpty(session.exercises) ?? {
-        exercise: last,
-        set: session.exercises[last]!.sets.length - 1,
-      }
-    )
-  })
+  const [chosen, setPosition] = useState<Position>(() => startPlace(session.exercises))
+  // The chosen Exercise can be gone, or not have arrived yet.
+  const position = isPlace(session.exercises, chosen) ? chosen : startPlace(session.exercises)
   // A changed number, until it is confirmed. It belongs to one place only.
   const [draft, setDraft] = useState<{ place: string; text: string }>()
   const { error, save } = useSave()
   const lastByExercise = useLastSets(session)
 
-  const current = session.exercises[position.exercise]!
+  const index = session.exercises.findIndex((each) => each.id === position.exercise)
+  const current = session.exercises[index]!
   const exercise = exercises.find((each) => each.id === current.exerciseId)
   const prescription = session.prescriptions.find((each) => each.id === current.prescriptionId)
   // Waited for, so that a number is never confirmed before last time's is known.
   const last = lastByExercise?.get(current.id)
-  if (!exercise || !last) return null
+  if (!exercise || !lastByExercise) return null
+
+  const header = {
+    title: exercise.name,
+    back: paths.home(),
+    action: (
+      <ExercisesButton
+        session={session}
+        exercises={exercises}
+        currentId={current.id}
+        onPlace={setPosition}
+      />
+    ),
+  }
+  // Just added. The header stays, so that focus can return to its button after a change.
+  if (!last) return <Screen {...header} />
 
   const logged = current.sets[position.set]
   const measureType = logged?.measureType ?? exercise.measureType
@@ -92,12 +163,12 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
   const addSet = () =>
     save(async () => {
       await addEmptySet(session.id, current.id)
-      setPosition({ exercise: position.exercise, set: current.sets.length })
+      setPosition({ exercise: current.id, set: current.sets.length })
     })
 
   return (
-    <Screen title={exercise.name} back={paths.home()}>
-      <SessionProgress current={position.exercise} total={session.exercises.length} />
+    <Screen {...header}>
+      <SessionProgress current={index} total={session.exercises.length} />
       <div className="text-center text-muted">
         {prescription && <p>{describeDose(prescription, exercise)}</p>}
         {restAndTempo && <p>{restAndTempo}</p>}
@@ -105,7 +176,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
       </div>
 
       {/* Outside the form: its sheet has one of its own. */}
-      <div className="flex justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         <AddedWeight
           key={current.id}
           sessionId={session.id}
@@ -121,6 +192,12 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
             value={step}
           />
         )}
+        <ExerciseNote
+          key={`note-${current.id}`}
+          sessionId={session.id}
+          sessionExerciseId={current.id}
+          value={current.note ?? ''}
+        />
       </div>
 
       <form
@@ -163,7 +240,7 @@ function SessionLogger({ session, exercises }: { session: Session; exercises: Ex
               }`}
               logged={set !== null}
               selected={index === position.set}
-              onClick={() => setPosition({ exercise: position.exercise, set: index })}
+              onClick={() => setPosition({ exercise: current.id, set: index })}
             >
               {set ? set.value : index + 1}
             </SetButton>

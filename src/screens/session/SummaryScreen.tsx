@@ -3,7 +3,13 @@ import { useState } from 'react'
 import { Navigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutineNames } from '../../data/routines.ts'
-import { setSessionNote, useSession, type LoggedSet, type Session } from '../../data/sessions.ts'
+import {
+  isFilled,
+  setSessionNote,
+  useSession,
+  type LoggedSet,
+  type Session,
+} from '../../data/sessions.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
@@ -57,8 +63,8 @@ function Summary({
   const { error, saveEach } = useSave()
 
   const logged = session.exercises
+    .filter(isFilled)
     .map((each) => ({ ...each, done: each.sets.filter((set) => set !== null) }))
-    .filter((each) => each.done.length > 0)
 
   return (
     <Screen title={name}>
@@ -70,15 +76,20 @@ function Summary({
             return (
               <li key={each.id} className="flex flex-col px-4 py-2">
                 <span className="font-bold break-words">{exercise?.name}</span>
-                <span className="text-muted">
-                  {[
-                    describeSets(each.done),
-                    exercise?.ladder?.find((step) => step.id === each.step)?.name,
-                    each.addedWeight !== undefined && `+${describeAddedWeight(each.addedWeight)}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
+                {each.done.length > 0 && (
+                  <span className="text-muted">
+                    {[
+                      describeSets(each.done),
+                      exercise?.ladder?.find((step) => step.id === each.step)?.name,
+                      each.addedWeight !== undefined && `+${describeAddedWeight(each.addedWeight)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                )}
+                {each.note !== undefined && (
+                  <span className="break-words whitespace-pre-wrap">{each.note}</span>
+                )}
               </li>
             )
           })}

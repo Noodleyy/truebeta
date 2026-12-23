@@ -199,6 +199,7 @@ describe('Sessions', () => {
   it('keeps a Session that has only a note', async () => {
     const { user } = renderApp('/')
     await startSession(user, [])
+    await user.click(await screen.findByRole('link', { name: 'Finish' }))
     await user.type(await screen.findByRole('textbox', { name: 'Note' }), 'Sore fingers')
 
     await tab(user, 'History')
