@@ -14,8 +14,8 @@ export function Sheet({
 }: {
   title: string
   onClose: () => void
-  /** Gets the focus when the control that opened the sheet is gone. */
-  fallbackFocus?: RefObject<HTMLElement | null>
+  /** Gets the focus when the control that opened the sheet is gone, or there was none. */
+  fallbackFocus?: RefObject<HTMLElement | null> | undefined
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -28,7 +28,8 @@ export function Sheet({
     dialog?.showModal()
     return () => {
       dialog?.close()
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+      if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected)
+        opener.focus()
       else fallback?.focus()
     }
   }, [fallbackFocus])

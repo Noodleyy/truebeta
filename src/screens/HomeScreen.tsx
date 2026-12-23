@@ -1,7 +1,7 @@
-import { Play, Plus, Settings, StepForward } from 'lucide-react'
+import { CirclePlay, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useRoutineNames, useRoutines, type Routine } from '../data/routines.ts'
-import { startSession, useSessions } from '../data/sessions.ts'
+import { startEmptySession, startSession, useSessions, type Session } from '../data/sessions.ts'
 import { paths } from '../routes.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
@@ -16,11 +16,13 @@ export function HomeScreen() {
   const routines = useRoutines()
   const { error, save } = useSave()
 
-  const start = (routine: Routine) =>
+  const open = (started: () => Promise<Session>) =>
     save(async () => {
-      const session = await startSession(routine)
+      const session = await started()
       await navigate(paths.session(session.id))
     })
+
+  const start = (routine: Routine) => open(() => startSession(routine))
 
   return (
     <Screen
@@ -46,8 +48,14 @@ export function HomeScreen() {
           ))}
         </ul>
       )}
-      <div className="flex justify-center">
+      <div className="flex justify-center gap-4">
         <IconLink to={paths.newRoutine()} name="New routine" Icon={Plus} variant="secondary" />
+        <IconButton
+          name="Start empty session"
+          Icon={CirclePlay}
+          variant="primary"
+          onClick={() => void open(startEmptySession)}
+        />
       </div>
     </Screen>
   )

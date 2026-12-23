@@ -28,16 +28,18 @@ One Exercise fills the screen:
 - Progress through the Session's Exercises, the Exercise name, and small hints: the prescribed range, last time's value for this Set, and the rest.
 - One large number with minus and plus. It can also be typed.
 - The Sets as circles: a logged Set shows its value, an empty one its number. Tapping one selects it for editing; a plus adds a Set.
-- Added weight and Progression step as two buttons that open a sheet.
+- Added weight, Progression step and a note on this Exercise as buttons that open a sheet.
 - One main check button. It logs the Set and moves to the next empty Set, then to the next Exercise, then to the summary.
-- A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early.
+- A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early. None of this changes the Routine.
+- An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets and note along, and can be undone from a short message until the next Set is logged.
+- A Session without Exercises, such as an empty one, opens with choosing an Exercise.
 
 The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/boulderingtrainnig/issues/9), where the field was shown empty.
 
 ## Finishing
 
 - A Session still has no status. The summary lists what was logged, offers a note, and its main button only goes Home.
-- A Session without a logged Set and without a note is discarded when the user leaves it, and never shows up in History.
+- A Session without a logged Set and without a note, also none on an Exercise, is discarded when the user leaves it, and never shows up in History.
 - Deleting a Session can be undone from a short message, instead of asking for confirmation first.
 
 ## History

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
-import type { MeasureType } from './exercises.ts'
+import type { Exercise, MeasureType } from './exercises.ts'
 import { stepEnds } from './ladder.ts'
 import { isLive } from './live.ts'
 import { addRecord, changeRecord, deleteRecordIf, type StoredRecord } from './records.ts'
@@ -15,14 +15,16 @@ export interface LoggedSet {
 export interface SessionExercise {
   id: string
   exerciseId: string
-  /** Of the Session's own Prescriptions. */
-  prescriptionId: string
+  /** Of the Session's own Prescriptions. Left out for an Exercise the Session did not begin with. */
+  prescriptionId?: string
   /** The places for Sets, in order. `null` is an empty one: nothing of it was done. */
   sets: (LoggedSet | null)[]
   /** In kg, for all its Sets. Left out without any. */
   addedWeight?: number
   /** The id of the Progression step, for all its Sets. */
   step?: string
+  /** Left out without one. */
+  note?: string
 }
 
 export interface Session extends StoredRecord {
@@ -34,10 +36,17 @@ export interface Session extends StoredRecord {
   exercises: SessionExercise[]
 }
 
+/** Its Sets without the empty places. */
+export const loggedSets = ({ sets }: SessionExercise) => sets.filter((set) => set !== null)
+
+const isDone = (exercise: SessionExercise) => loggedSets(exercise).length > 0
+
+/** Whether it holds something the athlete put in: a logged Set or a note. */
+export const isFilled = (exercise: SessionExercise) => isDone(exercise) || !!exercise.note?.trim()
+
 /** A Session is worth keeping once it holds a logged Set or a note (docs/screens.md). */
 export const isKept = (session: Session) =>
-  session.note.trim() !== '' ||
-  session.exercises.some((exercise) => exercise.sets.some((set) => set !== null))
+  session.note.trim() !== '' || session.exercises.some(isFilled)
 
 /** The Sessions to show, the latest start first. `undefined` while loading. */
 export function useSessions(): Session[] | undefined {
@@ -69,7 +78,6 @@ async function lastSessionExercises(
   const earlier = all
     .filter((session) => isLive(session) && session.startedAt < current.startedAt)
     .sort((a, b) => b.startedAt - a.startedAt)
-  const done = (each: SessionExercise) => each.sets.some((set) => set !== null)
 
   return new Map(
     current.exercises.flatMap(({ id, exerciseId }) => {
@@ -77,9 +85,9 @@ async function lastSessionExercises(
       const turn = current.exercises.filter(same).findIndex((each) => each.id === id)
       const previous = earlier
         .map((session) => session.exercises.filter(same))
-        .find((each) => each.some(done))
+        .find((each) => each.some(isDone))
       const paired = previous?.[turn]
-      const last = paired && done(paired) ? paired : previous?.findLast(done)
+      const last = paired && isDone(paired) ? paired : previous?.findLast(isDone)
       return last ? [[id, last] as const] : []
     }),
   )
@@ -101,10 +109,28 @@ export function useLastSets(session: Session) {
 }
 
 /**
- * Starts from a copy of the Routine's Prescriptions (ADR 0004). Added weight and Progression step
- * start from last time, otherwise from the low end of the Prescription; a step that neither gives
- * is the first of the ladder.
+ * Added weight and Progression step start from last time, otherwise from the low end of the
+ * Prescription; a step that neither gives is the first of the ladder.
  */
+function prefill(
+  fresh: SessionExercise,
+  previous: SessionExercise | undefined,
+  ladder: Exercise['ladder'] = [],
+  prescription?: Prescription,
+): SessionExercise {
+  const filled = { ...fresh }
+  // Going without last time counts too: the Prescription is only for a first time.
+  const addedWeight = previous ? previous.addedWeight : prescription?.addedWeight?.min
+  if (addedWeight) filled.addedWeight = addedWeight
+  const step =
+    ladder.find((each) => each.id === previous?.step) ??
+    stepEnds(ladder, prescription?.step)[0] ??
+    ladder[0]
+  if (step) filled.step = step.id
+  return filled
+}
+
+/** Starts from a copy of the Routine's Prescriptions (ADR 0004). */
 export async function startSession(routine: Routine): Promise<Session> {
   const startedAt = Date.now()
   const prescriptions = structuredClone(routine.prescriptions)
@@ -116,25 +142,92 @@ export async function startSession(routine: Routine): Promise<Session> {
   }))
   const last = await lastSessionExercises({ startedAt, exercises })
   const known = await db.exercises.bulkGet(exercises.map((each) => each.exerciseId))
-  for (const [index, each] of exercises.entries()) {
-    // Going without last time counts too: the Prescription is only for a first time.
-    const previous = last.get(each.id)
-    const addedWeight = previous ? previous.addedWeight : prescriptions[index]!.addedWeight?.min
-    if (addedWeight) each.addedWeight = addedWeight
-    const ladder = known[index]?.ladder ?? []
-    const step =
-      ladder.find((each) => each.id === previous?.step) ??
-      stepEnds(ladder, prescriptions[index]!.step)[0] ??
-      ladder[0]
-    if (step) each.step = step.id
-  }
   return addRecord(db.sessions, {
     startedAt,
     note: '',
     routineId: routine.id,
     prescriptions,
-    exercises,
+    exercises: exercises.map((each, index) =>
+      prefill(each, last.get(each.id), known[index]?.ladder, prescriptions[index]),
+    ),
   })
+}
+
+/** Without a Routine, and without Exercises yet. */
+export function startEmptySession(): Promise<Session> {
+  return addRecord(db.sessions, {
+    startedAt: Date.now(),
+    note: '',
+    routineId: null,
+    prescriptions: [],
+    exercises: [],
+  })
+}
+
+/**
+ * Puts an Exercise that has no Prescription in the Session, with one empty Set. `place` says where
+ * among the others.
+ */
+async function placeExercise(
+  sessionId: string,
+  exerciseId: string,
+  place: (exercises: SessionExercise[], added: SessionExercise) => SessionExercise[],
+): Promise<string> {
+  const fresh: SessionExercise = { id: crypto.randomUUID(), exerciseId, sets: [null] }
+  const session = await db.sessions.get(sessionId)
+  const last =
+    session &&
+    (await lastSessionExercises({
+      startedAt: session.startedAt,
+      exercises: place(session.exercises, fresh),
+    }))
+  const exercise = await db.exercises.get(exerciseId)
+  const added = prefill(fresh, last?.get(fresh.id), exercise?.ladder)
+  await changeRecord(db.sessions, sessionId, ({ exercises }) => ({
+    exercises: place(exercises, added),
+  }))
+  return added.id
+}
+
+/** Adds it as the last one. Gives the id of the new Session exercise. */
+export function addSessionExercise(sessionId: string, exerciseId: string): Promise<string> {
+  return placeExercise(sessionId, exerciseId, (exercises, added) => [...exercises, added])
+}
+
+/**
+ * Puts another Exercise in its place. What was logged or noted for the old one was really done, so
+ * that stays, without its empty Sets. Gives the id of the new Session exercise.
+ */
+export function swapSessionExercise(
+  sessionId: string,
+  sessionExerciseId: string,
+  exerciseId: string,
+): Promise<string> {
+  return placeExercise(sessionId, exerciseId, (exercises, added) =>
+    exercises.flatMap((each) => {
+      if (each.id !== sessionExerciseId) return [each]
+      const kept = { ...each, sets: loggedSets(each) }
+      return isFilled(each) ? [kept, added] : [added]
+    }),
+  )
+}
+
+/** With everything logged for it. Its Prescription stays: it is what the Session began with. */
+export function removeSessionExercise(sessionId: string, sessionExerciseId: string): Promise<void> {
+  return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
+    exercises: exercises.filter((each) => each.id !== sessionExerciseId),
+  }))
+}
+
+/** Undoes a removal: as it was, at the same place. */
+export function restoreSessionExercise(
+  sessionId: string,
+  removed: SessionExercise,
+  index: number,
+): Promise<void> {
+  return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
+    exercises: exercises.toSpliced(index, 0, removed),
+  }))
 }
 
 function changeSessionExercise(
@@ -159,7 +252,10 @@ export function logSet(
   step?: string,
 ): Promise<void> {
   return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => {
-    const changed = { ...exercise, sets: exercise.sets.with(index, set) }
+    const sets = [...exercise.sets]
+    // Not `with`: an Exercise that was swapped can have no place left.
+    sets[index] = set
+    const changed = { ...exercise, sets }
     if (step !== undefined) changed.step ??= step
     return changed
   })
@@ -190,6 +286,20 @@ export function setStep(sessionId: string, sessionExerciseId: string, step: stri
   return changeRecord(db.sessions, sessionId, ({ exercises }) => ({
     exercises: exercises.map((each) => (each.id === sessionExerciseId ? { ...each, step } : each)),
   }))
+}
+
+/** An empty note is none. */
+export function setExerciseNote(
+  sessionId: string,
+  sessionExerciseId: string,
+  note: string,
+): Promise<void> {
+  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => {
+    const changed = { ...exercise }
+    delete changed.note
+    if (note.trim() !== '') changed.note = note
+    return changed
+  })
 }
 
 export function setSessionNote(id: string, note: string): Promise<void> {
