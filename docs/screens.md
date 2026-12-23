@@ -32,7 +32,7 @@ One Exercise fills the screen:
 - One main check button. It logs the Set and moves to the next empty Set, then to the next Exercise, then to the summary.
 - A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early.
 
-The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/boulderingtrainnig/issues/9), where the field was shown empty.
+The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/boulderingtrainnig/issues/9), where the field was shown empty.
 
 ## Finishing
 

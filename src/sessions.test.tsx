@@ -274,3 +274,46 @@ describe('Sessions', () => {
     expect(sets()[0]).toBe('Set 1, empty')
   })
 })
+
+describe('last time', () => {
+  /** Starts Pull day again, a day after the Session before it. */
+  async function startNextDay(user: UserEvent, day: number) {
+    vi.setSystemTime(new Date(2026, 2, day, 10))
+    await tab(user, 'Home')
+    await user.click(await screen.findByRole('button', { name: 'Start Pull day' }))
+    await heading('Pull-up')
+  }
+
+  it('suggests the value of the same Set, else of the final Set, and hints the same Set', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 2, 1, 10))
+    const { user } = renderApp('/')
+    await startSession(user, [['Pull-up', 'Reps']])
+    await heading('Pull-up')
+    expect(screen.queryByText(/Last time/)).toBeNull()
+    for (const [set, value] of [
+      [1, '8'],
+      [2, '7'],
+      [3, '6'],
+    ] as const) {
+      await type(user, value)
+      await check(user)
+      // The last Set leaves for the summary.
+      if (set < 3) await circle(`Set ${set}, ${value} reps`)
+    }
+    await screen.findByRole('textbox', { name: 'Note' })
+
+    await startNextDay(user, 2)
+    expect(number().value).toBe('8')
+    expect(screen.getByText('Last time: 8 reps')).toBeDefined()
+    await check(user)
+    await circle('Set 1, 8 reps')
+    expect(number().value).toBe('7')
+    expect(screen.getByText('Last time: 7 reps')).toBeDefined()
+
+    await click(user, 'Add set')
+    await circle('Set 4, empty')
+    expect(number().value).toBe('6')
+    expect(screen.queryByText(/Last time/)).toBeNull()
+  })
+})

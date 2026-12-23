@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from 'vitest'
+import { db } from './db.ts'
+import { lastSets, logSet, startSession } from './sessions.ts'
+import type { Prescription, Routine } from './routines.ts'
+
+const prescription = (exerciseId: string): Prescription => ({
+  id: crypto.randomUUID(),
+  exerciseId,
+  sets: { min: 2, max: 2 },
+  amount: { min: 5, max: 5 },
+})
+
+/** Starts a Session on that day of March, and logs these reps per Exercise on it. */
+async function session(day: number, exercises: [exerciseId: string, reps: number[]][]) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 2, day))
+  const routine = {
+    id: crypto.randomUUID(),
+    prescriptions: exercises.map(([exerciseId]) => prescription(exerciseId)),
+  } as Routine
+  const started = await startSession(routine)
+  for (const [each, [, reps]] of exercises.entries()) {
+    for (const [index, value] of reps.entries()) {
+      await logSet(started.id, started.exercises[each]!.id, index, { measureType: 'reps', value })
+    }
+  }
+  return started
+}
+
+/** The reps of last time, per Exercise of the Session. */
+async function reps(of: Awaited<ReturnType<typeof session>>) {
+  const last = await lastSets(of)
+  return of.exercises.map((each) => last.get(each.id)!.map((set) => set?.value))
+}
+
+describe('last time', () => {
+  it('is the latest earlier Session with the Exercise, whichever Routine it came from', async () => {
+    await session(1, [['pull-up', [3]]])
+    await session(2, [['pull-up', [4]]])
+    await session(3, [['plank', [9]]])
+    const current = await session(4, [['pull-up', []]])
+    await session(5, [['pull-up', [12]]])
+
+    expect(await reps(current)).toEqual([[4, undefined]])
+  })
+
+  it('passes over deleted Sessions and Sessions that did nothing of the Exercise', async () => {
+    await session(1, [['pull-up', [3]]])
+    const deleted = await session(2, [['pull-up', [4]]])
+    await db.sessions.update(deleted.id, { deletedAt: Date.now() })
+    await session(3, [
+      ['pull-up', []],
+      ['plank', [9]],
+    ])
+    const current = await session(4, [['pull-up', []]])
+
+    expect(await reps(current)).toEqual([[3, undefined]])
+  })
+
+  it('pairs an Exercise that is done twice by its turn', async () => {
+    await session(1, [
+      ['pull-up', [3]],
+      ['pull-up', [7]],
+    ])
+    const current = await session(2, [
+      ['pull-up', []],
+      ['pull-up', []],
+      ['pull-up', []],
+    ])
+
+    expect(await reps(current)).toEqual([
+      [3, undefined],
+      [7, undefined],
+      [7, undefined],
+    ])
+  })
+
+  it('is empty without an earlier Session', async () => {
+    const current = await session(1, [['pull-up', []]])
+
+    expect(await reps(current)).toEqual([[]])
+  })
+})
