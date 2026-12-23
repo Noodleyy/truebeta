@@ -8,6 +8,7 @@ import { IconButton } from '../../ui/Button.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { describeValues, measureTypes } from '../routine/measureTypes.ts'
 import { sessionDate } from '../session/describeSession.ts'
+import type { ResultsProps } from './ProgressChart.tsx'
 
 const ProgressChart = lazy(() =>
   // Without a connection the rest of the screen must keep working.
@@ -15,7 +16,7 @@ const ProgressChart = lazy(() =>
 )
 
 function ChartMissing() {
-  return <Alert>The chart could not be loaded. The table shows the same data.</Alert>
+  return <Alert>The chart could not be loaded. Reload to try again, or open the table.</Alert>
 }
 
 export function ExerciseProgressScreen() {
@@ -24,10 +25,10 @@ export function ExerciseProgressScreen() {
   if (!progress) return null
   const shown = progress.find(({ exercise }) => exercise.id === id)
   if (!shown) return <Navigate to={paths.progress()} replace />
-  return <Progress {...shown} />
+  return <ProgressOf {...shown} />
 }
 
-function Progress({ exercise, results }: ExerciseProgress) {
+function ProgressOf({ exercise, results }: ExerciseProgress) {
   const [asTable, setAsTable] = useState(false)
   const { name, measureType } = exercise
   const best = Math.max(...results.map((result) => result.value))
@@ -58,14 +59,7 @@ function Progress({ exercise, results }: ExerciseProgress) {
 }
 
 /** The same data as the chart, the newest first as in History. */
-function ResultsTable({
-  label,
-  results,
-  measureType,
-}: { label: string; measureType: ExerciseProgress['exercise']['measureType'] } & Pick<
-  ExerciseProgress,
-  'results'
->) {
+function ResultsTable({ label, results, measureType }: ResultsProps) {
   return (
     <table className="w-full rounded-2xl bg-card">
       <caption className="sr-only">{label}</caption>

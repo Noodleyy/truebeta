@@ -3,6 +3,7 @@ import { expect, test } from './fixtures.ts'
 test('an Exercise is followed in Progress, as a chart and as a table', async ({
   page,
   expectScreen,
+  expectSheet,
 }) => {
   // Many axe scans, each in light and dark.
   test.slow()
@@ -14,9 +15,12 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
   await page.goto('/routines/new')
   await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
   await page.getByRole('button', { name: 'Add exercise' }).click()
+  await expectSheet('Add exercise')
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
   await page.getByRole('button', { name: 'Create exercise' }).click()
+  await expectScreen('New routine')
   await page.getByRole('button', { name: 'Save routine' }).click()
+  await expectScreen('Home')
 
   const logOne = async (value: string) => {
     await page.getByRole('link', { name: 'Home' }).click()
@@ -30,6 +34,7 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
 
   // One single Session: a dot well inside the chart, not on its edge.
   await logOne('7')
+  await expectScreen('Pull-up')
   await page.getByRole('link', { name: 'Progress' }).click()
   await expect(page.getByRole('link', { name: /Pull-up/ })).toContainText('7 reps')
   await expectScreen('Progress')
@@ -66,4 +71,11 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
   await page.getByRole('button', { name: 'Show table' }).click()
   await expect(page.getByRole('row')).toHaveCount(3)
   await expectScreen('Pull-up')
+
+  // Without the chart library the screen still works.
+  await page.route('**/ProgressChart*', (route) => route.abort())
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('could not be loaded')
+  await page.getByRole('button', { name: 'Show table' }).click()
+  await expect(page.getByRole('row')).toHaveCount(3)
 })

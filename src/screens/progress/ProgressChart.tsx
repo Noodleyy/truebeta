@@ -29,20 +29,19 @@ const axis = {
   tickMargin: 8,
 }
 
-/**
- * The best Set per Session over time. Import it lazily: it brings the chart library along
- * (docs/ui.md).
- */
-export default function ProgressChart({
-  label,
-  results,
-  measureType,
-}: {
+/** What the chart and its table both show. */
+export interface ResultsProps {
   label: string
   /** Oldest first, and never empty. */
   results: SessionResult[]
   measureType: MeasureType
-}) {
+}
+
+/**
+ * The best Set per Session over time. Import it lazily: it brings the chart library along
+ * (docs/ui.md).
+ */
+export default function ProgressChart({ label, results, measureType }: ResultsProps) {
   const first = results[0]!.startedAt
   const last = results.at(-1)!.startedAt
   const oneDay = axisDate.format(first) === axisDate.format(last)
@@ -65,14 +64,14 @@ export default function ProgressChart({
           />
           <YAxis
             {...axis}
-            width={48}
+            width="auto"
             // Close around the values, so that a small gain shows, also when they are all the same.
             domain={[(low: number) => Math.max(0, low - 1), (high: number) => high + 1]}
             allowDecimals={false}
           />
           <Tooltip
             cursor={{ stroke: 'var(--color-edge)' }}
-            content={(props) => <Result {...props} measureType={measureType} />}
+            content={(props) => <ResultTooltip {...props} measureType={measureType} />}
             isAnimationActive={false}
           />
           <Line
@@ -90,7 +89,7 @@ export default function ProgressChart({
 }
 
 /** The Session under the pointer, or picked with the arrow keys. */
-function Result({
+function ResultTooltip({
   active,
   payload,
   measureType,

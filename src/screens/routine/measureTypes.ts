@@ -1,7 +1,7 @@
 import { Repeat, Timer, type LucideIcon } from 'lucide-react'
 import type { MeasureType } from '../../data/exercises.ts'
 
-/** Everything the Routine screens show or assume per Measure type. */
+/** Everything the screens show or assume per Measure type. */
 export const measureTypes: Record<
   MeasureType,
   { label: string; Icon: LucideIcon; suffix: string; defaultAmount: number }

@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// Loaded up front: the first import of the chart library is too slow for a waiting test.
+import './screens/progress/ProgressChart.tsx'
 import { renderApp } from './test/renderApp.tsx'
 import { addNewExercise, saveRoutine, startRoutine } from './test/routineSteps.ts'
 
