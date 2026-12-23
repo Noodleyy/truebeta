@@ -1,10 +1,13 @@
 import { render, renderHook, screen } from '@testing-library/react'
 import { locks } from 'node:worker_threads'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { startEmptySession } from './data/sessions.ts'
+import { createExercise } from './data/exercises.ts'
+import { createRoutine } from './data/routines.ts'
+import { addSessionExercise, startEmptySession } from './data/sessions.ts'
 import { renderApp } from './test/renderApp.tsx'
 import { addNewExercise, saveRoutine, startRoutine } from './test/routineSteps.ts'
 import { Sheet } from './ui/Sheet.tsx'
+import { reloadOnNewVersion } from './update/reloadOnNewVersion.ts'
 import { useBusy } from './update/useBusy.ts'
 
 /**
@@ -46,7 +49,8 @@ async function otherTab(path: string, shows: string) {
   return tab
 }
 
-describe('A new version', () => {
+// Each test waits out the polling on purpose, so it needs more than the default time.
+describe('A new version', { timeout: 15_000 }, () => {
   it('takes over on Home', async () => {
     const { activate } = fakeServiceWorker()
     renderApp('/')
@@ -87,6 +91,28 @@ describe('A new version', () => {
 
   it('waits while another tab shows an editor', async () => {
     await expectWaitsFor(async () => (await otherTab('/routines/new', 'New routine')).unmount)
+  })
+
+  it('waits while another tab shows an existing Routine', async () => {
+    const routine = await createRoutine({ name: 'Pull day', prescriptions: [] })
+
+    await expectWaitsFor(async () => {
+      const tab = await otherTab(`/routines/${routine.id}`, 'Edit routine')
+      return tab.unmount
+    })
+  })
+
+  // Without a sheet open, which would make the tab busy by itself.
+  it('waits while another tab logs a Set', async () => {
+    const exercise = await createExercise({ name: 'Pull-up', measureType: 'reps' })
+    const session = await startEmptySession()
+    await addSessionExercise(session.id, exercise.id)
+
+    await expectWaitsFor(async () => {
+      const tab = await otherTab(`/sessions/${session.id}`, 'Pull-up')
+      expect(tab.queryByRole('dialog')).toBeNull()
+      return tab.unmount
+    })
   })
 
   it('waits while another tab shows a Session', async () => {
@@ -148,5 +174,40 @@ describe('Looking for a new version', () => {
     await aWhile()
 
     expect(activate).not.toHaveBeenCalled()
+  })
+})
+
+describe('A tab', () => {
+  /** A service worker container that can change its controller. */
+  function fakeContainer({ installed }: { installed: boolean }) {
+    const container = Object.assign(new EventTarget(), {
+      getRegistration: () => Promise.resolve(installed ? { active: {} } : undefined),
+    })
+    vi.stubGlobal('navigator', { serviceWorker: container })
+    const reload = vi.fn()
+    reloadOnNewVersion(reload)
+    const takeOver = async () => {
+      container.dispatchEvent(new Event('controllerchange'))
+      await new Promise((resolve) => setTimeout(resolve))
+    }
+    return { reload, takeOver }
+  }
+
+  it('reloads when a new version takes over', async () => {
+    const { reload, takeOver } = fakeContainer({ installed: true })
+
+    await takeOver()
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('of a first visit reloads only from the second takeover on', async () => {
+    const { reload, takeOver } = fakeContainer({ installed: false })
+
+    await takeOver()
+    expect(reload).not.toHaveBeenCalled()
+    await takeOver()
+
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 })
