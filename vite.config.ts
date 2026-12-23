@@ -1,17 +1,52 @@
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import packageJson from './package.json' with { type: 'json' }
 import { securityHeaders } from './security-headers.ts'
 
 export default defineConfig(({ mode }) => ({
   base: '/',
+  define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
   plugins: [
     react(),
     // Not under Vitest: the compiler's memo-cache branches would count against the coverage gate.
     // Playwright tests the compiled build.
     mode !== 'test' && babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    VitePWA({
+      // Never 'autoUpdate': that takes over during a Session (docs/first-run-install-update.md).
+      registerType: 'prompt',
+      // src/main.tsx registers it from the app's own bundle, as the CSP asks (ADR 0005).
+      injectRegister: false,
+      // `globPatterns` already has the icons.
+      includeManifestIcons: false,
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        navigateFallback: 'index.html',
+        // The first visit is offline-proof at once, also for chunks that load later.
+        clientsClaim: true,
+      },
+      manifest: {
+        id: '/',
+        start_url: '/',
+        scope: '/',
+        name: 'Training Tracker',
+        short_name: 'Training',
+        description: 'A private tracker for climbing-related training.',
+        lang: 'en',
+        display: 'standalone',
+        // `surface` in light (docs/colours.md): a manifest has no dark mode.
+        background_color: '#fbf5f7',
+        theme_color: '#fbf5f7',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+    }),
   ],
   // The dev server sends no CSP: HMR injects inline styles (docs/deployment.md).
   preview: { headers: securityHeaders },

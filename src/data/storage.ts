@@ -1,4 +1,5 @@
 // Persistent storage and a full disk (ADR 0003).
+import { useEffect, useState } from 'react'
 
 /** A write failed because the device has no room left. Nothing of it was stored. */
 export class StorageFullError extends Error {
@@ -9,12 +10,40 @@ const askedKey = 'persistence-asked'
 
 const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches === true
 
-async function requestPersistence() {
+async function isPersisted(): Promise<boolean> {
   try {
-    if (!(await navigator.storage?.persisted())) await navigator.storage?.persist()
+    return (await navigator.storage?.persisted()) ?? false
+  } catch {
+    return false
+  }
+}
+
+/** True when the browser will not clear the data by itself. */
+async function requestPersistence(): Promise<boolean> {
+  if (await isPersisted()) return true
+  try {
+    return (await navigator.storage?.persist()) ?? false
   } catch {
     // Refused or unsupported: the app works the same, only less safely.
+    return false
   }
+}
+
+/** Whether the browser keeps the data when storage is full. `undefined` while loading. */
+export function useStorageProtection() {
+  const [isProtected, setProtected] = useState<boolean>()
+
+  useEffect(() => {
+    void isPersisted().then(setProtected)
+  }, [])
+
+  const askAgain = async () => {
+    const granted = await requestPersistence()
+    setProtected(granted)
+    return granted
+  }
+
+  return { isProtected, askAgain }
 }
 
 /** Installed, the app asks on every start. */
