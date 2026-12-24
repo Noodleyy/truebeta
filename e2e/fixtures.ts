@@ -3,6 +3,13 @@ import { test as base, expect, type Page } from '@playwright/test'
 
 export { expect }
 
+/** An iPhone's first visit asks to install before anything else (docs/first-run-install-update.md). */
+export async function goOnWithoutInstalling(page: Page, browserName: string) {
+  // Of the projects, only Mobile Safari is WebKit, and it emulates an iPhone.
+  if (browserName !== 'webkit') return
+  await page.getByRole('button', { name: 'Continue without installing' }).click()
+}
+
 export async function expectNoAxeViolations(page: Page) {
   const wasDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)
   for (const colorScheme of ['light', 'dark'] as const) {

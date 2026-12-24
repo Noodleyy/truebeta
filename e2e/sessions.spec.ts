@@ -1,13 +1,14 @@
-import { expect, test } from './fixtures.ts'
+import { expect, test, goOnWithoutInstalling } from './fixtures.ts'
 
 test(
   'a Routine is started, logged and found in History',
   { tag: '@smoke' },
-  async ({ page, expectScreen, expectSheet }) => {
+  async ({ page, expectScreen, expectSheet, browserName }) => {
     // Many axe scans, each in light and dark.
     test.slow()
 
     await page.goto('/routines/new')
+    await goOnWithoutInstalling(page, browserName)
     await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')

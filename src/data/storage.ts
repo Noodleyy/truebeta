@@ -8,7 +8,7 @@ export class StorageFullError extends Error {
 
 const askedKey = 'persistence-asked'
 
-const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches === true
+export const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches === true
 
 async function isPersisted(): Promise<boolean> {
   try {

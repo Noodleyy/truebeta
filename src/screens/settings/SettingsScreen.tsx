@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { StatusLine } from '../../ui/StatusLine.tsx'
+import { InstallSetting } from '../install/InstallSetting.tsx'
 import { useSave } from '../useSave.ts'
 import { useOfflineReady } from './useOfflineReady.ts'
 
@@ -18,6 +19,7 @@ export function SettingsScreen() {
       <div className="divide-y divide-edge rounded-2xl bg-card">
         <StorageStatus />
         <Backup />
+        <InstallSetting />
         {offlineReady ? (
           <StatusLine Icon={CircleCheck}>Works offline</StatusLine>
         ) : (

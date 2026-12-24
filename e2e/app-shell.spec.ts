@@ -1,14 +1,15 @@
 import { securityHeaders } from '../security-headers.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, test, goOnWithoutInstalling } from './fixtures.ts'
 
 test(
   'the three tabs open their screens, and a reload keeps the screen',
   { tag: '@smoke' },
-  async ({ page, expectScreen, hasTouch }) => {
+  async ({ page, expectScreen, hasTouch, browserName }) => {
     // Many axe scans, each in light and dark: close to the default timeout in Firefox.
     test.slow()
 
     await page.goto('/')
+    await goOnWithoutInstalling(page, browserName)
     await expectScreen('Home')
 
     for (const name of ['History', 'Progress', 'Home']) {
