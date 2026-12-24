@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import packageJson from '../package.json' with { type: 'json' }
 // eslint-disable-next-line no-restricted-imports -- for records that would take many screens to make
@@ -40,7 +40,7 @@ beforeEach(() => {
 async function savedFile(user: ReturnType<typeof renderApp>['user']) {
   const before = downloads.length
   await user.click(await saveButton())
-  await vi.waitFor(() => expect(downloads).toHaveLength(before + 1))
+  await waitFor(() => expect(downloads).toHaveLength(before + 1))
   return JSON.parse(await downloads.at(-1)!.blob.text()) as typeof sample
 }
 
@@ -65,7 +65,7 @@ describe('saving a backup', () => {
 
     await user.click(await saveButton())
 
-    await vi.waitFor(() => expect(downloads).toHaveLength(1))
+    await waitFor(() => expect(downloads).toHaveLength(1))
     expect(downloads[0]!.name).toBe('training-tracker-2026-03-05-0907.json')
     expect(JSON.parse(await downloads[0]!.blob.text())).toEqual({
       format: 'training-tracker-export',
@@ -97,9 +97,7 @@ describe('the last backup', () => {
 
     await savedFile(first.user)
 
-    await vi.waitFor(async () =>
-      expect((await shown()).textContent).toBe('Last backup: 5 Mar 2026'),
-    )
+    await waitFor(async () => expect((await shown()).textContent).toBe('Last backup: 5 Mar 2026'))
     first.unmount()
     renderApp('/settings')
     expect((await shown()).textContent).toBe('Last backup: 5 Mar 2026')
