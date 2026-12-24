@@ -19,7 +19,7 @@ test('the backup notice saves a backup, and goes', async ({ page, browserName, e
 
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save backup' }).click()
-  expect((await download).suggestedFilename()).toMatch(/^training-tracker-.+\.json$/)
+  expect((await download).suggestedFilename()).toMatch(/^truebeta-.+\.json$/)
   await expect(page.getByText(/Download started/)).toBeFocused()
   await expect(page.getByRole('button', { name: 'Save backup' })).toBeHidden()
 })
