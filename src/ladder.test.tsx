@@ -2,6 +2,7 @@ import { cleanup, screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from './test/renderApp.tsx'
+import { moveToTop } from './test/reorder.ts'
 import { addNewExercise, saveRoutine, startRoutine } from './test/routineSteps.ts'
 
 const click = (user: UserEvent, name: string | RegExp) =>
@@ -81,10 +82,7 @@ describe('the Progression ladder of an Exercise', () => {
     await click(user, 'Progression steps')
     await addSteps(user, 'Tuck', 'Straddle', 'Full')
 
-    within(ladder()).getByRole('button', { name: 'Drag Full' }).focus()
-    await user.keyboard('{Enter}')
-    // To before the first step.
-    await user.keyboard('{Home}{Enter}')
+    await moveToTop(user, 'Full')
 
     await vi.waitFor(() => expect(steps()).toEqual(['Full', 'Tuck', 'Straddle']))
   })
@@ -239,9 +237,7 @@ describe('the Progression step while logging', () => {
     await user.clear(name)
     await user.type(name, 'Wide straddle{Enter}')
     await within(ladder()).findByRole('row', { name: 'Wide straddle' })
-    within(ladder()).getByRole('button', { name: 'Drag Wide straddle' }).focus()
-    await user.keyboard('{Enter}')
-    await user.keyboard('{Home}{Enter}')
+    await moveToTop(user, 'Wide straddle')
     await vi.waitFor(() => expect(steps()).toEqual(['Wide straddle', 'Tuck', 'Full']))
 
     await user.click(within(ladder()).getByRole('button', { name: 'Close' }))

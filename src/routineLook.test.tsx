@@ -2,6 +2,7 @@ import { cleanup, screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from './test/renderApp.tsx'
+import { moveToTop } from './test/reorder.ts'
 import { addNewExercise, saveRoutine, startRoutine } from './test/routineSteps.ts'
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
@@ -160,10 +161,7 @@ describe('the order of Prescriptions', () => {
     await user.click(await screen.findByRole('link', { name: 'Pull' }))
     await screen.findByRole('grid', { name: 'Exercises' })
 
-    screen.getByRole('button', { name: 'Drag Hang' }).focus()
-    await user.keyboard('{Enter}')
-    // To before the first one.
-    await user.keyboard('{Home}{Enter}')
+    await moveToTop(user, 'Hang')
     await vi.waitFor(() => expect(rows()).toEqual(['Hang', 'Row', 'Curl']))
     await saveRoutine(user)
 
