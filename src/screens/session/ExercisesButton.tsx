@@ -21,7 +21,7 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { AddExerciseSheet } from '../routine/AddExerciseSheet.tsx'
 import { useSave } from '../useSave.ts'
 import { finishedState, placeIn, type FromSummary, type Position } from './position.ts'
-import type { Removed } from './RemovedMessage.tsx'
+import type { RemovedExercise } from './RemovedMessage.tsx'
 
 /** The button for all Exercises of the Session, and its sheets: jump, add, swap, remove, finish. */
 export function ExercisesButton({
@@ -30,6 +30,7 @@ export function ExercisesButton({
   currentId,
   onPlace,
   onRemoved,
+  onSwapped,
 }: {
   session: Session
   exercises: Exercise[]
@@ -37,7 +38,9 @@ export function ExercisesButton({
   currentId: string
   onPlace: (position: Position) => void
   /** With what can be put back: `undefined` when the removed one held nothing. */
-  onRemoved: (removed: Removed | undefined) => void
+  onRemoved: (removed: RemovedExercise | undefined) => void
+  /** A swap leaves the Exercise it takes out without its empty Sets, so the others move up. */
+  onSwapped: () => void
 }) {
   const [open, setOpen] = useState<'list' | 'add' | { swap: SessionExercise }>()
   const close = () => setOpen(undefined)
@@ -91,12 +94,11 @@ export function ExercisesButton({
         <AddExerciseSheet
           title={`Swap ${nameOf(open.swap)}`}
           exercises={exercises.filter((each) => each.id !== open.swap.exerciseId)}
-          onPick={async (exercise) =>
-            show({
-              sessionExerciseId: await swapSessionExercise(session.id, open.swap.id, exercise.id),
-              set: 0,
-            })
-          }
+          onPick={async (exercise) => {
+            const added = await swapSessionExercise(session.id, open.swap.id, exercise.id)
+            onSwapped()
+            show({ sessionExerciseId: added, set: 0 })
+          }}
           onClose={close}
         />
       )}

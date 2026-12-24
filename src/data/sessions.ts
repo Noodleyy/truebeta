@@ -261,6 +261,18 @@ export function logSet(
   })
 }
 
+/** Empties the place of a Set that was logged by mistake. The place itself stays. */
+export function takeBackSet(
+  sessionId: string,
+  sessionExerciseId: string,
+  index: number,
+): Promise<void> {
+  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => ({
+    ...exercise,
+    sets: exercise.sets.with(index, null),
+  }))
+}
+
 export function addEmptySet(sessionId: string, sessionExerciseId: string): Promise<void> {
   return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => ({
     ...exercise,

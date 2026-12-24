@@ -13,7 +13,7 @@ export function UndoMessage({
   /** Without one there is nothing to undo. */
   message: string | undefined
   onUndo: () => Promise<void>
-  undoRef?: Ref<HTMLButtonElement>
+  undoRef?: Ref<HTMLButtonElement> | undefined
 }) {
   const { error, save } = useSave()
   const messageId = useId()
