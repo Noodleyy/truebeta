@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { db } from './db.ts'
-import { lastSets, logSet, startSession } from './sessions.ts'
+import { deleteSession, lastSets, logSet, restoreSession, startSession } from './sessions.ts'
 import type { Prescription, Routine } from './routines.ts'
 
 const prescription = (exerciseId: string): Prescription => ({
@@ -79,5 +79,20 @@ describe('last time', () => {
     const current = await session(1, [['pull-up', []]])
 
     expect(await reps(current)).toEqual([[]])
+  })
+})
+
+describe('a deleted Session', () => {
+  it('is kept as a tombstone, and can come back as it was', async () => {
+    const { id } = await session(1, [['pull-up', [3]]])
+    const before = await db.sessions.get(id)
+
+    await deleteSession(id)
+    const tombstone = await db.sessions.get(id)
+    expect(tombstone).toMatchObject({ exercises: before!.exercises })
+    expect(tombstone!.deletedAt).toEqual(expect.any(Number))
+
+    await restoreSession(id)
+    expect(await db.sessions.get(id)).toMatchObject({ ...before, deletedAt: null })
   })
 })

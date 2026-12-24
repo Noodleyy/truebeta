@@ -1,5 +1,11 @@
 import type { SessionExercise } from '../../data/sessions.ts'
 
+/** Says to the log screen that the summary sent the athlete, and for which Session exercise. */
+export interface FromSummary {
+  fromSummary: true
+  sessionExerciseId?: string
+}
+
 /** Which place for a Set is on screen. */
 export interface Position {
   sessionExerciseId: string

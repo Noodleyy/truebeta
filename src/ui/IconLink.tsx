@@ -8,14 +8,22 @@ export function IconLink({
   name,
   Icon,
   variant = 'quiet',
+  state,
 }: {
   to: string
   name: string
   Icon: LucideIcon
   variant?: ButtonVariant
+  /** For the screen it leads to. */
+  state?: unknown
 }) {
   return (
-    <Link to={to} aria-label={name} className={clsx(buttonClass(variant), 'size-12 shrink-0')}>
+    <Link
+      to={to}
+      state={state}
+      aria-label={name}
+      className={clsx(buttonClass(variant), 'size-12 shrink-0')}
+    >
       <Icon aria-hidden className="size-6" />
     </Link>
   )

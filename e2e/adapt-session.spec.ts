@@ -67,7 +67,7 @@ test('an empty Session is filled, adapted and finished early', async ({
   await page.getByRole('link', { name: 'Finish' }).click()
 
   await expectScreen('Session')
-  await expect(page.getByRole('list', { name: 'Logged' }).getByRole('listitem')).toHaveText([
-    'Pull-up5 repsSlow on the way down',
-  ])
+  await expect(
+    page.getByRole('list', { name: 'Logged', exact: true }).getByRole('listitem'),
+  ).toHaveText(['Pull-up5 repsSlow on the way down'])
 })

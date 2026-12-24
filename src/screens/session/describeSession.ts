@@ -19,3 +19,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 
 export const sessionDate = (session: Pick<Session, 'startedAt'>) =>
   dateFormat.format(session.startedAt)
+
+/** The start as a `datetime-local` field holds it: in local time, to the minute. */
+export function toDateTimeField(time: number) {
+  const local = new Date(time - new Date(time).getTimezoneOffset() * 60_000)
+  return local.toISOString().slice(0, 16)
+}

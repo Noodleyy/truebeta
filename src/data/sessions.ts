@@ -3,7 +3,13 @@ import { db } from './db.ts'
 import type { Exercise, MeasureType } from './exercises.ts'
 import { stepEnds } from './ladder.ts'
 import { isLive } from './live.ts'
-import { addRecord, changeRecord, deleteRecordIf, type StoredRecord } from './records.ts'
+import {
+  addRecord,
+  changeRecord,
+  deleteRecordIf,
+  restoreRecord,
+  type StoredRecord,
+} from './records.ts'
 import type { Prescription, Routine } from './routines.ts'
 
 /** One continuous effort, saying itself what its value counts. */
@@ -304,6 +310,20 @@ export function setExerciseNote(
 
 export function setSessionNote(id: string, note: string): Promise<void> {
   return changeRecord(db.sessions, id, () => ({ note }))
+}
+
+export function setSessionStart(id: string, startedAt: number): Promise<void> {
+  return changeRecord(db.sessions, id, () => ({ startedAt }))
+}
+
+/** Leaves a tombstone (ADR 0003). */
+export function deleteSession(id: string): Promise<void> {
+  return deleteRecordIf(db.sessions, id, () => true)
+}
+
+/** Undoes a deletion. */
+export function restoreSession(id: string): Promise<void> {
+  return restoreRecord(db.sessions, id, {})
 }
 
 export function discardIfEmpty(id: string): Promise<void> {

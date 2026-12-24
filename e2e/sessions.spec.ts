@@ -55,7 +55,9 @@ test(
     await expectScreen('History')
     await page.getByRole('link', { name: /Pull day/ }).click()
     await expectScreen('Pull day')
-    await expect(page.getByRole('list', { name: 'Logged' })).toContainText('7 · 5 · 5 reps · +3 kg')
+    await expect(page.getByRole('list', { name: 'Logged', exact: true })).toContainText(
+      '7 · 5 · 5 reps · +3 kg',
+    )
     await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Felt strong')
   },
 )
