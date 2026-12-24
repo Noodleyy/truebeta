@@ -39,7 +39,7 @@ Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21)
 - Checks out the release tag, runs `npm ci` and `vite build`, and uploads only the build output to the host.
 - The build writes `_headers` (from `security-headers.ts`) and `_redirects`. A tag without them is refused.
 - The upload key is the GitHub Actions secret `STATICHOST_API_KEY`, passed only to the upload step.
-- Success is `201`. statichost.eu has also answered `504` for an upload that did arrive, so after a `504` or no answer the workflow waits up to 10 minutes for the live start page to match the build. Any other status fails. Nothing is uploaded twice.
+- Success is `201`. statichost.eu has also answered `504` for an upload that did arrive, so after a `504` or no answer the workflow waits up to 10 minutes for the live start page to match the build. If it already matched before the upload (a redeploy of the live release), the workflow fails, as it cannot tell. Any other status fails. Nothing is uploaded twice.
 - The host's upload script is not downloaded and run at deploy time: commit a reviewed copy, or call the upload endpoint directly.
 
 ## Workflow hardening
