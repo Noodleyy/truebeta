@@ -6,8 +6,8 @@ export const exportFileMarker = 'training-tracker-export'
 
 const id = v.pipe(v.string(), v.minLength(1))
 const name = v.pipe(v.string(), v.minLength(1))
-/** A UTC instant in epoch milliseconds. */
-const time = v.pipe(v.number(), v.safeInteger())
+/** A UTC instant in epoch milliseconds, within what a Date can hold. */
+const time = v.pipe(v.number(), v.safeInteger(), v.minValue(-8.64e15), v.maxValue(8.64e15))
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const amount = v.pipe(v.number(), v.finite(), v.minValue(0))
 // Written out, not taken from the app: a new choice there must not widen this version unnoticed. The

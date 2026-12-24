@@ -155,6 +155,14 @@ describe('a deleted Exercise that is still used', () => {
     expect(back.updatedAt).toBeGreaterThanOrEqual(before)
   })
 
+  it('gets an updatedAt after the deletion, also from a device with a fast clock', async () => {
+    const ahead = Date.now() + 86_400_000
+
+    await merge((file) => Object.assign(file.exercises[0]!, { deletedAt: ahead, updatedAt: ahead }))
+
+    expect((await db.exercises.get(lever!.id))!.updatedAt).toBeGreaterThan(ahead)
+  })
+
   it('also when only a Routine or Session on the device uses it', async () => {
     await holdSample()
     const onlyExercise = (file: Sample) => {
@@ -242,6 +250,21 @@ describe('a file that cannot be imported', () => {
       'The file is not valid: check “settings”.',
     ],
   ])('names the record at fault: %s', (_, change, message) => {
+    expect(refusalOf(change)).toBe(message)
+  })
+
+  it.each([
+    [
+      'the export date',
+      (file: Sample) => Object.assign(file, { exportedAt: 9e15 }),
+      'The file is not valid: check “exportedAt”.',
+    ],
+    [
+      'the start of a Session',
+      (file: Sample) => Object.assign(file.sessions[0]!, { startedAt: -9e15 }),
+      'Session number 1 is not valid: check “startedAt”.',
+    ],
+  ])('refuses a time that no date can show: %s', (_, change, message) => {
     expect(refusalOf(change)).toBe(message)
   })
 

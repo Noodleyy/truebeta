@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import { db } from './db.ts'
 import { exportFileMarker, exportFileSchema, type ExportFile } from './exportFormat.ts'
+import { formatDay } from './formatDay.ts'
 import { isLive } from './live.ts'
 import type { StoredRecord } from './records.ts'
 import type { Routine } from './routines.ts'
@@ -27,17 +28,15 @@ const olderVersions: OlderVersion[] = []
 const isObject = (value: unknown): value is Unchecked =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-
 const kinds = { exercises: 'Exercise', routines: 'Routine', sessions: 'Session' } as const
 
 /** How the athlete knows a record, also one that is not valid. */
-function describe(kind: keyof typeof kinds, record: unknown, index: number) {
+function recordName(kind: keyof typeof kinds, record: unknown, index: number) {
   const { name, startedAt } = isObject(record) ? record : ({} as Unchecked)
   if (typeof name === 'string' && name) return `${kinds[kind]} “${name}”`
   // Outside these bounds a Date cannot be written out.
   if (typeof startedAt === 'number' && Math.abs(startedAt) <= 8.64e15)
-    return `${kinds[kind]} of ${day.format(startedAt)}`
+    return `${kinds[kind]} of ${formatDay(startedAt)}`
   return `${kinds[kind]} number ${index + 1}`
 }
 
@@ -51,7 +50,7 @@ function check<T>(schema: v.GenericSchema<unknown, T>, file: unknown): T {
   const record = inRecord
     ? (file as Record<string, unknown[]>)[list]![index]
     : (undefined as unknown)
-  const where = inRecord ? describe(list as keyof typeof kinds, record, index) : 'The file'
+  const where = inRecord ? recordName(list as keyof typeof kinds, record, index) : 'The file'
   const field = path.slice(inRecord ? 2 : 0).join('.')
   throw new ImportError(`${where} is not valid${field && `: check “${field}”`}.`)
 }
@@ -79,7 +78,7 @@ function checkReferences({ exercises, routines, sessions }: ExportFile) {
     const seen = new Set<string>()
     lists[kind].forEach((record, index) => {
       if (seen.has(record.id))
-        throw new ImportError(`${describe(kind, record, index)} is in the file twice.`)
+        throw new ImportError(`${recordName(kind, record, index)} is in the file twice.`)
       seen.add(record.id)
     })
   }
@@ -90,10 +89,10 @@ function checkReferences({ exercises, routines, sessions }: ExportFile) {
     throw new ImportError(`${where} uses an Exercise that is not in the file.`)
   }
   routines.forEach((routine, index) => {
-    if (missing(usedExerciseIds([routine], []))) fail(describe('routines', routine, index))
+    if (missing(usedExerciseIds([routine], []))) fail(recordName('routines', routine, index))
   })
   sessions.forEach((session, index) => {
-    if (missing(usedExerciseIds([], [session]))) fail(describe('sessions', session, index))
+    if (missing(usedExerciseIds([], [session]))) fail(recordName('sessions', session, index))
   })
 }
 
@@ -127,7 +126,7 @@ interface Change<T> {
 }
 
 /** By `id`, the newest `updatedAt` wins as a whole, and a tie keeps the one on the device. */
-function match<T extends StoredRecord>(local: T[], incoming: T[]): Map<string, Change<T>> {
+function matchById<T extends StoredRecord>(local: T[], incoming: T[]): Map<string, Change<T>> {
   const byId = new Map(local.map((record) => [record.id, record]))
   return new Map(
     incoming.map((record) => {
@@ -151,7 +150,7 @@ function usedExerciseIds(routines: Routine[], sessions: Session[]): Set<string> 
 }
 
 /** As the records are after the Merge. */
-function after<T extends StoredRecord>(local: T[], changes: Map<string, Change<T>>): T[] {
+function recordsAfter<T extends StoredRecord>(local: T[], changes: Map<string, Change<T>>): T[] {
   const results = [...changes.values()].map((change) => change.result)
   return [...local.filter((record) => !changes.has(record.id)), ...results]
 }
@@ -163,18 +162,26 @@ async function planMerge(file: ExportFile) {
     routines: await db.routines.toArray(),
     sessions: await db.sessions.toArray(),
   }
-  const exercises = match(local.exercises, file.exercises)
-  const routines = match(local.routines, file.routines)
-  const sessions = match(local.sessions, file.sessions)
+  const exercises = matchById(local.exercises, file.exercises)
+  const routines = matchById(local.routines, file.routines)
+  const sessions = matchById(local.sessions, file.sessions)
 
-  const used = usedExerciseIds(after(local.routines, routines), after(local.sessions, sessions))
+  const used = usedExerciseIds(
+    recordsAfter(local.routines, routines),
+    recordsAfter(local.sessions, sessions),
+  )
   const now = Date.now()
-  for (const exercise of after(local.exercises, exercises)) {
+  for (const exercise of recordsAfter(local.exercises, exercises)) {
     if (isLive(exercise) || !used.has(exercise.id)) continue
-    // A new `updatedAt`, or the deletion would win again at the next import.
+    // A newer `updatedAt`, also from a device with a fast clock, or the deletion would win again.
     exercises.set(exercise.id, {
       local: local.exercises.find((each) => each.id === exercise.id),
-      result: { ...exercise, deletedAt: null, archived: true, updatedAt: now },
+      result: {
+        ...exercise,
+        deletedAt: null,
+        archived: true,
+        updatedAt: Math.max(now, exercise.updatedAt + 1),
+      },
     })
   }
   return { exercises, routines, sessions }

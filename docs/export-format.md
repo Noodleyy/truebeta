@@ -51,7 +51,7 @@ The user picks a file and sees a preview: the export date and how many records a
 
 The counts are of the records in the file, by what happens on the device:
 
-- **new**: not on the device yet;
+- **new**: not on the device yet, and shown afterwards;
 - **updated**: on the device, and the file's version takes its place (or a deleted Exercise comes back, see below);
 - **deleted**: shown on the device now, and deleted afterwards;
 - **unchanged**: everything else, also a deletion of a record that the device does not show.

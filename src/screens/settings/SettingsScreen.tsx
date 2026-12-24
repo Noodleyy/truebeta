@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, Download, Info, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useExportFile } from '../../data/exportFile.ts'
+import { formatDay } from '../../data/formatDay.ts'
 import { useStorageProtection } from '../../data/storage.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -9,7 +10,6 @@ import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { StatusLine } from '../../ui/StatusLine.tsx'
 import { useSave } from '../useSave.ts'
-import { backupDate } from './backupDate.ts'
 import { OpenBackup } from './OpenBackup.tsx'
 import { useOfflineReady } from './useOfflineReady.ts'
 
@@ -90,9 +90,7 @@ function Backup() {
         Save backup
       </Button>
       <p id={dateId} role="status">
-        {lastExport === undefined
-          ? 'No backup made yet'
-          : `Last backup: ${backupDate.format(lastExport)}`}
+        {lastExport === undefined ? 'No backup made yet' : `Last backup: ${formatDay(lastExport)}`}
       </p>
       <p id={warningId} className="text-muted">
         The backup file is not encrypted.
