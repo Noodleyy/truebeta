@@ -1,0 +1,90 @@
+# Builds a release and uploads it to the host (docs/ci.md). Called by release-please.yml, or
+# started by hand to redeploy a release: read *Going live* in docs/deployment.md first.
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      STATICHOST_API_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy, such as v0.1.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          check-latest: true
+      - run: npm ci
+      - run: npm run build
+      # A tag from before these files existed would go live without the CSP and the fallback.
+      - name: Zip the build output
+        run: |
+          test -f dist/_headers
+          test -f dist/_redirects
+          cd dist && zip -qr ../site.zip .
+      # Uploaded once: each upload replaces the whole site, so nothing is retried. The host has
+      # answered 504 for an upload that did arrive, so then the live start page decides. It cannot
+      # decide when it matched this build before the upload, as on a redeploy of the live release.
+      - name: Upload to statichost.eu
+        env:
+          STATICHOST_API_KEY: ${{ secrets.STATICHOST_API_KEY }}
+          SITE_URL: https://truebeta.statichost.page/
+        run: |
+          is_live() {
+            curl --silent --fail --location --max-time 20 "$SITE_URL" | cmp --silent - dist/index.html
+          }
+          was_live=no
+          if is_live; then was_live=yes; fi
+          status=$(curl --silent --show-error --max-time 300 --output response.txt \
+            --write-out '%{http_code}' --request POST https://builder.statichost.eu/truebeta/drop \
+            --header "Authorization: Bearer $STATICHOST_API_KEY" \
+            --header 'Accept: application/json' \
+            --header 'Content-Type: application/zip' \
+            --data-binary @site.zip) || true
+          echo "The upload answered HTTP $status."
+          case "$status" in
+            201) exit 0 ;;
+            # No answer in time (000) or a gateway timeout: it may still arrive.
+            000 | 504) ;;
+            *)
+              head -c 2000 response.txt
+              exit 1
+              ;;
+          esac
+          if [ "$was_live" = yes ]; then
+            echo '::error::This build was live before the upload, so the upload cannot be confirmed. Check the site.'
+            exit 1
+          fi
+          deadline=$((SECONDS + 600))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            sleep 20
+            if is_live; then
+              echo 'The new start page is live.'
+              exit 0
+            fi
+          done
+          echo '::error::The new version is not live. Check the site before deploying again.'
+          exit 1

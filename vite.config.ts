@@ -2,9 +2,20 @@ import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import packageJson from './package.json' with { type: 'json' }
 import { securityHeaders } from './security-headers.ts'
+
+// The host reads these two files from the upload (docs/deployment.md).
+const hostFiles: Plugin = {
+  name: 'host-files',
+  generateBundle() {
+    const headers = Object.entries(securityHeaders).map(([name, value]) => `  ${name}: ${value}\n`)
+    this.emitFile({ type: 'asset', fileName: '_headers', source: `/*\n${headers.join('')}` })
+    this.emitFile({ type: 'asset', fileName: '_redirects', source: '/*    /index.html    200\n' })
+  },
+}
 
 export default defineConfig(({ mode }) => ({
   base: '/',
@@ -15,6 +26,7 @@ export default defineConfig(({ mode }) => ({
     // Playwright tests the compiled build.
     mode !== 'test' && babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    hostFiles,
     VitePWA({
       // Never 'autoUpdate': that takes over during a Session (docs/first-run-install-update.md).
       registerType: 'prompt',

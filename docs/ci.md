@@ -32,12 +32,14 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 
 ## Deploy workflow (`deploy.yml`)
 
-Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21); added when the app is first deployed (see `docs/deployment.md`).
+Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21).
 
 - Called by `release-please.yml` when it has created a release (`workflow_call`, on the action's `release_created` output). A separate `on: release` trigger would not work: releases created with `GITHUB_TOKEN` don't start other workflows.
 - Can also be started by hand with a release tag (`workflow_dispatch`), to redeploy an earlier version. Read the limits under *Going live* in `docs/deployment.md` first.
 - Checks out the release tag, runs `npm ci` and `vite build`, and uploads only the build output to the host.
-- The upload key is a GitHub Actions secret, passed only to the upload step.
+- The build writes `_headers` (from `security-headers.ts`) and `_redirects`. A tag without them is refused.
+- The upload key is the GitHub Actions secret `STATICHOST_API_KEY`, passed only to the upload step.
+- Success is `201`. statichost.eu has also answered `504` for an upload that did arrive, so after a `504` or no answer the workflow waits up to 10 minutes for the live start page to match the build. If it already matched before the upload (a redeploy of the live release), the workflow fails, as it cannot tell. Any other status fails. Nothing is uploaded twice.
 - The host's upload script is not downloaded and run at deploy time: commit a reviewed copy, or call the upload endpoint directly.
 
 ## Workflow hardening
