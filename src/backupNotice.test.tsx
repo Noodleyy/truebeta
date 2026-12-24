@@ -1,7 +1,13 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { deleteSession, setSessionNote, startEmptySession } from './data/sessions.ts'
+import {
+  deleteSession,
+  discardIfEmpty,
+  setSessionNote,
+  startEmptySession,
+} from './data/sessions.ts'
 import { rememberFinishedSession } from './install/useInstall.ts'
+import sample from './test/fixtures/export-v1.json' with { type: 'json' }
 import { renderApp } from './test/renderApp.tsx'
 
 const day = 24 * 60 * 60 * 1000
@@ -26,11 +32,20 @@ async function logASession() {
   return session
 }
 
-/** Home as it is opened that day, once everything on it is known. */
+const offerInstall = () =>
+  act(() => void window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })))
+
+const installButton = () => screen.queryByRole('button', { name: 'Install app' })
+
+/**
+ * Home as it is opened that day, once it knows which card to show: with an install to offer, one of
+ * the two is always there.
+ */
 async function openHome() {
+  rememberFinishedSession()
+  offerInstall()
   const app = renderApp('/')
-  await screen.findByRole('link', { name: 'New routine' })
-  await new Promise((resolve) => setTimeout(resolve, 50))
+  await screen.findByRole('button', { name: /^(Save backup|Install app)$/ })
   return app
 }
 
@@ -163,6 +178,88 @@ describe('the backup notice after a backup', () => {
   })
 })
 
+describe('what counts as a change', () => {
+  it('leaves out a Session that was started and left empty', async () => {
+    fakeStorage()
+    fakeDownloads()
+    await logASession()
+    await backUpOn(1)
+    goTo(2)
+    await discardIfEmpty((await startEmptySession()).id)
+    await startEmptySession()
+
+    expect(await noticeOn(100)).toBe(false)
+  })
+
+  it.each(['Merge', 'Replace'])(
+    'leaves out what a %s brought onto a new device, until something is changed',
+    async (choice) => {
+      fakeStorage()
+      vi.setSystemTime(sample.exportedAt + 40 * day)
+      const app = renderApp('/')
+      await app.user.upload(
+        await screen.findByLabelText('Backup file'),
+        new File([JSON.stringify(sample)], 'backup.json', { type: 'application/json' }),
+      )
+      if (choice === 'Replace') await app.user.click(await screen.findByLabelText('Replace'))
+      await app.user.click(await screen.findByRole('button', { name: choice }))
+      await screen.findByText(/^(Backup merged|All data replaced)$/)
+      app.unmount()
+
+      rememberFinishedSession()
+      offerInstall()
+      const unchanged = renderApp('/')
+      await screen.findByRole('button', { name: 'Install app' })
+      expect(notice()).toBeNull()
+      unchanged.unmount()
+
+      await logASession()
+      await openHome()
+      expect(notice()).not.toBeNull()
+    },
+  )
+})
+
+describe('while the app stays open', () => {
+  it('looks again when the athlete comes back to it', async () => {
+    fakeStorage()
+    await logASession()
+    await openHome()
+    expect(notice()).toBeNull()
+
+    goTo(7)
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+
+    await waitFor(() => expect(notice()).not.toBeNull())
+  })
+
+  it('follows storage that is granted after Home was opened', async () => {
+    let persisted = false
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 Chrome/140.0',
+      storage: {
+        persisted: () => Promise.resolve(persisted),
+        persist: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 100))
+          persisted = true
+          return true
+        },
+      },
+    })
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(display-mode: standalone)',
+    }))
+    await logASession()
+    goTo(8)
+
+    // Installed, the app asks on every start, and the answer comes after Home.
+    renderApp('/')
+
+    await screen.findByRole('button', { name: 'Save backup' })
+    await waitFor(() => expect(notice()).toBeNull())
+  })
+})
+
 describe('the button of the backup notice', () => {
   it('saves a backup right away, after which the notice is gone', async () => {
     fakeStorage()
@@ -220,17 +317,11 @@ describe('a dismissed backup notice', () => {
 })
 
 describe('one card at a time', () => {
-  const installButton = () => screen.queryByRole('button', { name: 'Install app' })
-  const offerInstall = () =>
-    act(() => void window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })))
-
   it('shows the backup notice first, and the install card once Home is free', async () => {
     fakeStorage()
-    rememberFinishedSession()
     await logASession()
     goTo(7)
     const first = await openHome()
-    offerInstall()
     expect(notice()).not.toBeNull()
     expect(installButton()).toBeNull()
 

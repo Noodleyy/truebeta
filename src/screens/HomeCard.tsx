@@ -38,7 +38,7 @@ export function HomeCard({
     <div className="flex flex-col gap-2 rounded-2xl bg-card p-2 pl-4">
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 font-bold">
-          {notice.risk
+          {notice.namesRisk
             ? 'Save a backup: this browser may clear your data when storage is full'
             : 'Time to save a backup'}
         </p>
