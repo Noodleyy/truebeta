@@ -240,6 +240,18 @@ describe('a Merge and the backup notice', () => {
     expect(await noticeOn(afterSample + 14.1)).toBe(true)
   })
 
+  it('is forgotten once all data is replaced by a file', async () => {
+    fakeStorage()
+    fakeDownloads()
+    await logASession()
+    await backUpOn(afterSample)
+    await importOn(afterSample + 1, 'Merge')
+
+    await importOn(afterSample + 2, 'Replace')
+
+    expect(await noticeOn(afterSample + 100)).toBe(false)
+  })
+
   it('does not count a Merge that changes nothing', async () => {
     fakeStorage()
     fakeDownloads()

@@ -1,6 +1,6 @@
 // Opening an Export file (docs/export-format.md, ADR 0006).
 import * as v from 'valibot'
-import { rememberCombiningMerge, rememberOpenedBackup } from './backupNotice.ts'
+import { rememberMergedChange, rememberOpenedBackup } from './backupNotice.ts'
 import { db } from './db.ts'
 import { exportFileMarker, exportFileSchema, type ExportFile } from './exportFormat.ts'
 import { formatDay } from './formatDay.ts'
@@ -202,10 +202,10 @@ async function planMerge(file: ExportFile) {
  * that was started and left empty is not something to save.
  */
 function holdsAll(file: Records, device: Records) {
-  const local = { ...device, sessions: device.sessions.filter(isKept) }
+  const worthSaving = { ...device, sessions: device.sessions.filter(isKept) }
   return (Object.keys(kinds) as (keyof typeof kinds)[]).every((kind) => {
     const inFile = new Map(file[kind].map((record) => [record.id, record.updatedAt]))
-    return local[kind].every(({ id, updatedAt }) => (inFile.get(id) ?? -1) >= updatedAt)
+    return worthSaving[kind].every(({ id, updatedAt }) => (inFile.get(id) ?? -1) >= updatedAt)
   })
 }
 
@@ -265,7 +265,7 @@ export async function mergeImportFile(file: ExportFile): Promise<void> {
     }),
   )
   if (nothingElse) rememberOpenedBackup(file.exportedAt)
-  else if (broughtChanges) rememberCombiningMerge()
+  else if (broughtChanges) rememberMergedChange()
 }
 
 /**
