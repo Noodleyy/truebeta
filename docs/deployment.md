@@ -1,6 +1,6 @@
 # Deployment constraints
 
-What the code assumes about where and how the app is served, and so what any host must offer. Decided in [Deployment constraints the code depends on](https://github.com/Noodleyy/boulderingtrainnig/issues/12) and ADR 0005. The host and the way releases go live were decided in [Host and deployment](https://github.com/Noodleyy/boulderingtrainnig/issues/21); see *Host* and *Going live* below.
+What the code assumes about where and how the app is served, and so what any host must offer. Decided in [Deployment constraints the code depends on](https://github.com/Noodleyy/truebeta/issues/12) and ADR 0005. The host and the way releases go live were decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21); see *Host* and *Going live* below.
 
 ## Origin and base path
 

@@ -1,6 +1,6 @@
 # Screens and logging flow
 
-The v0.1 screens and how they behave. Decided in [Mobile-first screens and logging flow](https://github.com/Noodleyy/boulderingtrainnig/issues/15). The clickable prototype is `prototypes/15-logging-flow/round-2.html` on the branch `prototype/15-logging-flow`; it is throwaway code, so rebuild from this document and use the prototype for look and feel only.
+The v0.1 screens and how they behave. Decided in [Mobile-first screens and logging flow](https://github.com/Noodleyy/truebeta/issues/15). The clickable prototype is `prototypes/15-logging-flow/round-2.html` on the branch `prototype/15-logging-flow`; it is throwaway code, so rebuild from this document and use the prototype for look and feel only.
 
 ## Principles
 
@@ -34,7 +34,7 @@ One Exercise fills the screen:
 - An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets and note along, and can be undone from a short message until the next Set is logged.
 - A Session without Exercises, such as an empty one, opens with choosing an Exercise.
 
-The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/boulderingtrainnig/issues/9), where the field was shown empty.
+The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/truebeta/issues/9), where the field was shown empty.
 
 ## Finishing
 

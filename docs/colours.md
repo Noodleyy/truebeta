@@ -1,6 +1,6 @@
 # Colour scheme
 
-The app's colours in light and dark mode, and how a Routine gets its colour. Decided in [Colour scheme](https://github.com/Noodleyy/boulderingtrainnig/issues/25). The clickable prototype is `prototypes/25-colour-scheme/index.html` on the branch `prototype/25-colour-scheme` (`?variant=E9` is Sunset, `?variant=E10` is Pastel); it is throwaway code.
+The app's colours in light and dark mode, and how a Routine gets its colour. Decided in [Colour scheme](https://github.com/Noodleyy/truebeta/issues/25). The clickable prototype is `prototypes/25-colour-scheme/index.html` on the branch `prototype/25-colour-scheme` (`?variant=E9` is Sunset, `?variant=E10` is Pastel); it is throwaway code.
 
 ## Idea
 

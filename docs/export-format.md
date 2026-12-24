@@ -1,6 +1,6 @@
 # Export file format
 
-How the app exports and imports its data. Decided in [Export/import file format and versioning](https://github.com/Noodleyy/boulderingtrainnig/issues/14) and ADR 0006.
+How the app exports and imports its data. Decided in [Export/import file format and versioning](https://github.com/Noodleyy/truebeta/issues/14) and ADR 0006.
 
 ## Contents
 
