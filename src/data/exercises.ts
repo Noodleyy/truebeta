@@ -18,6 +18,8 @@ export interface Exercise extends StoredRecord {
   measureType: MeasureType
   /** The Progression steps, easiest first. Left out without any. */
   ladder?: ProgressionStep[]
+  /** Archived: out of the choice lists, but kept. */
+  archived?: boolean
 }
 
 /** The Exercises that are not deleted, by name. `undefined` while loading. */

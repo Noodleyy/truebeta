@@ -15,6 +15,7 @@ test('a new Routine is still on Home after a reload', async ({
   await page.getByRole('radio', { name: 'Seconds' }).check()
   await expectSheet('Add exercise')
   await page.getByRole('button', { name: 'Create exercise' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
 
   const row = page.getByRole('button', { name: /Front lever hold/ })
   await row.click()
@@ -56,6 +57,7 @@ test('removing a Prescription moves focus to the add button', async ({ page, exp
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Plank')
   await page.getByRole('button', { name: 'Create exercise' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
 
   await page.getByRole('button', { name: /Plank/ }).press('Enter')
   await page.getByRole('button', { name: 'Remove from routine' }).press('Enter')

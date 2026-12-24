@@ -54,6 +54,15 @@ export async function changeRecord<T extends StoredRecord>(
   )
 }
 
+/** Takes a tombstone away, and changes the rest along with it. */
+export async function restoreRecord<T extends StoredRecord>(
+  table: EntityTable<T, 'id'>,
+  id: string,
+  changes: Partial<Fields<T>>,
+): Promise<void> {
+  await updateRecord(table, id, { ...changes, deletedAt: null })
+}
+
 /** Leaves a tombstone (ADR 0003). */
 export async function deleteRecordIf<T extends StoredRecord>(
   table: EntityTable<T, 'id'>,

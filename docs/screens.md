@@ -65,6 +65,16 @@ A list of Sessions, newest first: Routine icon, name and date. Opening one shows
 
 Each Routine has an icon, chosen from a small fixed set. It is part of the Routine record and of the export file. Store our own key for the icon, not the Lucide name, so a renamed icon in the library never touches the data. The set must not reuse icons that already mean an action in the app.
 
+## Archiving and deleting
+
+A used Exercise or Routine can only be Archived, an unused one only deleted (a soft delete). An Exercise is used when a Routine or Session refers to it, a Routine when a Session was started from it. A Session that no screen shows does not count.
+
+- A Routine: one button at the top of its editor.
+- An Exercise: a button on its row in the list of Exercises in the Routine editor, and on its Progress screen. The lists during a Session offer neither.
+- Both can be undone from a short message, which belongs to that visit of the screen and has no timer. In the list of Exercises it holds the last one only.
+- An Archived one is gone from the choice lists and from Home. Routines that hold an Archived Exercise, past Sessions and Progress do not change.
+- A collapsed **Archived** group ends the Routine list on Home and the list on Progress, to bring one back.
+
 ## Settings
 
 Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`.
