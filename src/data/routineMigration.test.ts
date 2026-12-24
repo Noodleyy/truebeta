@@ -5,7 +5,7 @@ import { db } from './db.ts'
 describe('the database', () => {
   it('gives Routines from before icons and colours one of each', async () => {
     await db.delete()
-    const old = new Dexie('training-tracker')
+    const old = new Dexie('truebeta')
     old.version(1).stores({ exercises: 'id', routines: 'id' })
     old.version(2).stores({ sessions: 'id' })
     await old.open()

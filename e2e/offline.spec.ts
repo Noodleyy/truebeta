@@ -62,8 +62,9 @@ test('the app can be installed', offline, async ({ page, context }) => {
 
   // Chromium's own check of the manifest and its icons.
   const devtools = await context.newCDPSession(page)
-  const { errors } = await devtools.send('Page.getAppManifest')
+  const { errors, data } = await devtools.send('Page.getAppManifest')
   expect(errors).toEqual([])
+  expect(JSON.parse(data!)).toMatchObject({ name: 'TrueBeta', short_name: 'TrueBeta' })
   const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors')
   // Playwright's contexts count as incognito, where nothing can be installed.
   expect(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito')).toEqual([])

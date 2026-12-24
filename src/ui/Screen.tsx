@@ -20,7 +20,7 @@ export function Screen({
   children?: ReactNode
 }) {
   useEffect(() => {
-    document.title = `${title} – Training Tracker`
+    document.title = `${title} – TrueBeta`
   }, [title])
 
   return (

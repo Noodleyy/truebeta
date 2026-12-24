@@ -2,7 +2,7 @@
 // is a new version with its own schema. Strict: an unknown field is an error.
 import * as v from 'valibot'
 
-export const exportFileMarker = 'training-tracker-export'
+export const exportFileMarker = 'truebeta-export'
 
 const id = v.pipe(v.string(), v.minLength(1))
 const name = v.pipe(v.string(), v.minLength(1))

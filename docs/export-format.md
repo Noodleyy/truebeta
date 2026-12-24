@@ -12,7 +12,7 @@ The shape, with illustrative field names inside the records:
 
 ```json
 {
-  "format": "training-tracker-export",
+  "format": "truebeta-export",
   "formatVersion": 1,
   "exportedAt": 1798054200000,
   "appVersion": "0.1.0",
@@ -23,7 +23,7 @@ The shape, with illustrative field names inside the records:
 ```
 
 - The exact fields of version 1 are in its schema, `src/data/exportFormat.ts`. The sample file is `src/test/fixtures/export-v1.json`.
-- `format` is a fixed marker. It never changes, even if the app is renamed.
+- `format` is a fixed marker. From the first release on it never changes, even if the app is renamed.
 - There are three kinds of record, each stored whole: an Exercise with its Progression ladder, a Routine with its icon, Routine colour and Prescriptions, and a Session with its Prescriptions, Session exercises and Sets.
 - Every record has `id`, `createdAt`, `updatedAt` and `deletedAt` (ADR 0003). They are required in the file too.
 - All times, including a Session's start, are UTC instants in epoch milliseconds. The UI converts them to the device's time zone, so a Session viewed in another time zone may show another hour or day.
@@ -76,7 +76,7 @@ A record that is in the file twice is an error.
 ## Saving and opening
 
 - Export is a normal file download; import uses the normal file picker.
-- File name: `training-tracker-YYYY-MM-DD-HHmm.json`, in local date and time.
+- File name: `truebeta-YYYY-MM-DD-HHmm.json`, in local date and time.
 - No Web Share: Firefox for Android cannot share files, and Chromium does not allow `.json`. The user can share the file from their downloads.
 - The export button says that the file is not encrypted.
 

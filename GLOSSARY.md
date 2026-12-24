@@ -1,4 +1,4 @@
-# Training Tracker
+# TrueBeta
 
 A private, personal tracker for climbing-related training: strength and flexibility. It records what the athlete planned to do and what they actually did.
 

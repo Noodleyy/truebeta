@@ -278,7 +278,7 @@ describe('a file that cannot be imported', () => {
     ['no object', '[1]'],
     ['nothing', 'null'],
     ['from something else', '{ "format": "something-else", "formatVersion": 1 }'],
-    ['without a version', '{ "format": "training-tracker-export" }'],
+    ['without a version', '{ "format": "truebeta-export" }'],
   ])('is not a backup when it is %s', (_, text) => {
     expect(refusal(text)).toBe('This file is not a backup made by this app.')
   })

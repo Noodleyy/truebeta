@@ -15,7 +15,7 @@ describe('app shell', () => {
 
     expect(heading(name)).toBeDefined()
     expect(tab(name).getAttribute('aria-current')).toBe('page')
-    expect(document.title).toBe(`${name} – Training Tracker`)
+    expect(document.title).toBe(`${name} – TrueBeta`)
   })
 
   it('switches screens through the tabs, with its own URL for each', async () => {
