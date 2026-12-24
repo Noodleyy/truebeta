@@ -2,6 +2,7 @@ import { clsx } from 'clsx'
 import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useExportFile } from '../data/exportFile.ts'
 import { useRoutines, useRoutinesById, type Routine } from '../data/routines.ts'
 import { startEmptySession, startSession, useSessions, type Session } from '../data/sessions.ts'
 import { paths } from '../routes.ts'
@@ -28,6 +29,7 @@ export function HomeScreen() {
   const current = routines?.filter((routine) => !routine.archived) ?? []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
+  const { saveExport } = useExportFile()
   // Not while loading: the hologram would flash by. An Archived Routine counts as one too.
   const noRoutines = routines?.length === 0
   // A backup brings Routines with it, and what became of it still has to be said.
@@ -68,7 +70,7 @@ export function HomeScreen() {
       {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
       {(noRoutines || pickedBackup) && (
         <div className="flex flex-col items-center gap-2">
-          <OpenBackup onPick={() => setPickedBackup(true)} />
+          <OpenBackup saveExport={saveExport} onPick={() => setPickedBackup(true)} />
         </div>
       )}
       {noRoutines && sessions?.length === 0 && (

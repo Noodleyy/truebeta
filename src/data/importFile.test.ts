@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import sample from '../test/fixtures/export-v1.json' with { type: 'json' }
 import { db } from './db.ts'
 import {
@@ -7,6 +7,7 @@ import {
   mergeImportFile,
   previewMerge,
   readImportFile,
+  replaceWithImportFile,
   upgradeFile,
 } from './importFile.ts'
 
@@ -188,6 +189,73 @@ describe('a deleted Exercise that is still used', () => {
 
     expect((await db.exercises.get(lever!.id))!.deletedAt).toBe(deletedAt)
     expect((await db.exercises.get(pullUp!.id))!.deletedAt).toBe(deletedAt)
+  })
+})
+
+const replace = (change?: (file: Sample) => void) =>
+  replaceWithImportFile(readImportFile(fileText(change)))
+
+/** A Routine made after the backup, with no tombstone to show for it in the file. */
+const later = { ...sample.routines[0]!, id: 'made-later', name: 'Made later' }
+
+describe('replacing all data with a file', () => {
+  it('leaves exactly the records of the file, also no newer or extra ones', async () => {
+    await holdSample({ name: 'Newer name', updatedAt: stored.updatedAt + 1 })
+    await db.table('routines').add(later)
+
+    await replace()
+
+    expect(await everything()).toEqual(sampleRecords)
+  })
+
+  it('brings back a record that was deleted by mistake', async () => {
+    await holdSample({ deletedAt: stored.updatedAt + 1, updatedAt: stored.updatedAt + 1 })
+
+    await replace()
+
+    expect(await leverDay()).toEqual(stored)
+  })
+
+  it('removes the records of a kind that the file has none of', async () => {
+    await holdSample()
+
+    await replace((file) => Object.assign(file, { routines: [], sessions: [] }))
+
+    expect(await everything()).toEqual({ ...sampleRecords, routines: [], sessions: [] })
+  })
+
+  it('brings back a deleted Exercise that the file still uses, as Archived', async () => {
+    const before = Date.now()
+    const deletedAt = 1_797_800_000_000
+
+    await replace((file) => Object.assign(file.exercises[0]!, { deletedAt, updatedAt: deletedAt }))
+
+    const back = (await db.exercises.get(sample.exercises[0]!.id))!
+    expect(back).toMatchObject({ deletedAt: null, archived: true })
+    expect(back.updatedAt).toBeGreaterThanOrEqual(before)
+  })
+
+  it('does not bring back an Exercise that only the removed data used', async () => {
+    await holdSample()
+    const deletedAt = 1_797_800_000_000
+
+    await replace((file) => {
+      Object.assign(file, { routines: [], sessions: [] })
+      Object.assign(file.exercises[1]!, { deletedAt, updatedAt: deletedAt })
+    })
+
+    expect((await db.exercises.get(sample.exercises[1]!.id))!.deletedAt).toBe(deletedAt)
+  })
+
+  it('leaves the data as it was when it fails halfway', async () => {
+    await holdSample()
+    await db.table('routines').add(later)
+    const before = await everything()
+    vi.spyOn(db.sessions, 'bulkAdd').mockRejectedValueOnce(new Error('broken'))
+
+    await expect(replace()).rejects.toThrow('broken')
+
+    expect(await everything()).toEqual(before)
   })
 })
 
