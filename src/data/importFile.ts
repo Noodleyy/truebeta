@@ -149,7 +149,7 @@ function usedExerciseIds(routines: Routine[], sessions: Session[]): Set<string> 
   )
 }
 
-/** As the records are after the Merge. */
+/** As the records are after the import. */
 function recordsAfter<T extends StoredRecord>(local: T[], changes: Map<string, Change<T>>): T[] {
   const results = [...changes.values()].map((change) => change.result)
   return [...local.filter((record) => !changes.has(record.id)), ...results]

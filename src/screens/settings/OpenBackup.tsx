@@ -162,7 +162,9 @@ function ReplaceChoice({
       >
         Save current data
       </Button>
-      <p role="status">{exported && 'Current data saved'}</p>
+      <p role="status">
+        {exported && 'Download started. Check that the file is in your downloads.'}
+      </p>
       {exporting.error && <Alert>{exporting.error}</Alert>}
       <Button
         name="Replace"

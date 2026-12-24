@@ -173,9 +173,9 @@ describe('replacing all data with a backup', () => {
 
     await user.click(sheet.getByRole('button', { name: 'Save current data' }))
 
-    expect(await sheet.findByText('Current data saved')).toBeDefined()
+    expect(await sheet.findByText(/^Download started/)).toBeDefined()
     expect(await saved!.text()).toContain('Made later')
-    expect(screen.getByText(/^Last backup: /)).toBeDefined()
+    expect(await screen.findByText(/^Last backup: /)).toBeDefined()
     expect(await db.routines.count()).toBe(1)
   })
 

@@ -70,7 +70,7 @@ test('all data is replaced by a backup, after saving the current data', async ({
   const downloading = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save current data' }).click()
   await downloading
-  await expect(page.getByText('Current data saved')).toBeVisible()
+  await expect(page.getByText(/^Download started/)).toBeVisible()
   await page.getByRole('button', { name: 'Replace' }).click()
 
   await expect(page.getByText('All data replaced')).toBeVisible()
