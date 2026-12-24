@@ -12,7 +12,7 @@ import { Screen } from '../ui/Screen.tsx'
 import { useApplyUpdate } from '../update/useApplyUpdate.ts'
 import { ArchivedGroup } from './ArchivedGroup.tsx'
 import { PutAwayMessage } from './PutAwayMessage.tsx'
-import { sessionDate, sessionName, sessionRoutine } from './session/describeSession.ts'
+import { isSameDay, sessionDate, sessionName, sessionRoutine } from './session/describeSession.ts'
 import { useSave } from './useSave.ts'
 import { WeekRow } from './WeekRow.tsx'
 
@@ -107,7 +107,7 @@ function RoutineRow({
 function Continue() {
   const latest = useSessions()?.[0]
   const routines = useRoutinesById()
-  if (!latest || !routines || !isToday(latest.startedAt)) return null
+  if (!latest || !routines || !isSameDay(latest.startedAt, new Date())) return null
   return (
     <div
       data-routine-colour={sessionRoutine(latest, routines)?.colour}
@@ -123,5 +123,3 @@ function Continue() {
     </div>
   )
 }
-
-const isToday = (time: number) => new Date(time).toDateString() === new Date().toDateString()

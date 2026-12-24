@@ -1,13 +1,14 @@
-import { routineColours } from '../../data/routineLook.ts'
+import { clsx } from 'clsx'
+import type { RoutineColour } from '../../data/routineLook.ts'
 
-/** Where each hold falls, and how late it starts. */
-const holds = [
-  { left: '8%', delay: '0s' },
-  { left: '24%', delay: '0.3s' },
-  { left: '39%', delay: '0.1s' },
-  { left: '55%', delay: '0.45s' },
-  { left: '70%', delay: '0.2s' },
-  { left: '86%', delay: '0.35s' },
+/** Each hold's Routine colour, where it falls and how late it starts. */
+const holds: { colour: RoutineColour; place: string }[] = [
+  { colour: 1, place: 'left-[8%]' },
+  { colour: 2, place: 'left-[24%] [animation-delay:0.3s]' },
+  { colour: 3, place: 'left-[39%] [animation-delay:0.1s]' },
+  { colour: 4, place: 'left-[55%] [animation-delay:0.45s]' },
+  { colour: 5, place: 'left-[70%] [animation-delay:0.2s]' },
+  { colour: 6, place: 'left-[86%] [animation-delay:0.35s]' },
 ]
 
 /**
@@ -21,12 +22,15 @@ export function FallingHolds() {
       data-testid="falling-holds"
       className="pointer-events-none fixed inset-0 overflow-hidden motion-reduce:hidden"
     >
-      {holds.map(({ left, delay }, index) => (
+      {holds.map(({ colour, place }) => (
         <span
-          key={left}
-          data-routine-colour={routineColours[index]}
-          className="absolute top-0 size-5 animate-fall rounded-hold routine-shape"
-          style={{ left, animationDelay: delay }}
+          key={colour}
+          data-routine-colour={colour}
+          // Lumpier than `rounded-hold`: at this size that one reads as a dot.
+          className={clsx(
+            'absolute top-0 h-5 w-6 animate-fall rounded-[62%_38%_45%_55%/42%_60%_40%_58%] routine-shape',
+            place,
+          )}
         />
       ))}
     </div>

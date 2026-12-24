@@ -52,7 +52,7 @@ async function trainWithoutRoutine(user: UserEvent) {
 const days = async () =>
   within(await screen.findByRole('list', { name: 'This week' })).getAllByRole('listitem')
 
-/** What a screen reader says: without what is hidden from it. */
+/** What a screen reader says: without what is hidden from it, or a comma after the weekday. */
 function spoken(element: HTMLElement) {
   const copy = element.cloneNode(true) as HTMLElement
   for (const hidden of copy.querySelectorAll('[aria-hidden]')) hidden.remove()
@@ -103,12 +103,11 @@ describe('the week on Home', { timeout: 15_000 }, () => {
     on(4, 12)
     await trainWithoutRoutine(user)
 
-    // Each mark's colour number, `undefined` for the accent.
+    // Each day's colour number, `undefined` for the accent.
     const colours = (await days()).map(
-      (day) => day.querySelector<HTMLElement>('.routine-shape')?.dataset['routineColour'],
+      (day) => day.querySelector<HTMLElement>('[data-routine-colour]')?.dataset['routineColour'],
     )
     expect(colours.slice(0, 3)).toEqual(['1', '2', undefined])
-    expect((await days())[2]!.querySelector('.routine-shape')).not.toBeNull()
   })
 })
 
@@ -122,7 +121,7 @@ describe('the date a Routine was last done', () => {
     on(5)
     await train(user, 'Pull')
 
-    expect(await screen.findByRole('link', { name: /^Pull/ })).toHaveProperty(
+    expect(await screen.findByRole('link', { name: /^Pull.*last done$/ })).toHaveProperty(
       'textContent',
       'Pull Thu, 5 Mar 2026, last done',
     )

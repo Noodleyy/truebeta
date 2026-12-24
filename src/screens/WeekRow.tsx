@@ -2,7 +2,7 @@ import { clsx } from 'clsx'
 import { Check } from 'lucide-react'
 import { useRoutinesById } from '../data/routines.ts'
 import { useSessions } from '../data/sessions.ts'
-import { sessionName, sessionRoutine } from './session/describeSession.ts'
+import { isSameDay, sessionName, sessionRoutine } from './session/describeSession.ts'
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', {
   weekday: 'long',
@@ -30,13 +30,12 @@ export function WeekRow() {
   return (
     <ul aria-label="This week" className="flex justify-between">
       {weekOf(today).map((day) => {
-        const date = day.toDateString()
         // The latest first, so the day takes the colour of the last Session on it.
-        const session = sessions.find((each) => new Date(each.startedAt).toDateString() === date)
-        const isToday = date === today.toDateString()
+        const session = sessions.find((each) => isSameDay(each.startedAt, day))
+        const isToday = isSameDay(day, today)
         return (
           <li
-            key={date}
+            key={day.getDate()}
             aria-current={isToday ? 'date' : undefined}
             className={clsx(
               'flex flex-col items-center gap-1 text-sm',
