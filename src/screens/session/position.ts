@@ -6,6 +6,15 @@ export interface FromSummary {
   sessionExerciseId?: string
 }
 
+/** Says to the summary that the athlete has just finished the Session. */
+export interface Finished {
+  finished: true
+}
+
+/** For the way to the summary. Correcting from the summary is not finishing again. */
+export const finishedState = (from: FromSummary | null): Finished | undefined =>
+  from?.fromSummary ? undefined : { finished: true }
+
 /** Which place for a Set is on screen. */
 export interface Position {
   sessionExerciseId: string

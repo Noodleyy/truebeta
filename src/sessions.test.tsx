@@ -247,7 +247,7 @@ describe('Sessions', () => {
     await circle('Set 1, 5 reps')
 
     await tab(user, 'Home')
-    await user.click(await screen.findByRole('link', { name: 'Pull day' }))
+    await user.click(await screen.findByRole('link', { name: /^Pull day/ }))
     await user.click(await screen.findByRole('button', { name: /^Pull-up/ }))
     await click(user, 'Increase sets to')
     await click(user, 'Increase reps to')

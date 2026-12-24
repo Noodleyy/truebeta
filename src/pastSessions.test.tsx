@@ -194,7 +194,7 @@ describe('a past Session whose Routine', () => {
   it('has changed still shows what was done, under the new name', async () => {
     const { user } = renderApp('/')
     await logSession(user, 'Pull', 2)
-    await follow(user, 'Pull')
+    await follow(user, /^Pull/)
     await user.clear(await screen.findByRole('textbox', { name: 'Name' }))
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Back day')
     await saveRoutine(user)

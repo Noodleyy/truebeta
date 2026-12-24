@@ -53,7 +53,7 @@ describe('the Routine colour', () => {
     await user.click(await screen.findByRole('button', { name: 'Start Pull' }))
     await user.click(await screen.findByRole('button', { name: 'Log set' }))
     await user.click(screen.getByRole('link', { name: 'Home' }))
-    await user.click(await screen.findByRole('link', { name: 'Pull' }))
+    await user.click(await screen.findByRole('link', { name: /^Pull/ }))
     await user.click(await screen.findByRole('button', { name: 'Archive routine' }))
     await heading('Home')
 
