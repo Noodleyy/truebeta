@@ -73,11 +73,11 @@ function rememberExport(time: number) {
 export function useExportFile() {
   const [lastExport, setLastExport] = useState(readLastExport)
 
-  const save = async () => {
+  const saveExport = async () => {
     const exportedAt = await saveExportFile()
     rememberExport(exportedAt)
     setLastExport(exportedAt)
   }
 
-  return { lastExport, save }
+  return { lastExport, saveExport }
 }

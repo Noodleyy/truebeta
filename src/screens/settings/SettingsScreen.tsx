@@ -78,8 +78,8 @@ const backupDate = new Intl.DateTimeFormat('en-GB', {
 })
 
 function Backup() {
-  const { lastExport, save } = useExportFile()
-  const { error, save: run } = useSave()
+  const { lastExport, saveExport } = useExportFile()
+  const { error, save } = useSave()
   const dateId = useId()
   const warningId = useId()
   return (
@@ -89,7 +89,7 @@ function Backup() {
         Icon={Download}
         className="px-4"
         aria-describedby={`${dateId} ${warningId}`}
-        onClick={() => void run(save)}
+        onClick={() => void save(saveExport)}
       >
         Save backup
       </Button>

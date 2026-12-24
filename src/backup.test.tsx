@@ -123,14 +123,16 @@ describe('the last backup', () => {
 
     await savedFile(user)
 
+    expect(await screen.findByText('Last backup: 5 Mar 2026')).toBeDefined()
     expect(screen.queryByRole('alert')).toBeNull()
-    expect((await shown()).textContent).toBe('Last backup: 5 Mar 2026')
   })
 
   it('says so when no file could be made, and keeps the old date', async () => {
     const { user } = renderApp('/settings')
     const button = await saveButton()
-    vi.spyOn(db.sessions, 'toArray').mockRejectedValue(new Error('broken'))
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+      throw new Error('broken')
+    })
 
     await user.click(button)
 

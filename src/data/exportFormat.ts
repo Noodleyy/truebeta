@@ -1,7 +1,6 @@
 // Format version 1 of the Export file (docs/export-format.md). Any change to what is accepted here
 // is a new version with its own schema. Strict: an unknown field is an error.
 import * as v from 'valibot'
-import { routineColours, routineIcons } from './routineLook.ts'
 
 export const exportFileMarker = 'training-tracker-export'
 
@@ -11,7 +10,11 @@ const name = v.pipe(v.string(), v.minLength(1))
 const time = v.pipe(v.number(), v.safeInteger())
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const amount = v.pipe(v.number(), v.finite(), v.minValue(0))
+// Written out, not taken from the app: a new choice there must not widen this version unnoticed. The
+// type test fails until the format follows.
 const measureType = v.picklist(['reps', 'seconds'])
+const icon = v.picklist(['power', 'strength', 'flexibility', 'endurance', 'climbing', 'favourite'])
+const colour = v.picklist([1, 2, 3, 4, 5, 6])
 
 const storedRecord = {
   id,
@@ -44,8 +47,8 @@ const prescription = v.strictObject({
 const routine = v.strictObject({
   ...storedRecord,
   name,
-  icon: v.picklist(routineIcons),
-  colour: v.picklist(routineColours),
+  icon,
+  colour,
   prescriptions: v.array(prescription),
   archived: v.exactOptional(v.boolean()),
 })
