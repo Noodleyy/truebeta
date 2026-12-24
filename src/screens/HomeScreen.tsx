@@ -11,6 +11,7 @@ import { RoutineBadge } from '../ui/RoutineBadge.tsx'
 import { Screen } from '../ui/Screen.tsx'
 import { useApplyUpdate } from '../update/useApplyUpdate.ts'
 import { ArchivedGroup } from './ArchivedGroup.tsx'
+import { InstallCard } from './install/InstallCard.tsx'
 import { PutAwayMessage } from './PutAwayMessage.tsx'
 import { isSameDay, sessionDate, sessionName, sessionRoutine } from './session/describeSession.ts'
 import { useSave } from './useSave.ts'
@@ -41,6 +42,7 @@ export function HomeScreen() {
       <PutAwayMessage />
       <WeekRow />
       <Continue />
+      <InstallCard />
       {error && <Alert>{error}</Alert>}
       {current.length > 0 && (
         <ul aria-label="Routines" className="divide-y divide-edge rounded-2xl bg-card">

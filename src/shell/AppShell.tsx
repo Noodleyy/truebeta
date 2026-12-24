@@ -1,16 +1,44 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useMatch } from 'react-router'
 import { discardIfEmpty } from '../data/sessions.ts'
+import { useIosFirstVisit } from '../install/useInstall.ts'
 import { paths } from '../routes.ts'
+import { IosInstallScreen } from '../screens/install/IosInstallScreen.tsx'
 import { TabBar } from './TabBar.tsx'
 
 /** One column, centred on wide screens, with the tabs at the bottom. */
 export function AppShell() {
   useDiscardOnLeaving()
+  const { asking, skip } = useIosFirstVisit()
+  const ref = useRef<HTMLDivElement>(null)
+  const [skippedNow, setSkippedNow] = useState(false)
+
+  // The button that skipped is gone, so the focus moves to the screen that took its place.
+  useEffect(() => {
+    const heading = skippedNow ? ref.current?.querySelector('h1') : null
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus()
+  }, [skippedNow])
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-      <Outlet />
-      <TabBar />
+    <div
+      ref={ref}
+      className="mx-auto flex min-h-dvh max-w-md flex-col bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+    >
+      {asking ? (
+        <IosInstallScreen
+          onSkip={() => {
+            skip()
+            setSkippedNow(true)
+          }}
+        />
+      ) : (
+        <>
+          <Outlet />
+          <TabBar />
+        </>
+      )}
     </div>
   )
 }
