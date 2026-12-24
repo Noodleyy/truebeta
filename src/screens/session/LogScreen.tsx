@@ -20,6 +20,7 @@ import { IconLink } from '../../ui/IconLink.tsx'
 import { NumberField } from '../../ui/NumberField.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { SetButton } from '../../ui/SetButton.tsx'
+import { useBusy } from '../../update/useBusy.ts'
 import { AddExerciseSheet } from '../routine/AddExerciseSheet.tsx'
 import { describeDose, describeRestAndTempo } from '../routine/dose.ts'
 import { describeValues, measureTypes } from '../routine/measureTypes.ts'
@@ -35,6 +36,7 @@ import { StepPicker } from './StepPicker.tsx'
 import { useSessionId } from './useSessionId.ts'
 
 export function LogScreen() {
+  useBusy()
   const id = useSessionId()
   return <SessionScreen key={id} id={id} />
 }

@@ -36,6 +36,8 @@ export interface Routine extends StoredRecord {
   icon: RoutineIcon
   colour: RoutineColour
   prescriptions: Prescription[]
+  /** Archived: out of the choice lists, but kept. */
+  archived?: boolean
 }
 
 type RoutineFields = Pick<Routine, 'name' | 'icon' | 'colour' | 'prescriptions'>

@@ -1,6 +1,7 @@
-import { Check, Plus } from 'lucide-react'
+import { Archive, Check, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { putAway, useUsedIds } from '../../data/archive.ts'
 import type { Exercise } from '../../data/exercises.ts'
 import {
   createRoutine,
@@ -20,6 +21,7 @@ import { RoutineBadgeButton } from '../../ui/RoutineBadge.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { AddExerciseSheet } from './AddExerciseSheet.tsx'
+import { putAwayState } from '../usePutAway.ts'
 import { useSave } from '../useSave.ts'
 import { LookSheet } from './LookSheet.tsx'
 import { describeDose } from './dose.ts'
@@ -31,11 +33,14 @@ export function RoutineEditor({
   routine,
   initialColour,
   exercises,
+  onLeaving,
 }: {
   routine?: Routine
   /** Its own, or the one the app picked for a new Routine. */
   initialColour: RoutineColour
   exercises: Exercise[]
+  /** Called before the Routine is archived or deleted. */
+  onLeaving?: () => void
 }) {
   const navigate = useNavigate()
   const [name, setName] = useState(routine?.name ?? '')
@@ -47,6 +52,7 @@ export function RoutineEditor({
   const [openId, setOpenId] = useState<string>()
   const [nameMissing, setNameMissing] = useState(false)
   const { error, save } = useSave()
+  const used = useUsedIds()
   const openPrescription = prescriptions.find((each) => each.id === openId)
   const openExercise = exercises.find((each) => each.id === openPrescription?.exerciseId)
   const addButton = useRef<HTMLButtonElement>(null)
@@ -74,8 +80,31 @@ export function RoutineEditor({
     })
   }
 
+  const putRoutineAway = ({ id, name }: Routine) =>
+    save(async () => {
+      onLeaving?.()
+      const state = putAwayState(await putAway('routine', id, name))
+      await navigate(paths.home(), { replace: true, state })
+    })
+
+  // Not before it is known which of the two it is.
+  const inUse = routine !== undefined && used?.routine.has(routine.id)
+  const putAwayButton = routine && !routine.archived && used && (
+    <IconButton
+      name={inUse ? 'Archive routine' : 'Delete routine'}
+      Icon={inUse ? Archive : Trash2}
+      variant="quiet"
+      onClick={() => void putRoutineAway(routine)}
+    />
+  )
+
   return (
-    <Screen title={routine ? 'Edit routine' : 'New routine'} back={paths.home()} colour={colour}>
+    <Screen
+      title={routine ? 'Edit routine' : 'New routine'}
+      back={paths.home()}
+      colour={colour}
+      action={putAwayButton}
+    >
       <div className="flex items-end gap-2">
         <RoutineBadgeButton
           name="Icon and colour"
@@ -138,7 +167,12 @@ export function RoutineEditor({
         />
       )}
       {adding && (
-        <AddExerciseSheet exercises={exercises} onPick={add} onClose={() => setAdding(false)} />
+        <AddExerciseSheet
+          exercises={exercises}
+          draftIds={new Set(prescriptions.map((each) => each.exerciseId))}
+          onPick={add}
+          onClose={() => setAdding(false)}
+        />
       )}
       {openPrescription && openExercise && (
         <PrescriptionSheet

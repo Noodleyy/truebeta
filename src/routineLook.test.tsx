@@ -43,6 +43,24 @@ describe('the Routine colour', () => {
     expect(await colourOfSaved('G')).toBe('1')
   })
 
+  it('does not count Archived Routines as using one', async () => {
+    const { user } = renderApp('/')
+    await startRoutine(user, 'Pull')
+    await addNewExercise(user, 'Pull-up', 'Reps')
+    await saveRoutine(user)
+    // A started Routine can only be archived, not deleted.
+    await user.click(await screen.findByRole('button', { name: 'Start Pull' }))
+    await user.click(await screen.findByRole('button', { name: 'Log set' }))
+    await user.click(screen.getByRole('link', { name: 'Home' }))
+    await user.click(await screen.findByRole('link', { name: 'Pull' }))
+    await user.click(await screen.findByRole('button', { name: 'Archive routine' }))
+    await heading('Home')
+
+    await makeRoutine(user, 'Core')
+
+    expect(await colourOfSaved('Core')).toBe('1')
+  })
+
   it('can be changed, and others keep theirs', async () => {
     const { user } = renderApp('/')
     await makeRoutine(user, 'Pull')

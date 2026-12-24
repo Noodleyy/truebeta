@@ -9,13 +9,19 @@ import { IconLink } from '../ui/IconLink.tsx'
 import { ListLink } from '../ui/ListLink.tsx'
 import { RoutineBadge } from '../ui/RoutineBadge.tsx'
 import { Screen } from '../ui/Screen.tsx'
+import { useApplyUpdate } from '../update/useApplyUpdate.ts'
+import { ArchivedGroup } from './ArchivedGroup.tsx'
+import { PutAwayMessage } from './PutAwayMessage.tsx'
 import { sessionName, sessionRoutine } from './session/describeSession.ts'
 import { useSave } from './useSave.ts'
 
 export function HomeScreen() {
   const navigate = useNavigate()
   const routines = useRoutines()
+  const current = routines?.filter((routine) => !routine.archived) ?? []
+  const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
+  useApplyUpdate()
 
   const open = (started: () => Promise<Session>) =>
     save(async () => {
@@ -30,11 +36,12 @@ export function HomeScreen() {
       title="Home"
       action={<IconLink to={paths.settings()} name="Settings" Icon={Settings} />}
     >
+      <PutAwayMessage />
       <Continue />
       {error && <Alert>{error}</Alert>}
-      {routines !== undefined && routines.length > 0 && (
+      {current.length > 0 && (
         <ul aria-label="Routines" className="divide-y divide-edge rounded-2xl bg-card">
-          {routines.map((routine) => (
+          {current.map((routine) => (
             <li
               key={routine.id}
               data-routine-colour={routine.colour}
@@ -54,6 +61,7 @@ export function HomeScreen() {
           ))}
         </ul>
       )}
+      <ArchivedGroup kind="routine" items={archived} />
       <div className="flex justify-center gap-4">
         <IconLink to={paths.newRoutine()} name="New routine" Icon={Plus} variant="secondary" />
         <IconButton

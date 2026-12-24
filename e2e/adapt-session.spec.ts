@@ -18,6 +18,7 @@ test('an empty Session is filled, adapted and finished early', async ({
   await add.click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
   await page.getByRole('button', { name: 'Create exercise' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
   await expectScreen('Pull-up')
 
   await page.getByRole('button', { name: 'Exercise note, none' }).click()
@@ -32,6 +33,7 @@ test('an empty Session is filled, adapted and finished early', async ({
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
     await page.getByRole('button', { name: 'Create exercise' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   }
 

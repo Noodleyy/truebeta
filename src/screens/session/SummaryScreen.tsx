@@ -17,12 +17,14 @@ import { Alert } from '../../ui/Alert.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { TextArea } from '../../ui/TextArea.tsx'
+import { useBusy } from '../../update/useBusy.ts'
 import { describeValues } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
 import { describeAddedWeight, sessionDate, sessionName, sessionRoutine } from './describeSession.ts'
 import { useSessionId } from './useSessionId.ts'
 
 export function SummaryScreen() {
+  useBusy()
   const session = useSession(useSessionId())
   const exercises = useExercises()
   const routines = useRoutinesById()
