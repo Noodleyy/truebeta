@@ -65,6 +65,10 @@ One notice on Home, with a button that makes a backup right away. It only appear
 
 Dismissing it hides it for 14 days.
 
+- **A change** is anything saved or deleted since then. A Session that was started and left empty is not one.
+- **An opened backup counts as a backup**, made on the date of the file: after a Replace, and after a Merge when the device held nothing that the file lacks. So a new device does not ask at once. The date by the backup button in Settings does not change.
+- The notice appears when Home is opened or the app comes back to the foreground, not while the athlete is looking at it.
+
 There are no push notifications. A browser gives no warning before it clears data, so the app cannot know that it is about to happen, and a push message to a closed app needs a server.
 
 ### One card at a time

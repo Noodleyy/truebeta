@@ -15,7 +15,7 @@ import { RoutineBadge } from '../ui/RoutineBadge.tsx'
 import { Screen } from '../ui/Screen.tsx'
 import { useApplyUpdate } from '../update/useApplyUpdate.ts'
 import { ArchivedGroup } from './ArchivedGroup.tsx'
-import { InstallCard } from './install/InstallCard.tsx'
+import { HomeCard } from './HomeCard.tsx'
 import { PutAwayMessage } from './PutAwayMessage.tsx'
 import { isSameDay, sessionDate, sessionName, sessionRoutine } from './session/describeSession.ts'
 import { OpenBackup } from './settings/OpenBackup.tsx'
@@ -29,7 +29,7 @@ export function HomeScreen() {
   const current = routines?.filter((routine) => !routine.archived) ?? []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
-  const { saveExport } = useExportFile()
+  const { lastExport, saveExport } = useExportFile()
   // Not while loading: the hologram would flash by. An Archived Routine counts as one too.
   const noRoutines = routines?.length === 0
   // A backup brings Routines with it, and what became of it still has to be said.
@@ -52,7 +52,7 @@ export function HomeScreen() {
       <PutAwayMessage />
       <WeekRow />
       <Continue />
-      <InstallCard />
+      <HomeCard lastExport={lastExport} saveExport={saveExport} />
       {error && <Alert>{error}</Alert>}
       {current.length > 0 && (
         <ul aria-label="Routines" className="divide-y divide-edge rounded-2xl bg-card">

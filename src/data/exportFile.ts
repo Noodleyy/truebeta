@@ -1,6 +1,7 @@
 // The Export file (docs/export-format.md).
 import { useState } from 'react'
 import { db } from './db.ts'
+import { readTime, rememberTime } from './deviceTime.ts'
 import { exportFileMarker, type ExportFile } from './exportFormat.ts'
 
 /** Everything, tombstones included, read in one go so that the records agree with each other. */
@@ -47,35 +48,19 @@ async function saveExportFile(): Promise<number> {
   return exportedAt
 }
 
-// Device-only state: it is not in the file.
 const lastExportKey = 'last-export'
-
-function readLastExport(): number | undefined {
-  try {
-    return Number(localStorage.getItem(lastExportKey)) || undefined
-  } catch {
-    return undefined
-  }
-}
-
-function rememberExport(time: number) {
-  try {
-    localStorage.setItem(lastExportKey, String(time))
-  } catch {
-    // The file was saved all the same: only the date is forgotten.
-  }
-}
 
 /**
  * Saving the Export file, and when that was last done on this device. A web app cannot tell whether
  * the download was really kept.
  */
 export function useExportFile() {
-  const [lastExport, setLastExport] = useState(readLastExport)
+  const [lastExport, setLastExport] = useState(() => readTime(lastExportKey))
 
   const saveExport = async () => {
     const exportedAt = await saveExportFile()
-    rememberExport(exportedAt)
+    // The file was saved also when its date cannot be remembered.
+    rememberTime(lastExportKey, exportedAt)
     setLastExport(exportedAt)
   }
 

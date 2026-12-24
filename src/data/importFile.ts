@@ -1,5 +1,6 @@
 // Opening an Export file (docs/export-format.md, ADR 0006).
 import * as v from 'valibot'
+import { rememberOpenedBackup } from './backupNotice.ts'
 import { db } from './db.ts'
 import { exportFileMarker, exportFileSchema, type ExportFile } from './exportFormat.ts'
 import { formatDay } from './formatDay.ts'
@@ -193,7 +194,15 @@ async function planMerge(file: ExportFile) {
     routines: await db.routines.toArray(),
     sessions: await db.sessions.toArray(),
   }
-  return planImport(local, file)
+  return { local, plan: planImport(local, file) }
+}
+
+/** Whether the file has everything that is here, so that merging it leaves nothing unsaved. */
+function holdsAll(file: Records, local: Records) {
+  return (Object.keys(kinds) as (keyof typeof kinds)[]).every((kind) => {
+    const inFile = new Map(file[kind].map((record) => [record.id, record.updatedAt]))
+    return local[kind].every(({ id, updatedAt }) => (inFile.get(id) ?? -1) >= updatedAt)
+  })
 }
 
 function count(plan: ReturnType<typeof planImport>): MergeCounts {
@@ -217,30 +226,32 @@ function count(plan: ReturnType<typeof planImport>): MergeCounts {
 const tables = () => [db.exercises, db.routines, db.sessions]
 
 export function previewMerge(file: ExportFile): Promise<MergeCounts> {
-  return db.transaction('r', tables(), async () => count(await planMerge(file)))
+  return db.transaction('r', tables(), async () => count((await planMerge(file)).plan))
 }
 
 const changed = <T>(changes: Map<string, Change<T>>) =>
   [...changes.values()].filter((each) => each.result !== each.local).map((each) => each.result)
 
-export function mergeImportFile(file: ExportFile): Promise<void> {
-  return write(() =>
+export async function mergeImportFile(file: ExportFile): Promise<void> {
+  const nothingElse = await write(() =>
     db.transaction('rw', tables(), async () => {
-      const plan = await planMerge(file)
+      const { local, plan } = await planMerge(file)
       // Timestamps as they are in the file: new ones would win from newer edits elsewhere.
       await db.exercises.bulkPut(changed(plan.exercises))
       await db.routines.bulkPut(changed(plan.routines))
       await db.sessions.bulkPut(changed(plan.sessions))
+      return holdsAll(file, local)
     }),
   )
+  if (nothingElse) rememberOpenedBackup(file.exportedAt)
 }
 
 /**
  * Really removes everything, tombstones too, and puts the file's records in its place: the one
  * exception to the soft delete (ADR 0003).
  */
-export function replaceWithImportFile(file: ExportFile): Promise<void> {
-  return write(() =>
+export async function replaceWithImportFile(file: ExportFile): Promise<void> {
+  await write(() =>
     db.transaction('rw', tables(), async () => {
       // As a Merge into a device without data, so that a used Exercise comes back here too.
       const plan = planImport(noRecords, file)
@@ -250,4 +261,5 @@ export function replaceWithImportFile(file: ExportFile): Promise<void> {
       await db.sessions.bulkAdd(changed(plan.sessions))
     }),
   )
+  rememberOpenedBackup(file.exportedAt)
 }

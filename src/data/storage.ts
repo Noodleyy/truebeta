@@ -18,11 +18,16 @@ async function isPersisted(): Promise<boolean> {
   }
 }
 
+/** Told when the browser grants it, which may be after a screen has looked. */
+const grantListeners = new Set<() => void>()
+
 /** True when the browser will not clear the data by itself. */
 async function requestPersistence(): Promise<boolean> {
   if (await isPersisted()) return true
   try {
-    return (await navigator.storage?.persist()) ?? false
+    const granted = (await navigator.storage?.persist()) ?? false
+    if (granted) for (const listener of grantListeners) listener()
+    return granted
   } catch {
     // Refused or unsupported: the app works the same, only less safely.
     return false
@@ -34,7 +39,10 @@ export function useStorageProtection() {
   const [isProtected, setProtected] = useState<boolean>()
 
   useEffect(() => {
-    void isPersisted().then(setProtected)
+    const granted = () => setProtected(true)
+    grantListeners.add(granted)
+    void isPersisted().then((persisted) => setProtected((known) => known || persisted))
+    return () => void grantListeners.delete(granted)
   }, [])
 
   const askAgain = async () => {
