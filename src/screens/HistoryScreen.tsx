@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRoutinesById } from '../data/routines.ts'
 import { useSessions } from '../data/sessions.ts'
 import { paths } from '../routes.ts'
+import { EmptyHint } from '../ui/EmptyHint.tsx'
 import { ListLink } from '../ui/ListLink.tsx'
 import { RoutineBadge } from '../ui/RoutineBadge.tsx'
 import { Screen } from '../ui/Screen.tsx'
@@ -37,6 +38,21 @@ export function HistoryScreen() {
           setRestored(deleted.id)
         }}
       />
+      {sessions?.length === 0 && (
+        <EmptyHint
+          picture={
+            <div className="flex items-center gap-3">
+              <RoutineBadge />
+              <span className="flex flex-col gap-2">
+                <span className="h-3 w-32 rounded-full bg-edge" />
+                <span className="h-3 w-20 rounded-full bg-edge" />
+              </span>
+            </div>
+          }
+        >
+          Your sessions will show up here.
+        </EmptyHint>
+      )}
       {sessions !== undefined && sessions.length > 0 && routines && (
         <ul aria-label="Sessions" className="divide-y divide-edge rounded-2xl bg-card">
           {sessions.map((session) => {
