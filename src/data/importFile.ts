@@ -1,13 +1,13 @@
 // Opening an Export file (docs/export-format.md, ADR 0006).
 import * as v from 'valibot'
-import { rememberOpenedBackup } from './backupNotice.ts'
+import { rememberCombiningMerge, rememberOpenedBackup } from './backupNotice.ts'
 import { db } from './db.ts'
 import { exportFileMarker, exportFileSchema, type ExportFile } from './exportFormat.ts'
 import { formatDay } from './formatDay.ts'
 import { isLive } from './live.ts'
 import type { StoredRecord } from './records.ts'
 import type { Routine } from './routines.ts'
-import type { Session } from './sessions.ts'
+import { isKept, type Session } from './sessions.ts'
 import { write } from './storage.ts'
 
 /** Why a file cannot be imported, in words for the athlete. Nothing was written. */
@@ -197,12 +197,33 @@ async function planMerge(file: ExportFile) {
   return { local, plan: planImport(local, file) }
 }
 
-/** Whether the file has everything that is here, so that merging it leaves nothing unsaved. */
-function holdsAll(file: Records, local: Records) {
+/**
+ * Whether the file has everything that is here, so that merging it leaves nothing unsaved. A Session
+ * that was started and left empty is not something to save.
+ */
+function holdsAll(file: Records, device: Records) {
+  const local = { ...device, sessions: device.sessions.filter(isKept) }
   return (Object.keys(kinds) as (keyof typeof kinds)[]).every((kind) => {
     const inFile = new Map(file[kind].map((record) => [record.id, record.updatedAt]))
     return local[kind].every(({ id, updatedAt }) => (inFile.get(id) ?? -1) >= updatedAt)
   })
+}
+
+/** Whether a Merge adds, changes or deletes something that the athlete can see. */
+function bringsChanges({ exercises, routines, sessions }: ReturnType<typeof planImport>) {
+  const brings = <T extends StoredRecord>(
+    changes: Map<string, Change<T>>,
+    shown: (record: T) => boolean = isLive,
+  ) =>
+    [...changes.values()].some(
+      ({ local, result }) =>
+        result !== local && (shown(result) || (local !== undefined && shown(local))),
+    )
+  return (
+    brings(exercises) ||
+    brings(routines) ||
+    brings(sessions, (session) => isLive(session) && isKept(session))
+  )
 }
 
 function count(plan: ReturnType<typeof planImport>): MergeCounts {
@@ -233,17 +254,18 @@ const changed = <T>(changes: Map<string, Change<T>>) =>
   [...changes.values()].filter((each) => each.result !== each.local).map((each) => each.result)
 
 export async function mergeImportFile(file: ExportFile): Promise<void> {
-  const nothingElse = await write(() =>
+  const { nothingElse, broughtChanges } = await write(() =>
     db.transaction('rw', tables(), async () => {
       const { local, plan } = await planMerge(file)
       // Timestamps as they are in the file: new ones would win from newer edits elsewhere.
       await db.exercises.bulkPut(changed(plan.exercises))
       await db.routines.bulkPut(changed(plan.routines))
       await db.sessions.bulkPut(changed(plan.sessions))
-      return holdsAll(file, local)
+      return { nothingElse: holdsAll(file, local), broughtChanges: bringsChanges(plan) }
     }),
   )
   if (nothingElse) rememberOpenedBackup(file.exportedAt)
+  else if (broughtChanges) rememberCombiningMerge()
 }
 
 /**

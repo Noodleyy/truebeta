@@ -79,6 +79,22 @@ async function backUpOn(daysLater: number) {
   app.unmount()
 }
 
+async function importOn(daysLater: number, choice: string) {
+  goTo(daysLater)
+  const app = renderApp('/settings')
+  await app.user.upload(
+    await screen.findByLabelText('Backup file'),
+    new File([JSON.stringify(sample)], 'backup.json', { type: 'application/json' }),
+  )
+  if (choice === 'Replace') await app.user.click(await screen.findByLabelText('Replace'))
+  await app.user.click(await screen.findByRole('button', { name: choice }))
+  await screen.findByText(/^(Backup merged|All data replaced)$/)
+  app.unmount()
+}
+
+/** A day on which every record in the sample file is old. */
+const afterSample = (sample.exportedAt - start) / day + 1
+
 const answer = async (text: RegExp) => {
   const said = await screen.findByText(text)
   await waitFor(() => expect(document.activeElement).toBe(said))
@@ -195,16 +211,7 @@ describe('what counts as a change', () => {
     'leaves out what a %s brought onto a new device, until something is changed',
     async (choice) => {
       fakeStorage()
-      vi.setSystemTime(sample.exportedAt + 40 * day)
-      const app = renderApp('/')
-      await app.user.upload(
-        await screen.findByLabelText('Backup file'),
-        new File([JSON.stringify(sample)], 'backup.json', { type: 'application/json' }),
-      )
-      if (choice === 'Replace') await app.user.click(await screen.findByLabelText('Replace'))
-      await app.user.click(await screen.findByRole('button', { name: choice }))
-      await screen.findByText(/^(Backup merged|All data replaced)$/)
-      app.unmount()
+      await importOn(afterSample + 40, choice)
 
       rememberFinishedSession()
       offerInstall()
@@ -218,6 +225,45 @@ describe('what counts as a change', () => {
       expect(notice()).not.toBeNull()
     },
   )
+})
+
+describe('a Merge and the backup notice', () => {
+  it('counts older records brought in next to data of this device as a change', async () => {
+    fakeStorage()
+    fakeDownloads()
+    await logASession()
+    await backUpOn(afterSample)
+
+    await importOn(afterSample + 1, 'Merge')
+
+    expect(await noticeOn(afterSample + 14)).toBe(false)
+    expect(await noticeOn(afterSample + 14.1)).toBe(true)
+  })
+
+  it('does not count a Merge that changes nothing', async () => {
+    fakeStorage()
+    fakeDownloads()
+    await importOn(afterSample, 'Merge')
+    await logASession()
+    await backUpOn(afterSample + 1)
+
+    await importOn(afterSample + 2, 'Merge')
+
+    expect(await noticeOn(afterSample + 100)).toBe(false)
+  })
+
+  it('is not put off by a Session that was started and left empty on a new device', async () => {
+    fakeStorage()
+    await discardIfEmpty((await startEmptySession()).id)
+
+    await importOn(afterSample + 40, 'Merge')
+
+    rememberFinishedSession()
+    offerInstall()
+    renderApp('/')
+    await screen.findByRole('button', { name: 'Install app' })
+    expect(notice()).toBeNull()
+  })
 })
 
 describe('while the app stays open', () => {
