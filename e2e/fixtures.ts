@@ -3,7 +3,7 @@ import { test as base, expect, type Page } from '@playwright/test'
 
 export { expect }
 
-async function expectNoAxeViolations(page: Page) {
+export async function expectNoAxeViolations(page: Page) {
   const wasDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })

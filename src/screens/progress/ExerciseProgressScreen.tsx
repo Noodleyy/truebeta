@@ -2,7 +2,12 @@ import { Archive, ChartLine, Table } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { putAway } from '../../data/archive.ts'
-import { useProgress, type ExerciseProgress } from '../../data/progress.ts'
+import {
+  hasAddedWeight,
+  hasSteps,
+  useProgress,
+  type ExerciseProgress,
+} from '../../data/progress.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -31,11 +36,12 @@ export function ExerciseProgressScreen() {
   return <ProgressOf {...shown} />
 }
 
-function ProgressOf({ exercise, results }: ExerciseProgress) {
+function ProgressOf({ exercise, results, best }: ExerciseProgress) {
   const [asTable, setAsTable] = useState(false)
   const { name, measureType } = exercise
-  const best = Math.max(...results.map((result) => result.value))
   const label = `${name}, best Set per Session`
+  const weighted = hasAddedWeight(results)
+  const unit = measureTypes[measureType].label
   const navigate = useNavigate()
   const { error, save } = useSave()
 
@@ -63,8 +69,10 @@ function ProgressOf({ exercise, results }: ExerciseProgress) {
       {error && <Alert>{error}</Alert>}
       <div className="flex items-center justify-between gap-2">
         <p className="flex flex-col">
-          <span className="text-muted">Best</span>
-          <span className="text-2xl font-bold">{describeValues([best], measureType)}</span>
+          <span className="break-words text-muted">
+            {best.step ? `Best on ${best.step.name}` : 'Best'}
+          </span>
+          <span className="text-2xl font-bold">{describeValues([best.value], measureType)}</span>
         </p>
         <IconButton
           name={asTable ? 'Show chart' : 'Show table'}
@@ -76,35 +84,61 @@ function ProgressOf({ exercise, results }: ExerciseProgress) {
         <ResultsTable label={label} results={results} measureType={measureType} />
       ) : (
         <Suspense fallback={<div className="h-64 rounded-2xl bg-card" />}>
+          {weighted && <h2 className="font-bold">{unit}</h2>}
           <ProgressChart label={label} results={results} measureType={measureType} />
+          {weighted && (
+            <>
+              <h2 className="font-bold">Added weight (kg)</h2>
+              <ProgressChart
+                label={`${name}, Added weight per Session`}
+                results={results}
+                measureType={measureType}
+                shows="addedWeight"
+              />
+            </>
+          )}
         </Suspense>
       )}
     </Screen>
   )
 }
 
-/** The same data as the chart, the newest first as in History. */
+/** The same data as the charts, the newest first as in History. */
 function ResultsTable({ label, results, measureType }: ResultsProps) {
+  const stepped = hasSteps(results)
+  const weighted = hasAddedWeight(results)
   return (
     <table className="w-full rounded-2xl bg-card">
       <caption className="sr-only">{label}</caption>
-      <thead className="text-muted">
+      <thead className="align-bottom text-muted">
         <tr>
-          <th scope="col" className="px-4 py-2 text-left">
+          <th scope="col" className="px-3 py-2 text-left">
             Date
           </th>
-          <th scope="col" className="px-4 py-2 text-right">
+          {stepped && (
+            <th scope="col" className="px-3 py-2 text-left">
+              Step
+            </th>
+          )}
+          <th scope="col" className="px-3 py-2 text-right">
             {measureTypes[measureType].label}
           </th>
+          {weighted && (
+            <th scope="col" className="px-3 py-2 text-right">
+              Added weight (kg)
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
         {results.toReversed().map((result) => (
           <tr key={result.sessionId} className="border-t border-edge">
-            <th scope="row" className="px-4 py-2 text-left font-normal">
+            <th scope="row" className="px-3 py-2 text-left font-normal">
               {sessionDate(result)}
             </th>
-            <td className="px-4 py-2 text-right font-bold">{result.value}</td>
+            {stepped && <td className="px-3 py-2 break-words">{result.step?.name ?? '–'}</td>}
+            <td className="px-3 py-2 text-right font-bold">{result.value}</td>
+            {weighted && <td className="px-3 py-2 text-right">{result.addedWeight ?? 0}</td>}
           </tr>
         ))}
       </tbody>

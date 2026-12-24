@@ -8,6 +8,7 @@ import { IconButton } from '../ui/Button.tsx'
 import { IconLink } from '../ui/IconLink.tsx'
 import { ListLink } from '../ui/ListLink.tsx'
 import { Screen } from '../ui/Screen.tsx'
+import { useApplyUpdate } from '../update/useApplyUpdate.ts'
 import { ArchivedGroup } from './ArchivedGroup.tsx'
 import { PutAwayMessage } from './PutAwayMessage.tsx'
 import { sessionName } from './session/describeSession.ts'
@@ -19,6 +20,7 @@ export function HomeScreen() {
   const current = routines?.filter((routine) => !routine.archived) ?? []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
+  useApplyUpdate()
 
   const open = (started: () => Promise<Session>) =>
     save(async () => {

@@ -13,6 +13,7 @@ import { SummaryScreen } from './screens/session/SummaryScreen.tsx'
 import { AboutScreen } from './screens/settings/AboutScreen.tsx'
 import { SettingsScreen } from './screens/settings/SettingsScreen.tsx'
 import { AppShell } from './shell/AppShell.tsx'
+import { useCheckForUpdates } from './update/useCheckForUpdates.ts'
 
 function createAppRouter() {
   return createBrowserRouter([
@@ -38,5 +39,6 @@ function createAppRouter() {
 export function App() {
   const [router] = useState(createAppRouter)
   useEffect(requestPersistenceAtStart, [])
+  useCheckForUpdates()
   return <RouterProvider router={router} />
 }
