@@ -50,6 +50,17 @@ test('the security headers are sent, also on a deep link', async ({ page, expect
   await expectScreen('History')
 })
 
+test('the build holds the files that give the host its headers and fallback', async ({
+  request,
+}) => {
+  const headers = await request.get('/_headers')
+  const lines = Object.entries(securityHeaders).map(([name, value]) => `  ${name}: ${value}\n`)
+  expect(await headers.text()).toBe(`/*\n${lines.join('')}`)
+
+  const redirects = await request.get('/_redirects')
+  expect(await redirects.text()).toBe('/*    /index.html    200\n')
+})
+
 for (const [colorScheme, surface] of [
   ['light', 'rgb(251, 245, 247)'],
   ['dark', 'rgb(21, 12, 34)'],
