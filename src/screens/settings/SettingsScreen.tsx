@@ -1,11 +1,14 @@
-import { CircleCheck, CircleDashed, Info, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { CircleCheck, CircleDashed, Download, Info, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
+import { useExportFile } from '../../data/exportFile.ts'
 import { useStorageProtection } from '../../data/storage.ts'
 import { paths } from '../../routes.ts'
+import { Alert } from '../../ui/Alert.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { StatusLine } from '../../ui/StatusLine.tsx'
+import { useSave } from '../useSave.ts'
 import { useOfflineReady } from './useOfflineReady.ts'
 
 export function SettingsScreen() {
@@ -14,6 +17,7 @@ export function SettingsScreen() {
     <Screen title="Settings" back={paths.home()}>
       <div className="divide-y divide-edge rounded-2xl bg-card">
         <StorageStatus />
+        <Backup />
         {offlineReady ? (
           <StatusLine Icon={CircleCheck}>Works offline</StatusLine>
         ) : (
@@ -63,6 +67,41 @@ function StorageStatus() {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+const backupDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+function Backup() {
+  const { lastExport, save } = useExportFile()
+  const { error, save: run } = useSave()
+  const dateId = useId()
+  const warningId = useId()
+  return (
+    <div className="flex flex-col items-start gap-2 p-4">
+      <Button
+        name="Save backup"
+        Icon={Download}
+        className="px-4"
+        aria-describedby={`${dateId} ${warningId}`}
+        onClick={() => void run(save)}
+      >
+        Save backup
+      </Button>
+      <p id={dateId} role="status">
+        {lastExport === undefined
+          ? 'No backup made yet'
+          : `Last backup: ${backupDate.format(lastExport)}`}
+      </p>
+      <p id={warningId} className="text-muted">
+        The backup file is not encrypted.
+      </p>
+      {error && <Alert>{error}</Alert>}
     </div>
   )
 }
