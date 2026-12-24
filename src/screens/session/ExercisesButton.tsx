@@ -40,7 +40,7 @@ export function ExercisesButton({
   /** With what can be put back: `undefined` when the removed one held nothing. */
   onRemoved: (removed: RemovedExercise | undefined) => void
   /** A swap leaves the Exercise it takes out without its empty Sets, so the others move up. */
-  onSwapped: () => void
+  onSwapped: (sessionExerciseId: string) => void
 }) {
   const [open, setOpen] = useState<'list' | 'add' | { swap: SessionExercise }>()
   const close = () => setOpen(undefined)
@@ -96,7 +96,7 @@ export function ExercisesButton({
           exercises={exercises.filter((each) => each.id !== open.swap.exerciseId)}
           onPick={async (exercise) => {
             const added = await swapSessionExercise(session.id, open.swap.id, exercise.id)
-            onSwapped()
+            onSwapped(open.swap.id)
             show({ sessionExerciseId: added, set: 0 })
           }}
           onClose={close}

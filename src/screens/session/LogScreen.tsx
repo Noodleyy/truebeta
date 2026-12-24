@@ -39,7 +39,7 @@ import {
   type FromSummary,
   type Position,
 } from './position.ts'
-import { RemovedMessage, type Removed } from './RemovedMessage.tsx'
+import { isTakenBack, RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { suggest } from './suggestion.ts'
 import { StepPicker } from './StepPicker.tsx'
 import { useSessionId } from './useSessionId.ts'
@@ -179,21 +179,21 @@ function SessionLogger({
   const undoButton = useRef<HTMLButtonElement>(null)
   // The button that took the Set back is gone: the way to undo it is next.
   useEffect(() => {
-    if (removed && 'set' in removed) undoButton.current?.focus()
+    if (isTakenBack(removed)) undoButton.current?.focus()
   }, [removed])
   // After undoing, the message is gone too: the focus goes to the Set that is back.
   const selectedSet = useRef<HTMLButtonElement>(null)
-  const restored = useRef<Position>(undefined)
+  const focusPlace = useRef<Position>(undefined)
   useEffect(() => {
-    const place = restored.current
+    const wanted = focusPlace.current
     if (
-      place?.sessionExerciseId !== position.sessionExerciseId ||
-      place.set !== position.set ||
+      wanted?.sessionExerciseId !== position.sessionExerciseId ||
+      wanted.set !== position.set ||
       !selectedSet.current
     )
       return
     selectedSet.current.focus()
-    restored.current = undefined
+    focusPlace.current = undefined
   })
   const lastByExercise = useLastSets(session)
 
@@ -218,9 +218,10 @@ function SessionLogger({
         currentId={current.id}
         onPlace={setPosition}
         onRemoved={onRemoved}
-        onSwapped={() => {
+        onSwapped={(sessionExerciseId) => {
           // Its place is no longer where the Set was.
-          if (removed && 'set' in removed) onRemoved(undefined)
+          if (isTakenBack(removed) && removed.sessionExerciseId === sessionExerciseId)
+            onRemoved(undefined)
         }}
       />
     ),
@@ -289,7 +290,9 @@ function SessionLogger({
         removed={removed}
         undoRef={undoButton}
         onUndone={(place) => {
-          if (removed && 'set' in removed) restored.current = place
+          if (isTakenBack(removed)) focusPlace.current = place
+          // A number typed into the emptied place must not replace what comes back.
+          setDraft(undefined)
           onRemoved(undefined)
           setPosition(place)
         }}

@@ -25,6 +25,9 @@ interface TakenBackSet {
 
 export type Removed = RemovedExercise | TakenBackSet
 
+export const isTakenBack = (removed: Removed | undefined): removed is TakenBackSet =>
+  removed !== undefined && 'set' in removed
+
 /** Says what was removed from the Session, with a way to undo it. */
 export function RemovedMessage({
   sessionId,
@@ -51,12 +54,12 @@ export function RemovedMessage({
 }
 
 const describe = (removed: Removed) =>
-  'set' in removed
+  isTakenBack(removed)
     ? `${removed.name} set ${removed.index + 1} taken back`
     : `${removed.name} removed`
 
 async function restore(sessionId: string, removed: Removed): Promise<Position> {
-  if ('set' in removed) {
+  if (isTakenBack(removed)) {
     const { sessionExerciseId, index, set } = removed
     await logSet(sessionId, sessionExerciseId, index, set)
     return { sessionExerciseId, set: index }

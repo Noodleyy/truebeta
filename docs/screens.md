@@ -30,7 +30,7 @@ One Exercise fills the screen:
 - The Sets as circles: a logged Set shows its value, an empty one its number. Tapping one selects it for editing; a plus adds a Set.
 - Added weight, Progression step and a note on this Exercise as buttons that open a sheet.
 - One main check button. It logs the Set and moves to the next empty Set, then to the next Exercise, then to the summary.
-- A logged Set that is selected can be taken back with a button beside the check button. Its place stays, empty, and the rest of the Exercise stays as it was. There is no question first: a short message offers to undo it, until a Set is logged or the Exercise is swapped.
+- A logged Set that is selected can be taken back with a button beside the check button. Its place stays, empty, and the rest of the Exercise stays as it was. There is no question first: a short message offers to undo it, until a Set is logged or that Exercise is swapped. Removing and taking back share that message, so it holds the last one only.
 - A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early. None of this changes the Routine.
 - An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets and note along, and can be undone from a short message until the next Set is logged.
 - A Session without Exercises, such as an empty one, opens with choosing an Exercise.

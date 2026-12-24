@@ -44,7 +44,7 @@ describe('taking back a Set', () => {
     expect(sets()).toEqual(['Set 1, empty', 'Set 2, 5 reps', 'Set 3, empty'])
     expect(screen.getByRole('button', { name: 'Added weight, 10 kg' })).toBeDefined()
     // Nothing left to take back in this place.
-    expect(screen.queryByRole('button', { name: /^Take back/ })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Take back/ })).toBeNull())
   })
 
   it('asks nothing, and can be undone with the keyboard', async () => {
@@ -111,6 +111,49 @@ describe('taking back a Set', () => {
     await heading('Pull-up')
     expect(screen.getByText('Last time: 5 reps')).toBeDefined()
     await click(user, 'Set 3, empty')
-    expect(screen.queryByText(/^Last time/)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(/^Last time/)).toBeNull())
+  })
+
+  it('brings back the logged number, not one typed into the emptied place', async () => {
+    const { user } = renderApp('/')
+    await logTwoSets(user)
+    await click(user, 'Set 2, 5 reps')
+    await click(user, 'Take back set 2')
+    await circle('Set 2, empty')
+    await user.clear(screen.getByRole('textbox', { name: 'Reps' }))
+    await user.type(screen.getByRole('textbox', { name: 'Reps' }), '8')
+
+    await click(user, 'Undo')
+
+    await circle('Set 2, 5 reps')
+    await waitFor(() =>
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Reps' }).value).toBe('5'),
+    )
+  })
+
+  it('can still be undone after another Exercise is swapped', async () => {
+    const { user } = renderApp('/')
+    await logTwoSets(user)
+    await click(user, 'All exercises')
+    await click(user, 'Add exercise')
+    await user.type(screen.getByRole('textbox', { name: 'New exercise' }), 'Row')
+    await click(user, 'Create exercise')
+    await heading('Row')
+    await click(user, 'All exercises')
+    await click(user, /^Pull-up/)
+    await heading('Pull-up')
+    await user.click(await circle('Set 1, 5 reps'))
+    await click(user, 'Take back set 1')
+    await circle('Set 1, empty')
+
+    await click(user, 'All exercises')
+    await click(user, 'Swap Row')
+    await user.type(screen.getByRole('textbox', { name: 'New exercise' }), 'Dip')
+    await click(user, 'Create exercise')
+    await heading('Dip')
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+
+    await heading('Pull-up')
+    await circle('Set 1, 5 reps')
   })
 })
