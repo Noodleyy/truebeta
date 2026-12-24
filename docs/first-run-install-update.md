@@ -84,8 +84,10 @@ A new version takes over by itself, without a message, and never during a Sessio
 
 ### Implementation notes
 
-- `vite-plugin-pwa` with `registerType: 'prompt'`, not `'autoUpdate'`: that one forces `skipWaiting`, which takes over in the middle of a Session. The app calls `updateServiceWorker()` itself instead of showing a prompt.
+- `vite-plugin-pwa` with `registerType: 'prompt'`, not `'autoUpdate'`: that one forces `skipWaiting`, which takes over in the middle of a Session. Instead of showing a prompt, the app sends the waiting worker `SKIP_WAITING` itself: `updateServiceWorker()` does nothing when it is called before registration has finished.
+- Each tab reloads on `controllerchange`. The plugin's own reload skips the tab of a first visit.
+- Screens mark their tab as busy with the `useBusy()` hook; every sheet does so by itself.
 - Registration goes through `virtual:pwa-register`, which is bundled with the app and so passes the CSP. Set `injectRegister: false`, so it is not registered twice.
-- Suggestion for the busy check: each busy tab holds a shared Web Lock, and the update asks for the same lock exclusively with `ifAvailable`.
+- The busy check: each busy tab holds a shared Web Lock, and the update asks for the same lock exclusively with `ifAvailable`. While a version waits on Home, it asks again every second.
 - An old tab must not be left running against a database that a new version has migrated (ADR 0003). The rule that all tabs reload together covers this.
 - Playwright should cover: an update waits during a Session, and is applied on Home.

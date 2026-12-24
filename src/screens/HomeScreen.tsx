@@ -8,6 +8,7 @@ import { IconButton } from '../ui/Button.tsx'
 import { IconLink } from '../ui/IconLink.tsx'
 import { ListLink } from '../ui/ListLink.tsx'
 import { Screen } from '../ui/Screen.tsx'
+import { useApplyUpdate } from '../update/useApplyUpdate.ts'
 import { sessionName } from './session/describeSession.ts'
 import { useSave } from './useSave.ts'
 
@@ -15,6 +16,7 @@ export function HomeScreen() {
   const navigate = useNavigate()
   const routines = useRoutines()
   const { error, save } = useSave()
+  useApplyUpdate()
 
   const open = (started: () => Promise<Session>) =>
     save(async () => {

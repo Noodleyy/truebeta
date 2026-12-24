@@ -19,7 +19,10 @@ function fakeBrowser({
         return Promise.resolve(granted)
       },
     },
-    serviceWorker: { ready: cached ? Promise.resolve({}) : new Promise(() => {}) },
+    serviceWorker: {
+      ready: cached ? Promise.resolve({}) : new Promise(() => {}),
+      getRegistration: () => Promise.resolve(undefined),
+    },
   })
 }
 
