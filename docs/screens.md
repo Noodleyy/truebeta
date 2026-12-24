@@ -46,7 +46,7 @@ The large number is a **suggestion**: last time's value for the same Set, otherw
 
 A list of Sessions, newest first: Routine icon, name and date. Opening one shows the same summary, where every Exercise can still be edited. The start date and time can be changed there too.
 
-- Each Exercise in the summary opens it on the logging screen, whose back button returns to the summary. Exercises with nothing logged are listed apart, so that they can be filled in too. A button opens the logging screen for a Session without any.
+- Each Exercise in the summary opens it on the logging screen, whose back button returns to the summary. Exercises with nothing logged are listed apart, so that they can be filled in too. A button opens the logging screen too, so that an Exercise can be added, also to a Session without any.
 - The summary has a button to delete the Session. History then says so, with a way to undo it, and focus moves to that button.
 
 ## Progress

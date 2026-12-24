@@ -281,6 +281,29 @@ describe('what keeps a step in the ladder', () => {
 })
 
 describe('a ladder made after the Session started', () => {
+  it('gives no step to a Set that is only corrected', async () => {
+    const { user } = renderApp('/')
+    await openPrescription(user)
+    await click(user, 'Done')
+    await startLevers(user)
+    await logAll(user)
+    await user.click(screen.getByRole('link', { name: 'Done' }))
+    await user.click(await screen.findByRole('link', { name: 'Levers' }))
+    await user.click(await screen.findByRole('button', { name: /^Front lever/ }))
+    await makeLadder(user, 'Tuck', 'Straddle')
+    await click(user, 'Done')
+    await user.click(screen.getByRole('link', { name: 'Back' }))
+    await user.click(await screen.findByRole('link', { name: 'History' }))
+    await user.click(await screen.findByRole('link', { name: /Levers/ }))
+    await user.click(await screen.findByRole('link', { name: /^Front lever/ }))
+
+    await user.click(await circle('Set 1, 10 seconds'))
+    await click(user, 'Increase seconds')
+    await click(user, 'Log set')
+
+    expect(await screen.findByText('11 · 10 · 10 s')).toBeDefined()
+  })
+
   it('gives the Session its first step', async () => {
     const { user } = renderApp('/')
     await openPrescription(user)

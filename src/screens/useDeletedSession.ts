@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router'
-import { restoreSession } from '../data/sessions.ts'
+import { restoreSession } from '../data/archive.ts'
 
 interface Deleted {
   id: string

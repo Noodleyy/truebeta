@@ -1,6 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { App } from './App.tsx'
 // eslint-disable-next-line no-restricted-imports -- for data that no screen can make, see the last test
 import { db } from './data/db.ts'
 import { renderApp } from './test/renderApp.tsx'
@@ -60,6 +61,29 @@ describe('correcting a past Session', () => {
     await heading('Pull plank')
   })
 
+  it('reads where to carry on from the Sets after a reload, once the athlete has moved', async () => {
+    const { user } = renderApp('/')
+    await logSession(user, 'Pull', 2)
+    await openFromHistory(user, 'Pull')
+    await user.click((await list('Not logged')).getByRole('link', { name: 'Pull plank' }))
+    await heading('Pull plank')
+    await user.click(screen.getByRole('button', { name: 'All exercises' }))
+    await user.click((await list('In this session')).getByRole('button', { name: /^Pull pull-up/ }))
+    await heading('Pull pull-up')
+    await user.click(screen.getByRole('button', { name: 'Set 1, 5 reps' }))
+
+    const path = window.location.pathname
+    cleanup()
+    // Not renderApp: a reload keeps the history state, which that one clears.
+    render(<App />)
+
+    // Its first empty Set, not the Exercise that the summary opened.
+    await heading('Pull pull-up')
+    expect((await screen.findByRole('link', { name: 'Back' })).getAttribute('href')).toBe(
+      path + '/summary',
+    )
+  })
+
   it('can add an Exercise to a Session that holds only a note', async () => {
     const { user } = renderApp('/')
     await user.click(await screen.findByRole('button', { name: 'Start empty session' }))
@@ -99,6 +123,17 @@ describe('when a past Session took place', () => {
     )
   })
 
+  it('is not stored while the year is only partly typed', async () => {
+    const { user } = renderApp('/')
+    await logSession(user, 'Pull', 2)
+    await openFromHistory(user, 'Pull')
+
+    const start = await screen.findByLabelText('Date and time')
+    fireEvent.change(start, { target: { value: '0002-03-04T10:00' } })
+
+    expect(await history(user)).toEqual(['PullMon, 2 Mar 2026'])
+  })
+
   it('stays as it was while the field is incomplete', async () => {
     const { user } = renderApp('/')
     await logSession(user, 'Pull', 2)
@@ -111,7 +146,8 @@ describe('when a past Session took place', () => {
   })
 })
 
-const focused = () => document.activeElement?.getAttribute('aria-label')
+const undoHasFocus = () =>
+  waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo' })))
 
 describe('deleting a Session', () => {
   it('asks nothing, takes it out of the app, and can be undone', async () => {
@@ -124,16 +160,18 @@ describe('deleting a Session', () => {
     await heading('History')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect((await screen.findByRole('status')).textContent).toBe('Pull deleted')
-    await waitFor(() => expect(focused()).toBe('Undo'))
-    const undo = screen.getByRole('button', { name: 'Undo', description: 'Pull deleted' })
-    expect(screen.queryByRole('list', { name: 'Sessions' })).toBeNull()
+    await undoHasFocus()
+    expect(screen.getByRole('button', { name: 'Undo', description: 'Pull deleted' })).toBeDefined()
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Sessions' })).toBeNull())
     await follow(user, 'Home')
     await heading('Home')
-    expect(screen.queryByRole('link', { name: 'Continue' })).toBeNull()
+    // The Routine list shows that the data has arrived.
+    await screen.findByRole('link', { name: 'Pull' })
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Continue' })).toBeNull())
     await follow(user, 'Progress')
     await heading('Progress')
-    expect(screen.queryByRole('link', { name: /Pull pull-up/ })).toBeNull()
-    expect(undo.isConnected).toBe(false)
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Pull pull-up/ })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
   })
 
   it('brings it back with the keyboard, and moves to it', async () => {
@@ -141,14 +179,14 @@ describe('deleting a Session', () => {
     await logSession(user, 'Pull', 2)
     await openFromHistory(user, 'Pull')
     await click(user, 'Delete session')
-    await waitFor(() => expect(focused()).toBe('Undo'))
+    await undoHasFocus()
 
     await user.keyboard('{Enter}')
 
     const restored = await screen.findByRole('link', { name: /Pull/ })
     await waitFor(() => expect(document.activeElement).toBe(restored))
-    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
-    expect(screen.getByRole('status').textContent).toBe('')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''))
   })
 })
 

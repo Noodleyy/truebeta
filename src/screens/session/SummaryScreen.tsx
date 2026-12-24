@@ -157,8 +157,7 @@ function Summary({
           <IconButton
             name="Delete session"
             Icon={Trash2}
-            variant="quiet"
-            className="text-danger"
+            variant="danger"
             onClick={() => void remove()}
           />
         )
@@ -174,7 +173,9 @@ function Summary({
           setStart(next)
           // Empty while it is being typed: the stored start stays until it is whole again.
           const startedAt = new Date(next).getTime()
-          if (!Number.isNaN(startedAt)) void saveEach(() => setSessionStart(session.id, startedAt))
+          // A year that is partly typed, such as 0202, is a date too.
+          if (new Date(startedAt).getFullYear() >= 1970)
+            void saveEach(() => setSessionStart(session.id, startedAt))
         }}
       />
       {logged.length > 0 && list('Logged', logged)}

@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { Check, Flag, Minus, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById } from '../../data/routines.ts'
@@ -164,6 +164,13 @@ function SessionLogger({
   })
   // The chosen Exercise can be gone, or not have arrived yet.
   const position = hasExerciseOf(session.exercises, chosen) ? chosen : startPlace(session.exercises)
+  // Once the athlete has moved on, a reload must not jump back to the Exercise the summary opened.
+  const movedOn =
+    from?.sessionExerciseId !== undefined && from.sessionExerciseId !== chosen.sessionExerciseId
+  useEffect(() => {
+    const state: FromSummary = { fromSummary: true }
+    if (movedOn) void navigate(paths.session(session.id), { replace: true, state })
+  }, [movedOn, navigate, session.id])
   // A changed number, until it is confirmed. It belongs to one place only.
   const [draft, setDraft] = useState<{ place: string; text: string }>()
   const { error, save } = useSave()
@@ -214,7 +221,8 @@ function SessionLogger({
     if (value === undefined) return
     const set = { measureType, value }
     await save(async () => {
-      await logSet(session.id, current.id, position.set, set, step)
+      // A correction changes the value only: what it was done on stays as it was.
+      await logSet(session.id, current.id, position.set, set, logged ? undefined : step)
       setDraft(undefined)
       onRemoved(undefined)
       // Assigned by index: a Set added a moment ago may not be in `current` yet.
