@@ -10,9 +10,20 @@ import { useStorageProtection } from './storage.ts'
 const day = 24 * 60 * 60 * 1000
 
 const openedKey = 'opened-backup'
+const mergedKey = 'merged-at'
 
 /** The device's data is all in a file that was opened: that counts as backed up when it was made. */
-export const rememberOpenedBackup = (exportedAt: number) => rememberTime(openedKey, exportedAt)
+export function rememberOpenedBackup(exportedAt: number) {
+  rememberTime(openedKey, exportedAt)
+  // What an earlier Merge combined is in this file too, or gone.
+  rememberTime(mergedKey, 0)
+}
+
+/**
+ * A Merge left data from both sides on the device, which no backup holds together. The records keep
+ * the timestamps from the file (ADR 0006), so the moment of the change is remembered here.
+ */
+export const rememberMergedChange = () => rememberTime(mergedKey, Date.now())
 
 /** What the records say. Tombstones count for the dates: a deletion is a change too. */
 function readRecords() {
@@ -27,7 +38,10 @@ function readRecords() {
       // Without anything that is shown there is nothing to lose.
       hasData: sessionCount > 0 || [...exercises, ...routines].some(isLive),
       firstData: all.reduce((first, { createdAt }) => Math.min(first, createdAt), Infinity),
-      lastChange: all.reduce((last, { updatedAt }) => Math.max(last, updatedAt), 0),
+      lastChange: all.reduce(
+        (last, { updatedAt }) => Math.max(last, updatedAt),
+        readTime(mergedKey) ?? 0,
+      ),
       sessionCount,
       openedBackup: readTime(openedKey),
     }
