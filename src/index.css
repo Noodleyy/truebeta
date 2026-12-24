@@ -69,6 +69,32 @@
   }
 }
 
+/* The light that moves across the hologram of the first Routine. */
+@theme {
+  --animate-sheen: sheen 6s ease-in-out infinite;
+
+  @keyframes sheen {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 100% 0;
+    }
+  }
+}
+
+/* A faint band of the Sunset colours. Faint, so that what lies on it keeps its contrast. */
+@utility sheen {
+  background-image: linear-gradient(
+    105deg,
+    transparent 20%,
+    color-mix(in srgb, var(--color-routine-1-fill) 18%, transparent) 40%,
+    color-mix(in srgb, var(--color-routine-2-fill) 18%, transparent) 50%,
+    color-mix(in srgb, var(--color-routine-3-fill) 18%, transparent) 60%,
+    transparent 80%
+  );
+}
+
 /* A filled shape in the Routine colour, with the border a light fill needs (docs/colours.md). */
 @utility routine-shape {
   border: 2px solid var(--routine-line, var(--color-accent));

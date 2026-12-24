@@ -1,10 +1,13 @@
-import { CirclePlay, Play, Plus, Settings, StepForward } from 'lucide-react'
+import { clsx } from 'clsx'
+import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useRoutines, useRoutinesById, type Routine } from '../data/routines.ts'
 import { startEmptySession, startSession, useSessions, type Session } from '../data/sessions.ts'
 import { paths } from '../routes.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
+import { HologramLink } from '../ui/HologramLink.tsx'
 import { IconLink } from '../ui/IconLink.tsx'
 import { ListLink } from '../ui/ListLink.tsx'
 import { RoutineBadge } from '../ui/RoutineBadge.tsx'
@@ -14,6 +17,7 @@ import { ArchivedGroup } from './ArchivedGroup.tsx'
 import { InstallCard } from './install/InstallCard.tsx'
 import { PutAwayMessage } from './PutAwayMessage.tsx'
 import { isSameDay, sessionDate, sessionName, sessionRoutine } from './session/describeSession.ts'
+import { OpenBackup } from './settings/OpenBackup.tsx'
 import { useSave } from './useSave.ts'
 import { WeekRow } from './WeekRow.tsx'
 
@@ -24,6 +28,10 @@ export function HomeScreen() {
   const current = routines?.filter((routine) => !routine.archived) ?? []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
+  // Not while loading: the hologram would flash by. An Archived Routine counts as one too.
+  const noRoutines = routines?.length === 0
+  // A backup brings Routines with it, and what became of it still has to be said.
+  const [pickedBackup, setPickedBackup] = useState(false)
   useApplyUpdate()
 
   const open = (started: () => Promise<Session>) =>
@@ -57,8 +65,21 @@ export function HomeScreen() {
           ))}
         </ul>
       )}
+      {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
+      {(noRoutines || pickedBackup) && (
+        <div className="flex flex-col items-center gap-2">
+          <OpenBackup onPick={() => setPickedBackup(true)} />
+        </div>
+      )}
+      {noRoutines && sessions?.length === 0 && (
+        <p className="flex items-center justify-center gap-2 text-muted">
+          <Lock aria-hidden className="size-5 shrink-0" />
+          Everything stays on this device.
+        </p>
+      )}
       <ArchivedGroup kind="routine" items={archived} />
-      <div className="flex justify-center gap-4">
+      {/* Unseen until what is above them is known, or they would move as they are tapped. */}
+      <div className={clsx('flex justify-center gap-4', !(routines && sessions) && 'invisible')}>
         <IconLink to={paths.newRoutine()} name="New routine" Icon={Plus} variant="secondary" />
         <IconButton
           name="Start empty session"

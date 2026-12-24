@@ -23,7 +23,7 @@ interface Opened {
 const countLabels = ['new', 'updated', 'deleted', 'unchanged'] as const
 
 /** Picking an Export file, seeing what it will change, and merging it. */
-export function OpenBackup() {
+export function OpenBackup({ onPick }: { onPick?: () => void }) {
   const [opened, setOpened] = useState<Opened>()
   const [fault, setFault] = useState<string>()
   const [merged, setMerged] = useState(false)
@@ -52,7 +52,10 @@ export function OpenBackup() {
         Icon={Upload}
         accept=".json,application/json"
         buttonRef={buttonRef}
-        onFile={(file) => void read(file)}
+        onFile={(file) => {
+          onPick?.()
+          void read(file)
+        }}
       />
       <p role="status">{merged && 'Backup merged'}</p>
       {fault && <Alert>{fault}</Alert>}
