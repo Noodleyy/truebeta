@@ -1,0 +1,335 @@
+import * as v from 'valibot'
+import { describe, expect, it } from 'vitest'
+import sample from '../test/fixtures/export-v1.json' with { type: 'json' }
+import { db } from './db.ts'
+import {
+  ImportError,
+  mergeImportFile,
+  previewMerge,
+  readImportFile,
+  upgradeFile,
+} from './importFile.ts'
+
+type Sample = typeof sample
+
+const sessionDay = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+}).format(sample.sessions[0]!.startedAt)
+
+const sampleRecords = {
+  exercises: sample.exercises,
+  routines: sample.routines,
+  sessions: sample.sessions,
+}
+
+async function everything() {
+  return {
+    exercises: await db.exercises.toArray(),
+    routines: await db.routines.toArray(),
+    sessions: await db.sessions.toArray(),
+  }
+}
+
+/** The sample with one thing changed, as the text of a file. */
+function fileText(change: (file: Sample) => void = () => {}) {
+  const file = structuredClone(sample)
+  change(file)
+  return JSON.stringify(file)
+}
+
+const merge = (change?: (file: Sample) => void) => mergeImportFile(readImportFile(fileText(change)))
+
+describe('merging the version 1 sample file', () => {
+  it('stores every record as it is in the file, timestamps and tombstones too', async () => {
+    await merge()
+
+    expect(await everything()).toEqual(sampleRecords)
+  })
+})
+
+const nothing = { new: 0, updated: 0, deleted: 0, unchanged: 0 }
+
+const preview = (change?: (file: Sample) => void) => previewMerge(readImportFile(fileText(change)))
+
+/** The sample on this device, with its first Routine as given. */
+async function holdSample(routine: Partial<Sample['routines'][number]> = {}) {
+  await db.table('exercises').bulkAdd(sample.exercises)
+  await db.table('routines').bulkAdd(sample.routines)
+  await db.table('sessions').bulkAdd(sample.sessions)
+  await db.table('routines').update(sample.routines[0]!.id, routine)
+}
+
+const leverDay = () => db.routines.get(sample.routines[0]!.id)
+const stored = sample.routines[0]!
+
+describe('which record wins', () => {
+  it('takes the one from the file as a whole when it is newer', async () => {
+    await holdSample({ name: 'Old name', updatedAt: stored.updatedAt - 1, archived: true })
+
+    await merge()
+
+    expect(await leverDay()).toEqual(stored)
+  })
+
+  it.each([
+    ['newer', 1],
+    ['as new', 0],
+  ])('keeps the one on the device when that is %s', async (_, later) => {
+    await holdSample({ name: 'Local name', updatedAt: stored.updatedAt + later })
+
+    await merge()
+
+    expect(await leverDay()).toMatchObject({ name: 'Local name' })
+  })
+
+  it('lets a deletion in the file win from an older edit', async () => {
+    await holdSample({ name: 'Local name', updatedAt: stored.updatedAt - 1 })
+
+    await merge((file) => Object.assign(file.routines[0]!, { deletedAt: stored.updatedAt }))
+
+    expect((await leverDay())!.deletedAt).toBe(stored.updatedAt)
+  })
+
+  it('keeps a newer edit over a deletion in the file', async () => {
+    await holdSample({ updatedAt: stored.updatedAt + 1 })
+
+    await merge((file) => Object.assign(file.routines[0]!, { deletedAt: stored.updatedAt }))
+
+    expect((await leverDay())!.deletedAt).toBeNull()
+  })
+
+  it('keeps the records that are not in the file', async () => {
+    await holdSample()
+
+    await merge((file) => Object.assign(file, { routines: [], sessions: [] }))
+
+    expect(await everything()).toEqual(sampleRecords)
+  })
+})
+
+describe('the preview', () => {
+  it('writes nothing', async () => {
+    await preview()
+
+    expect(await everything()).toEqual({ exercises: [], routines: [], sessions: [] })
+  })
+
+  it('counts the records the device does not know as new, and not the deleted ones', async () => {
+    // Three of the eight records in the sample are tombstones: nothing shows of those.
+    expect(await preview()).toEqual({ ...nothing, new: 5, unchanged: 3 })
+  })
+
+  it('counts the same records as unchanged', async () => {
+    await holdSample()
+
+    expect(await preview()).toEqual({ ...nothing, unchanged: 8 })
+  })
+
+  it('counts changes and deletions', async () => {
+    await holdSample({ updatedAt: stored.updatedAt - 1 })
+    await db.table('sessions').update(sample.sessions[0]!.id, { updatedAt: 0 })
+
+    const counts = await preview((file) =>
+      Object.assign(file.sessions[0]!, { deletedAt: file.sessions[0]!.updatedAt }),
+    )
+
+    expect(counts).toEqual({ ...nothing, updated: 1, deleted: 1, unchanged: 6 })
+  })
+})
+
+describe('a deleted Exercise that is still used', () => {
+  const [lever, pullUp] = sample.exercises
+  const deletedAt = 1_797_800_000_000
+  const deleting = (file: Sample) =>
+    Object.assign(file.exercises[0]!, { deletedAt, updatedAt: deletedAt })
+
+  it('comes back as Archived, with a new updatedAt', async () => {
+    const before = Date.now()
+
+    await merge(deleting)
+
+    const back = (await db.exercises.get(lever!.id))!
+    expect(back).toMatchObject({ deletedAt: null, archived: true, name: lever!.name })
+    expect(back.updatedAt).toBeGreaterThanOrEqual(before)
+  })
+
+  it('gets an updatedAt after the deletion, also from a device with a fast clock', async () => {
+    const ahead = Date.now() + 86_400_000
+
+    await merge((file) => Object.assign(file.exercises[0]!, { deletedAt: ahead, updatedAt: ahead }))
+
+    expect((await db.exercises.get(lever!.id))!.updatedAt).toBeGreaterThan(ahead)
+  })
+
+  it('also when only a Routine or Session on the device uses it', async () => {
+    await holdSample()
+    const onlyExercise = (file: Sample) => {
+      Object.assign(file, { routines: [], sessions: [] })
+      Object.assign(file.exercises[1]!, { deletedAt, updatedAt: deletedAt })
+    }
+
+    expect(await preview(onlyExercise)).toEqual({ ...nothing, updated: 1, unchanged: 2 })
+    await merge(onlyExercise)
+
+    expect((await db.exercises.get(pullUp!.id))!).toMatchObject({
+      deletedAt: null,
+      archived: true,
+    })
+  })
+
+  it('stays deleted when nothing live uses it', async () => {
+    await merge((file) => {
+      deleting(file)
+      Object.assign(file, { routines: [], sessions: [] })
+      Object.assign(file.exercises[1]!, { deletedAt, updatedAt: deletedAt })
+    })
+
+    expect((await db.exercises.get(lever!.id))!.deletedAt).toBe(deletedAt)
+    expect((await db.exercises.get(pullUp!.id))!.deletedAt).toBe(deletedAt)
+  })
+})
+
+/** What the athlete is told about this text. */
+function refusal(text: string) {
+  try {
+    readImportFile(text)
+  } catch (error) {
+    if (error instanceof ImportError) return error.message
+    throw error
+  }
+  throw new Error('The file was accepted')
+}
+
+const refusalOf = (change: (file: Sample) => void) => refusal(fileText(change))
+
+describe('a file that cannot be imported', () => {
+  it.each([
+    ['not JSON', 'hello'],
+    ['no object', '[1]'],
+    ['nothing', 'null'],
+    ['from something else', '{ "format": "something-else", "formatVersion": 1 }'],
+    ['without a version', '{ "format": "training-tracker-export" }'],
+  ])('is not a backup when it is %s', (_, text) => {
+    expect(refusal(text)).toBe('This file is not a backup made by this app.')
+  })
+
+  it('asks to update the app when the format is newer', () => {
+    const message = refusalOf((file) => Object.assign(file, { formatVersion: 2, extra: true }))
+
+    expect(message).toBe(
+      'This backup comes from a newer version of the app. Update the app first, then open it again.',
+    )
+  })
+
+  it.each([
+    [
+      'an unknown field in a Routine',
+      (file: Sample) => Object.assign(file.routines[0]!, { mood: 'good' }),
+      'Routine “Lever day” is not valid: check “mood”.',
+    ],
+    [
+      'a wrong value deep in a Session',
+      (file: Sample) => Object.assign(file.sessions[0]!.exercises[0]!.sets[0]!, { value: -1 }),
+      `Session of ${sessionDay} is not valid: check “exercises.0.sets.0.value”.`,
+    ],
+    [
+      'a missing name',
+      (file: Sample) => Reflect.deleteProperty(file.exercises[1]!, 'name'),
+      'Exercise number 2 is not valid: check “name”.',
+    ],
+    [
+      'a record that is no record',
+      (file: Sample) => Object.assign(file.routines, { 1: 'oops' }),
+      'Routine number 2 is not valid.',
+    ],
+    [
+      'an unknown field in the file itself',
+      (file: Sample) => Object.assign(file, { settings: {} }),
+      'The file is not valid: check “settings”.',
+    ],
+  ])('names the record at fault: %s', (_, change, message) => {
+    expect(refusalOf(change)).toBe(message)
+  })
+
+  it.each([
+    [
+      'the export date',
+      (file: Sample) => Object.assign(file, { exportedAt: 9e15 }),
+      'The file is not valid: check “exportedAt”.',
+    ],
+    [
+      'the start of a Session',
+      (file: Sample) => Object.assign(file.sessions[0]!, { startedAt: -9e15 }),
+      'Session number 1 is not valid: check “startedAt”.',
+    ],
+  ])('refuses a time that no date can show: %s', (_, change, message) => {
+    expect(refusalOf(change)).toBe(message)
+  })
+
+  it.each([
+    [
+      'a Routine',
+      (file: Sample) => file.exercises.splice(1, 1),
+      'Routine “Lever day” uses an Exercise that is not in the file.',
+    ],
+    [
+      'a Session',
+      (file: Sample) => {
+        file.routines.splice(0, 1)
+        file.exercises.splice(1, 1)
+      },
+      `Session of ${sessionDay} uses an Exercise that is not in the file.`,
+    ],
+  ])('refuses a missing Exercise of %s', (_, change, message) => {
+    expect(refusalOf(change)).toBe(message)
+  })
+
+  it('accepts a missing Exercise of a deleted record', () => {
+    const text = fileText((file) => {
+      const deletedAt = 1_797_800_000_000
+      Object.assign(file.routines[0]!, { deletedAt })
+      Object.assign(file.sessions[0]!, { deletedAt })
+      file.exercises.splice(1, 1)
+    })
+
+    expect(() => readImportFile(text)).not.toThrow()
+  })
+
+  it('refuses a record that is in the file twice', () => {
+    const message = refusalOf((file) => file.routines.push(structuredClone(file.routines[0]!)))
+
+    expect(message).toBe('Routine “Lever day” is in the file twice.')
+  })
+})
+
+describe('an older format version', () => {
+  /** As if versions 2 and 3 had followed: each step checks its own version first. */
+  const steps = [1, 2].map((version) => ({
+    schema: v.looseObject({ formatVersion: v.literal(version) }),
+    upgrade: (file: Record<string, unknown>) => ({
+      ...file,
+      formatVersion: version + 1,
+      path: `${(file.path as string | undefined) ?? ''}${version}>`,
+    }),
+  }))
+
+  it.each([
+    [1, '1>2>'],
+    [2, '2>'],
+    [3, undefined],
+  ])('takes version %i up one step at a time', (version, path) => {
+    const upgraded = upgradeFile({ formatVersion: version }, steps)
+
+    expect(upgraded).toEqual({ formatVersion: 3, ...(path && { path }) })
+  })
+
+  it('is checked against its own version before it is upgraded', () => {
+    const strict = [{ ...steps[0]!, schema: v.strictObject({ formatVersion: v.literal(1) }) }]
+
+    expect(() => upgradeFile({ formatVersion: 1, mood: 'good' }, strict)).toThrow(
+      'The file is not valid: check “mood”.',
+    )
+  })
+})
