@@ -15,7 +15,7 @@ describe('the database', () => {
     await db.open()
 
     expect(await db.exercises.toArray()).toEqual([{ id: 'a', name: 'Plank' }])
-    expect(await db.routines.toArray()).toEqual([{ id: 'b', name: 'Core' }])
+    expect(await db.routines.toArray()).toMatchObject([{ id: 'b', name: 'Core' }])
     expect(await db.sessions.toArray()).toEqual([])
   })
 })

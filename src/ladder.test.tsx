@@ -18,7 +18,7 @@ const steps = () =>
 async function openPrescription(user: UserEvent) {
   await startRoutine(user, 'Levers')
   await addNewExercise(user, 'Front lever', 'Seconds')
-  await click(user, /Front lever/)
+  await click(user, /^Front lever/)
 }
 
 /** Adds steps in the open ladder sheet, waiting for each. */
@@ -140,7 +140,7 @@ describe('a planned Progression step', () => {
     const { user } = renderApp('/')
     await planLevers(user, 'Tuck', 'Straddle')
 
-    expect(screen.getByRole('button', { name: /Front lever/ }).textContent).toContain(
+    expect(screen.getByRole('button', { name: /^Front lever/ }).textContent).toContain(
       '3 × 10 s · Tuck–Straddle',
     )
     await startLevers(user)
@@ -169,7 +169,7 @@ describe('a planned Progression step', () => {
   it('keeps its step in the ladder, also before the Routine is saved', async () => {
     const { user } = renderApp('/')
     await planLevers(user, 'Tuck')
-    await click(user, /Front lever/)
+    await click(user, /^Front lever/)
     await click(user, 'Progression steps')
 
     await click(user, 'Remove Tuck')
@@ -228,7 +228,7 @@ describe('the Progression step while logging', () => {
     await logAll(user)
     await user.click(screen.getByRole('link', { name: 'Home' }))
     await user.click(await screen.findByRole('link', { name: 'Levers' }))
-    await user.click(await screen.findByRole('button', { name: /Front lever/ }))
+    await user.click(await screen.findByRole('button', { name: /^Front lever/ }))
     await click(user, 'Progression steps')
 
     await click(user, 'Remove Straddle')
@@ -257,7 +257,7 @@ describe('what keeps a step in the ladder', () => {
   it('is also a step that was just unchosen, as the draft still holds it', async () => {
     const { user } = renderApp('/')
     await planLevers(user, 'Tuck')
-    await click(user, /Front lever/)
+    await click(user, /^Front lever/)
     await choose(user, 'Progression step from', '–')
     await choose(user, 'Progression step to', '–')
     await click(user, 'Progression steps')
@@ -275,7 +275,7 @@ describe('what keeps a step in the ladder', () => {
     cleanup()
     const again = renderApp('/')
     await again.user.click(await screen.findByRole('link', { name: 'Levers' }))
-    await again.user.click(await screen.findByRole('button', { name: /Front lever/ }))
+    await again.user.click(await screen.findByRole('button', { name: /^Front lever/ }))
     await click(again.user, 'Progression steps')
 
     await click(again.user, 'Remove Tuck')
@@ -294,7 +294,7 @@ describe('a ladder made after the Session started', () => {
     await circle('Set 1, 10 seconds')
     await user.click(screen.getByRole('link', { name: 'Back' }))
     await user.click(await screen.findByRole('link', { name: 'Levers' }))
-    await user.click(await screen.findByRole('button', { name: /Front lever/ }))
+    await user.click(await screen.findByRole('button', { name: /^Front lever/ }))
     await makeLadder(user, 'Tuck', 'Straddle')
     await click(user, 'Done')
     await user.click(screen.getByRole('link', { name: 'Back' }))

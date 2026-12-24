@@ -138,7 +138,7 @@ describe('a full disk', () => {
     const { user } = renderApp('/')
     await startRoutine(user, 'Core')
     await addNewExercise(user, 'Plank', 'Reps')
-    await user.click(screen.getByRole('button', { name: /Plank/ }))
+    await user.click(screen.getByRole('button', { name: /^Plank/ }))
     fillDisk()
 
     await user.type(screen.getByRole('textbox', { name: 'Exercise name' }), ' long')

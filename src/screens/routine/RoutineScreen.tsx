@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
 import { useExercises } from '../../data/exercises.ts'
-import { useRoutine } from '../../data/routines.ts'
+import { leastUsedColour } from '../../data/routineLook.ts'
+import { useRoutine, useRoutines } from '../../data/routines.ts'
 import { paths } from '../../routes.ts'
 import { useBusy } from '../../update/useBusy.ts'
 import { RoutineEditor } from './RoutineEditor.tsx'
@@ -10,8 +11,9 @@ import { useRoutineId } from './useRoutineId.ts'
 export function NewRoutineScreen() {
   useBusy()
   const exercises = useExercises()
-  if (!exercises) return null
-  return <RoutineEditor exercises={exercises} />
+  const routines = useRoutines()
+  if (!exercises || !routines) return null
+  return <RoutineEditor initialColour={leastUsedColour(routines)} exercises={exercises} />
 }
 
 export function EditRoutineScreen() {
@@ -27,6 +29,7 @@ export function EditRoutineScreen() {
     <RoutineEditor
       key={routine.id}
       routine={routine}
+      initialColour={routine.colour}
       exercises={exercises}
       onLeaving={() => setLeaving(true)}
     />

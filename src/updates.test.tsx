@@ -94,7 +94,12 @@ describe('A new version', { timeout: 15_000 }, () => {
   })
 
   it('waits while another tab shows an existing Routine', async () => {
-    const routine = await createRoutine({ name: 'Pull day', prescriptions: [] })
+    const routine = await createRoutine({
+      name: 'Pull day',
+      icon: 'strength',
+      colour: 1,
+      prescriptions: [],
+    })
 
     await expectWaitsFor(async () => {
       const tab = await otherTab(`/routines/${routine.id}`, 'Edit routine')

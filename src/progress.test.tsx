@@ -116,7 +116,7 @@ describe('the progress of an Exercise', () => {
     await train(user, 2, 'Plank', [20, 35])
     await train(user, 9, 'Plank', [30])
     await tab(user, 'Progress')
-    await user.click(await screen.findByRole('link', { name: /Plank/ }))
+    await user.click(await screen.findByRole('link', { name: /^Plank/ }))
 
     await heading('Plank')
     expect(screen.getByText('Best').parentElement?.textContent).toBe('Best35 s')
@@ -141,7 +141,7 @@ describe('the progress of an Exercise', () => {
     await makeRoutine(user, [['Pull-up', 'Reps']])
     await train(user, 2, 'Pull-up', [7])
     await tab(user, 'Progress')
-    await user.click(await screen.findByRole('link', { name: /Pull-up/ }))
+    await user.click(await screen.findByRole('link', { name: /^Pull-up/ }))
 
     const line = await chart('Pull-up, best Set per Session')
     expect(within(line).getAllByText('2 Mar 2026')).toHaveLength(1)
@@ -160,7 +160,7 @@ describe('the progress of an Exercise', () => {
 async function makeLadderRoutine(user: UserEvent) {
   await startRoutine(user, 'Training')
   await addNewExercise(user, 'Front lever', 'Seconds')
-  await click(user, /Front lever/)
+  await click(user, /^Front lever/)
   await click(user, 'Progression steps')
   const ladder = screen.getByRole('dialog', { name: 'Progression steps' })
   for (const step of ['Tuck', 'Straddle']) {

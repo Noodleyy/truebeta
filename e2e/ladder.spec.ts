@@ -15,7 +15,7 @@ test('a Progression ladder is made, put in order and logged', async ({
   await page.getByRole('radio', { name: 'Seconds' }).check()
   await page.getByRole('button', { name: 'Create exercise' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
-  await page.getByRole('button', { name: /Front lever/ }).click()
+  await page.getByRole('button', { name: /^Front lever/ }).click()
   await page.getByRole('button', { name: 'Progression steps' }).click()
   await expectSheet('Progression steps')
 

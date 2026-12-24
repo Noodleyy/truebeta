@@ -99,7 +99,7 @@ test('Added weight and Progression steps are told apart in Progress', async ({
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Front lever')
   await page.getByRole('radio', { name: 'Seconds' }).check()
   await page.getByRole('button', { name: 'Create exercise' }).click()
-  await page.getByRole('button', { name: /Front lever/ }).click()
+  await page.getByRole('button', { name: /^Front lever/ }).click()
   await page.getByRole('button', { name: 'Progression steps' }).click()
   for (const name of ['Tuck', 'Advanced straddle']) {
     await page.getByRole('textbox', { name: 'New step' }).fill(name)

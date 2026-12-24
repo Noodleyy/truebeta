@@ -39,6 +39,28 @@
   --color-routine-6-line: #b03a82;
 }
 
+/*
+ * The Routine colour of whatever carries `data-routine-colour`, and `accent` everywhere else.
+ * `inline`, so that each element reads it where it stands.
+ */
+@theme inline {
+  --color-routine: var(--routine-fill, var(--color-accent));
+  --color-on-routine: var(--routine-on, var(--color-on-accent));
+  --color-routine-line: var(--routine-line, var(--color-accent));
+}
+
+/* A filled shape in the Routine colour, with the border a light fill needs (docs/colours.md). */
+@utility routine-shape {
+  border: 2px solid var(--routine-line, var(--color-accent));
+  background-color: var(--routine-fill, var(--color-accent));
+  color: var(--routine-on, var(--color-on-accent));
+}
+
+/* The slightly irregular outline of a climbing hold (docs/colours.md). */
+@utility rounded-hold {
+  border-radius: 46% 54% 52% 48% / 53% 47% 53% 47%;
+}
+
 @layer theme {
   :root {
     color-scheme: light dark;
@@ -80,6 +102,42 @@
 }
 
 @layer base {
+  [data-routine-colour='1'] {
+    --routine-fill: var(--color-routine-1-fill);
+    --routine-on: var(--color-routine-1-on);
+    --routine-line: var(--color-routine-1-line);
+  }
+
+  [data-routine-colour='2'] {
+    --routine-fill: var(--color-routine-2-fill);
+    --routine-on: var(--color-routine-2-on);
+    --routine-line: var(--color-routine-2-line);
+  }
+
+  [data-routine-colour='3'] {
+    --routine-fill: var(--color-routine-3-fill);
+    --routine-on: var(--color-routine-3-on);
+    --routine-line: var(--color-routine-3-line);
+  }
+
+  [data-routine-colour='4'] {
+    --routine-fill: var(--color-routine-4-fill);
+    --routine-on: var(--color-routine-4-on);
+    --routine-line: var(--color-routine-4-line);
+  }
+
+  [data-routine-colour='5'] {
+    --routine-fill: var(--color-routine-5-fill);
+    --routine-on: var(--color-routine-5-on);
+    --routine-line: var(--color-routine-5-line);
+  }
+
+  [data-routine-colour='6'] {
+    --routine-fill: var(--color-routine-6-fill);
+    --routine-on: var(--color-routine-6-on);
+    --routine-line: var(--color-routine-6-line);
+  }
+
   body {
     background-color: var(--color-bg);
     color: var(--color-text);

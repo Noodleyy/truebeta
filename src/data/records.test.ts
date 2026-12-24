@@ -14,11 +14,21 @@ describe('stored records', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(1000)
     const { id: exerciseId } = await createExercise({ name: 'Plank', measureType: 'seconds' })
-    const { id: routineId } = await createRoutine({ name: 'Core', prescriptions: [] })
+    const { id: routineId } = await createRoutine({
+      name: 'Core',
+      icon: 'strength',
+      colour: 1,
+      prescriptions: [],
+    })
 
     vi.setSystemTime(2000)
     await renameExercise(exerciseId, 'Side plank')
-    await updateRoutine(routineId, { name: 'Abs', prescriptions: [] })
+    await updateRoutine(routineId, {
+      name: 'Abs',
+      icon: 'power',
+      colour: 2,
+      prescriptions: [],
+    })
 
     const exercises = renderHook(() => useExercises())
     const routine = renderHook(() => useRoutine(routineId))

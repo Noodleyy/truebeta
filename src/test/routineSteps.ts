@@ -12,7 +12,7 @@ export async function addNewExercise(user: UserEvent, name: string, measure: 'Re
   await user.type(within(sheet).getByRole('textbox', { name: 'New exercise' }), name)
   await user.click(within(sheet).getByRole('radio', { name: measure }))
   await user.click(within(sheet).getByRole('button', { name: 'Create exercise' }))
-  await screen.findByRole('button', { name: new RegExp(name) })
+  await screen.findByRole('button', { name: new RegExp(`^${name}`) })
 }
 
 export async function saveRoutine(user: UserEvent) {

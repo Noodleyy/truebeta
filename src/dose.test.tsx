@@ -18,7 +18,7 @@ async function type(user: UserEvent, name: string, value: string) {
 async function openPrescription(user: UserEvent) {
   await startRoutine(user, 'Pull day')
   await addNewExercise(user, 'Pull-up', 'Reps')
-  await click(user, /Pull-up/)
+  await click(user, /^Pull-up/)
 }
 
 async function startPullDay(user: UserEvent) {

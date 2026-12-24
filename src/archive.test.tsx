@@ -138,7 +138,7 @@ describe('tidying up Exercises', () => {
     await makeRoutine(app.user, 'Pull day', 'Pull-up')
     await train(app.user, 'Pull day', 'Pull-up')
     await follow(app.user, 'Progress')
-    await follow(app.user, /Pull-up/)
+    await follow(app.user, /^Pull-up/)
     await heading('Pull-up')
     return app
   }
@@ -171,7 +171,7 @@ describe('tidying up Exercises', () => {
     // But the Routine that has it is as it was.
     await follow(user, 'Home')
     await follow(user, 'Pull day')
-    expect(await screen.findByRole('button', { name: /Pull-up/ })).toBeDefined()
+    expect(await screen.findByRole('button', { name: /^Pull-up/ })).toBeDefined()
     await follow(user, 'Back')
     await train(user, 'Pull day', 'Pull-up')
 
@@ -228,7 +228,7 @@ describe('an old Undo, reached again with the browser', () => {
     await click(user, 'Undo')
 
     await follow(user, 'Pull day')
-    expect(await screen.findByRole('button', { name: /Pull-up/ })).toBeDefined()
+    expect(await screen.findByRole('button', { name: /^Pull-up/ })).toBeDefined()
   })
 })
 

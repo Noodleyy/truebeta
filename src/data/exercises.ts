@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import { plannedStepIds } from './ladder.ts'
 import { isLive } from './live.ts'
+import { move } from './move.ts'
 import { addRecord, changeRecord, updateRecord, type StoredRecord } from './records.ts'
 import { isKept } from './sessions.ts'
 
@@ -90,10 +91,5 @@ export function moveSteps(
   targetId: string,
   position: 'before' | 'after',
 ): Promise<void> {
-  return changeLadder(exerciseId, (ladder) => {
-    if (moved.has(targetId)) return ladder
-    const rest = ladder.filter((step) => !moved.has(step.id))
-    const at = rest.findIndex((step) => step.id === targetId) + (position === 'after' ? 1 : 0)
-    return rest.toSpliced(at, 0, ...ladder.filter((step) => moved.has(step.id)))
-  })
+  return changeLadder(exerciseId, (ladder) => move(ladder, moved, targetId, position))
 }

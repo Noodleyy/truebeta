@@ -13,7 +13,7 @@ test(
     await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
     await page.getByRole('button', { name: 'Create exercise' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
-    await page.getByRole('button', { name: /Pull-up/ }).click()
+    await page.getByRole('button', { name: /^Pull-up/ }).click()
     await expectSheet('Pull-up')
     await page.getByRole('textbox', { name: 'Added weight from' }).fill('2,5')
     await page.getByRole('button', { name: 'Increase rest from' }).click()

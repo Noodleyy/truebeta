@@ -3,7 +3,7 @@ import { Check, Flag, Minus, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
-import { useRoutineNames } from '../../data/routines.ts'
+import { useRoutinesById } from '../../data/routines.ts'
 import {
   addEmptySet,
   addSessionExercise,
@@ -12,6 +12,7 @@ import {
   useSession,
   type Session,
 } from '../../data/sessions.ts'
+import type { RoutineColour } from '../../data/routineLook.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -25,7 +26,7 @@ import { describeDose, describeRestAndTempo } from '../routine/dose.ts'
 import { describeValues, measureTypes } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
 import { AddedWeight } from './AddedWeight.tsx'
-import { sessionName } from './describeSession.ts'
+import { sessionName, sessionRoutine } from './describeSession.ts'
 import { ExerciseNote } from './ExerciseNote.tsx'
 import { ExercisesButton } from './ExercisesButton.tsx'
 import { hasExerciseOf, nextEmpty, placeIn, startPlace, type Position } from './position.ts'
@@ -43,16 +44,18 @@ export function LogScreen() {
 function SessionScreen({ id }: { id: string }) {
   const session = useSession(id)
   const exercises = useExercises()
-  const routineNames = useRoutineNames()
+  const routines = useRoutinesById()
   // Kept here, because removing the only Exercise changes the screen.
   const [removed, setRemoved] = useState<Removed>()
   if (session === null) return <Navigate to={paths.home()} replace />
-  if (!session || !exercises || !routineNames) return null
+  if (!session || !exercises || !routines) return null
+  const colour = sessionRoutine(session, routines)?.colour
   if (session.exercises.length === 0) {
     return (
       <ChooseFirst
         sessionId={session.id}
-        name={sessionName(session, routineNames)}
+        name={sessionName(session, routines)}
+        colour={colour}
         exercises={exercises}
         removed={removed}
         onRemoved={setRemoved}
@@ -62,6 +65,7 @@ function SessionScreen({ id }: { id: string }) {
   return (
     <SessionLogger
       session={session}
+      colour={colour}
       exercises={exercises}
       removed={removed}
       onRemoved={setRemoved}
@@ -73,12 +77,14 @@ function SessionScreen({ id }: { id: string }) {
 function ChooseFirst({
   sessionId,
   name,
+  colour,
   exercises,
   removed,
   onRemoved,
 }: {
   sessionId: string
   name: string
+  colour: RoutineColour | undefined
   exercises: Exercise[]
   removed: Removed | undefined
   onRemoved: (removed: Removed | undefined) => void
@@ -87,7 +93,7 @@ function ChooseFirst({
   const [choosing, setChoosing] = useState(!removed)
   const addButton = useRef<HTMLButtonElement>(null)
   return (
-    <Screen title={name} back={paths.home()}>
+    <Screen title={name} back={paths.home()} colour={colour}>
       <RemovedMessage
         sessionId={sessionId}
         removed={removed}
@@ -98,7 +104,7 @@ function ChooseFirst({
           ref={addButton}
           name="Add exercise"
           Icon={Plus}
-          variant="primary"
+          variant="routine"
           onClick={() => setChoosing(true)}
         />
         <IconLink to={paths.summary(sessionId)} name="Finish" Icon={Flag} variant="secondary" />
@@ -124,11 +130,13 @@ const toValue = (text: string) => (/^[1-9]\d*$/.test(text.trim()) ? Number(text)
 /** One Exercise fills the screen (docs/screens.md). */
 function SessionLogger({
   session,
+  colour,
   exercises,
   removed,
   onRemoved,
 }: {
   session: Session
+  colour: RoutineColour | undefined
   exercises: Exercise[]
   removed: Removed | undefined
   onRemoved: (removed: Removed | undefined) => void
@@ -156,6 +164,7 @@ function SessionLogger({
   const header = {
     title: exercise.name,
     back: paths.home(),
+    colour,
     action: (
       <ExercisesButton
         session={session}
@@ -309,7 +318,7 @@ function SessionLogger({
           type="submit"
           name="Log set"
           Icon={Check}
-          variant="primary"
+          variant="routine"
           className="min-h-16 w-full"
           // Not `disabled`: it stays focusable, so that it can be found and explained.
           aria-disabled={value === undefined}
@@ -328,7 +337,7 @@ function SessionProgress({ current, total }: { current: number; total: number })
           key={index}
           className={clsx(
             'flex-1 rounded-full border-t-8',
-            index <= current ? 'border-accent' : 'border-fill',
+            index <= current ? 'border-routine-line' : 'border-fill',
           )}
         />
       ))}
