@@ -52,6 +52,22 @@ afterEach(() => {
 })
 
 describe('the install card', () => {
+  it('waits for the Session to be finished, not just for something logged', async () => {
+    fakeBrowser()
+    const { user } = renderApp('/')
+    offerInstall()
+    await startRoutine(user, 'Core')
+    await addNewExercise(user, 'Plank', 'Reps')
+    await saveRoutine(user)
+    await user.click(await screen.findByRole('button', { name: 'Start Core' }))
+    await user.click(await screen.findByRole('button', { name: 'Log set' }))
+
+    await user.click(screen.getByRole('link', { name: 'Home' }))
+
+    await screen.findByRole('link', { name: /^Core .+, last done$/ })
+    expect(installButton()).toBeNull()
+  })
+
   it('appears on Home after the first finished Session, and starts the install dialog', async () => {
     fakeBrowser()
     const first = renderApp('/')
@@ -77,10 +93,10 @@ describe('a dismissed install card', () => {
     offerInstall()
     await first.user.click(await screen.findByRole('button', { name: 'Dismiss' }))
 
-    expect(installButton()).toBeNull()
+    await waitFor(() => expect(installButton()).toBeNull())
     // The card is gone with its button, so the focus moves to what took its place.
     const answer = await screen.findByText(/still install it from settings/i)
-    expect(document.activeElement).toBe(answer)
+    await waitFor(() => expect(document.activeElement).toBe(answer))
     first.unmount()
 
     const { user } = renderApp('/')
@@ -93,8 +109,8 @@ describe('a dismissed install card', () => {
 
     expect(prompt).toHaveBeenCalledTimes(1)
     const said = await screen.findByText(/being installed/i)
-    expect(document.activeElement).toBe(said)
-    expect(installButton()).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(said))
+    await waitFor(() => expect(installButton()).toBeNull())
   })
 
   it('says so when the install dialog is closed without installing', async () => {
@@ -105,7 +121,7 @@ describe('a dismissed install card', () => {
     await user.click(await screen.findByRole('button', { name: 'Install app' }))
 
     const said = await screen.findByText(/not installed/i)
-    expect(document.activeElement).toBe(said)
+    await waitFor(() => expect(document.activeElement).toBe(said))
   })
 })
 
@@ -118,16 +134,18 @@ describe('Firefox for Android', () => {
     const { user } = await finishASession()
 
     await user.click(await screen.findByRole('button', { name: 'Install app' }))
+    await screen.findByRole('dialog', { name: 'Install the app' })
     expect(steps().map((step) => step.textContent)).toEqual([
       'Open the menu of Firefox',
       'Tap “Add to Home screen”',
     ])
     await user.click(within(guide()).getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
-    expect(installButton()).toBeNull()
+    await waitFor(() => expect(installButton()).toBeNull())
 
     await user.click(screen.getByRole('link', { name: 'Settings' }))
     await user.click(await screen.findByRole('button', { name: 'Install app' }))
+    await screen.findByRole('dialog', { name: 'Install the app' })
     expect(steps()).toHaveLength(2)
   })
 })
@@ -173,7 +191,7 @@ describe.each([
 
     await user.click(screen.getByRole('link', { name: 'Settings' }))
     await user.click(await screen.findByRole('button', { name: 'Install app' }))
-    const guide = screen.getByRole('dialog', { name: 'Install the app' })
+    const guide = await screen.findByRole('dialog', { name: 'Install the app' })
     expect(within(guide).getAllByRole('listitem')).toHaveLength(3)
     expect(within(guide).getByText(/after 7 days without use/i)).toBeDefined()
   })

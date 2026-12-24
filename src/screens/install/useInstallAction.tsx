@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useInstall } from '../../install/useInstall.ts'
+import { InstallGuide } from './InstallGuide.tsx'
 
 const promptAnswers = {
   accepted: 'The app is being installed.',
@@ -23,7 +24,8 @@ export function useInstallAction() {
     answer,
     setAnswer,
     install: () => void install(),
-    guideOpen,
-    closeGuide: () => setGuideOpen(false),
+    guide: guideOpen && way && way !== 'prompt' && (
+      <InstallGuide way={way} onClose={() => setGuideOpen(false)} />
+    ),
   }
 }

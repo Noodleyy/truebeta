@@ -65,6 +65,7 @@ export function useInstall() {
 }
 
 // Device-only state: it is not in the Export file.
+const finishedKey = 'session-finished'
 const dismissedKey = 'install-card-dismissed'
 const skippedKey = 'install-screen-skipped'
 
@@ -84,13 +85,23 @@ function remember(key: string) {
   }
 }
 
-export function useCardDismissal() {
-  const [dismissed, setDismissed] = useState(() => isRemembered(dismissedKey))
-  const dismiss = () => {
-    remember(dismissedKey)
-    setDismissed(true)
+/** A flag on this device, and how to set it. */
+function useRemembered(key: string) {
+  const [isSet, setSet] = useState(() => isRemembered(key))
+  const set = () => {
+    remember(key)
+    setSet(true)
   }
-  return { dismissed, dismiss }
+  return [isSet, set] as const
+}
+
+/** A Session has no status, so the app remembers that the summary of one has shown. */
+export const rememberFinishedSession = () => remember(finishedKey)
+
+export function useInstallCard() {
+  const [finished] = useRemembered(finishedKey)
+  const [dismissed, dismiss] = useRemembered(dismissedKey)
+  return { due: finished && !dismissed, dismiss }
 }
 
 /**
@@ -98,11 +109,7 @@ export function useCardDismissal() {
  * we cannot test on a real iOS device.
  */
 export function useIosFirstVisit() {
-  const [skipped, setSkipped] = useState(() => isRemembered(skippedKey))
+  const [skipped, skip] = useRemembered(skippedKey)
   const { way } = useInstall()
-  const skip = () => {
-    remember(skippedKey)
-    setSkipped(true)
-  }
   return { asking: way === 'ios' && !skipped, skip }
 }

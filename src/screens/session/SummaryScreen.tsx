@@ -16,6 +16,7 @@ import {
   type SessionExercise,
 } from '../../data/sessions.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
+import { rememberFinishedSession } from '../../install/useInstall.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -43,6 +44,10 @@ export function SummaryScreen() {
   const session = useSession(useSessionId())
   const exercises = useExercises()
   const routines = useRoutinesById()
+  const finished = !!session && isKept(session)
+  useEffect(() => {
+    if (finished) rememberFinishedSession()
+  }, [finished])
   // Its screen is on the way out: it must not send the athlete Home first.
   const [deleting, setDeleting] = useState(false)
   if (session === null) return deleting ? null : <Navigate to={paths.home()} replace />

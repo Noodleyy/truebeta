@@ -1,12 +1,11 @@
 import { MonitorDown } from 'lucide-react'
 import { Button } from '../../ui/Button.tsx'
 import { Answer } from './Answer.tsx'
-import { InstallGuide } from './InstallGuide.tsx'
-import { useInstallAction } from './useInstallAction.ts'
+import { useInstallAction } from './useInstallAction.tsx'
 
 /** Installing in Settings: there whatever was done with the card on Home. */
 export function InstallSetting() {
-  const { way, answer, install, guideOpen, closeGuide } = useInstallAction()
+  const { way, answer, install, guide } = useInstallAction()
 
   if (answer) return <Answer>{answer}</Answer>
   if (!way) return null
@@ -16,7 +15,7 @@ export function InstallSetting() {
       <Button name="Install app" Icon={MonitorDown} className="px-4" onClick={install}>
         Install app
       </Button>
-      {guideOpen && way !== 'prompt' && <InstallGuide way={way} onClose={closeGuide} />}
+      {guide}
     </div>
   )
 }

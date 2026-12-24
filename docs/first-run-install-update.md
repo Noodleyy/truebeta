@@ -28,7 +28,7 @@ The same style, but quieter: a faint Session row in History and a faint chart li
 | iPhone and iPad, not installed | A screen before any data is entered, see below |
 | Firefox on desktop, other browsers without the event, and the installed app | Nothing |
 
-- **The card** appears on Home after the first finished Session, which is the first one in History, as a Session has no status. It can be dismissed and then never comes back. Installing stays available in Settings wherever the table offers it.
+- **The card** appears on Home after the first finished Session, meaning its summary has shown, as a Session has no status. It can be dismissed and then never comes back. Installing stays available in Settings wherever the table offers it.
 - **iPhone and iPad**: the first visit shows the install steps and the reason: Safari deletes a tab's data after 7 days without use, and data probably does not move to the installed app. A small option continues without installing. It is not a hard block, because we cannot test on a real iOS device.
 
 ## Trust signals
