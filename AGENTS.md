@@ -1,10 +1,14 @@
 # AGENTS.md
 
+## Development stage
+
+The app is still in development and nobody uses it: there is no data worth keeping. A change may drop or break stored data and old export files, with no migration or backward compatibility. This lasts until real data is entered; remove this section then.
+
 ## Agent skills
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for `Noodleyy/boulderingtrainnig`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for `Noodleyy/truebeta`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

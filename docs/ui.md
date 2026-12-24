@@ -1,6 +1,6 @@
 # UI: styling, components and accessibility
 
-How the app is styled and how UI components are built. Decided in [Styling and component approach](https://github.com/Noodleyy/boulderingtrainnig/issues/13). Every choice here must also pass the CSP in `docs/deployment.md`.
+How the app is styled and how UI components are built. Decided in [Styling and component approach](https://github.com/Noodleyy/truebeta/issues/13). Every choice here must also pass the CSP in `docs/deployment.md`.
 
 ## Styling
 

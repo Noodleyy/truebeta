@@ -1,6 +1,6 @@
 # First run, install and updates
 
-How the app welcomes a new user, gets installed, shows that data is local and safe, and updates itself. Decided in [First run, install and update experience](https://github.com/Noodleyy/boulderingtrainnig/issues/26). The principles of `docs/screens.md` apply: very little text, icons first, one thing at a time. Quoted UI texts are examples, not final copy.
+How the app welcomes a new user, gets installed, shows that data is local and safe, and updates itself. Decided in [First run, install and update experience](https://github.com/Noodleyy/truebeta/issues/26). The principles of `docs/screens.md` apply: very little text, icons first, one thing at a time. Quoted UI texts are examples, not final copy.
 
 ## First run
 
