@@ -47,7 +47,7 @@ One occasion of training, recording what was actually done; when started from a 
 _Avoid_: Workout, training, log entry
 
 **Session exercise**:
-One Exercise as done within a Session: its Sets, one Added weight, one Progression step and a note.
+One Exercise as done within a Session: its Sets, one Added weight, one Progression step, an optional RPE and a note.
 _Avoid_: Entry, log, performed exercise
 
 **Archived**:
@@ -57,6 +57,24 @@ _Avoid_: Deleted, hidden, inactive
 **Set**:
 One continuous effort within a Session, recording the reps done or the seconds held.
 _Avoid_: Round, attempt
+
+**RPE**:
+How hard a Session exercise felt to the athlete, as a whole number from 1 to 10; always optional.
+_Avoid_: Effort, intensity, difficulty
+
+**Rest timer**:
+The clock that runs after a Set is logged, against the rest in the Prescription; it never logs or starts anything.
+_Avoid_: Break, pause, countdown
+
+**Hold timer**:
+The clock the athlete starts to measure the Hold time of one Set; it proposes a number and never logs it.
+_Avoid_: Stopwatch, countdown
+
+### Appearance
+
+**Palette**:
+A named set of colours for the whole app, with a light and a dark version, that the athlete chooses: Sunset or Pastel.
+_Avoid_: Theme, skin, colour scheme
 
 ### Backup
 
