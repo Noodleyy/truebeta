@@ -1,6 +1,7 @@
 import { useExercises } from '../../data/exercises.ts'
 import { stepRuns, useProgress } from '../../data/progress.ts'
 import { paths } from '../../routes.ts'
+import { EmptyHint } from '../../ui/EmptyHint.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { ArchivedGroup } from '../ArchivedGroup.tsx'
@@ -23,6 +24,17 @@ export function ProgressScreen() {
   return (
     <Screen title="Progress">
       <PutAwayMessage />
+      {progress?.length === 0 && (
+        <EmptyHint
+          picture={
+            <svg viewBox="0 0 100 40" className="w-full fill-none stroke-accent stroke-2">
+              <polyline points="2,34 22,28 40,30 58,18 76,20 98,6" />
+            </svg>
+          }
+        >
+          Your progress will show up here.
+        </EmptyHint>
+      )}
       {current.length > 0 && (
         <ul aria-label="Exercises" className="divide-y divide-edge rounded-2xl bg-card">
           {current.map(({ exercise, results }) => (

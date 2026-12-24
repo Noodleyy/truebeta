@@ -30,7 +30,13 @@ const choices = [
 ] as const
 
 /** Picking an Export file, seeing what it will change, and importing it: Merge or Replace. */
-export function OpenBackup({ saveExport }: { saveExport: () => Promise<void> }) {
+export function OpenBackup({
+  saveExport,
+  onPick,
+}: {
+  saveExport: () => Promise<void>
+  onPick?: () => void
+}) {
   const [opened, setOpened] = useState<Opened>()
   const [fault, setFault] = useState<string>()
   const [done, setDone] = useState<string>()
@@ -59,7 +65,10 @@ export function OpenBackup({ saveExport }: { saveExport: () => Promise<void> }) 
         Icon={Upload}
         accept=".json,application/json"
         buttonRef={buttonRef}
-        onFile={(file) => void read(file)}
+        onFile={(file) => {
+          onPick?.()
+          void read(file)
+        }}
       />
       <p role="status">{done}</p>
       {fault && <Alert>{fault}</Alert>}
