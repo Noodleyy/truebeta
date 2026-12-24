@@ -30,6 +30,7 @@ import { sessionName, sessionRoutine } from './describeSession.ts'
 import { ExerciseNote } from './ExerciseNote.tsx'
 import { ExercisesButton } from './ExercisesButton.tsx'
 import {
+  finishedState,
   hasExerciseOf,
   nextEmpty,
   placeIn,
@@ -233,7 +234,7 @@ function SessionLogger({
       )
       const next = nextEmpty(after, position)
       if (next) setPosition(next)
-      else await navigate(paths.summary(session.id))
+      else await navigate(paths.summary(session.id), { state: finishedState(from) })
     })
   }
 

@@ -49,6 +49,26 @@
   --color-routine-line: var(--routine-line, var(--color-accent));
 }
 
+/* A hold that drops through the whole screen, once, when a Session is finished. */
+@theme {
+  --animate-fall: fall 1.6s ease-in both;
+
+  @keyframes fall {
+    from {
+      translate: 0 -2rem;
+      rotate: 0deg;
+    }
+    70% {
+      opacity: 1;
+    }
+    to {
+      translate: 0 80dvh;
+      rotate: 300deg;
+      opacity: 0;
+    }
+  }
+}
+
 /* A filled shape in the Routine colour, with the border a light fill needs (docs/colours.md). */
 @utility routine-shape {
   border: 2px solid var(--routine-line, var(--color-accent));

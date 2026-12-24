@@ -57,7 +57,7 @@ describe('tidying up Routines', () => {
     await makeRoutine(user, 'Pull day', 'Pull-up')
     await makeRoutine(user, 'Legs', 'Squat')
     await train(user, 'Pull day', 'Pull-up')
-    await follow(user, 'Pull day')
+    await follow(user, /^Pull day/)
     await heading('Edit routine')
     expect(screen.queryByRole('button', { name: 'Delete routine' })).toBeNull()
 
@@ -67,11 +67,11 @@ describe('tidying up Routines', () => {
     expect(screen.getByRole('status').textContent).toBe('Pull day archived')
     expect(await routineNames()).toEqual(['Legs'])
     await click(user, 'Undo')
-    await screen.findByRole('link', { name: 'Pull day' })
+    await screen.findByRole('link', { name: /^Pull day/ })
     // The message leaves by a navigation to Home, which would undo a link followed before it.
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
 
-    await follow(user, 'Pull day')
+    await follow(user, /^Pull day/)
     await click(user, 'Archive routine')
     await heading('Home')
     await follow(user, 'History')
@@ -85,7 +85,7 @@ describe('tidying up Routines', () => {
     await user.click(within(group).getByText('Archived'))
     await click(user, 'Bring back Pull day')
 
-    expect(await screen.findByRole('link', { name: 'Pull day' })).toBeDefined()
+    expect(await screen.findByRole('link', { name: /^Pull day/ })).toBeDefined()
     expect(screen.queryByText('Archived')).toBeNull()
   })
 })
@@ -173,7 +173,7 @@ describe('tidying up Exercises', () => {
 
     // But the Routine that has it is as it was.
     await follow(user, 'Home')
-    await follow(user, 'Pull day')
+    await follow(user, /^Pull day/)
     expect(await screen.findByRole('button', { name: /^Pull-up/ })).toBeDefined()
     await follow(user, 'Back')
     await train(user, 'Pull day', 'Pull-up')

@@ -1,6 +1,6 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -34,7 +34,8 @@ import {
   sessionRoutine,
   toDateTimeField,
 } from './describeSession.ts'
-import type { FromSummary } from './position.ts'
+import { FallingHolds } from './FallingHolds.tsx'
+import type { Finished, FromSummary } from './position.ts'
 import { useSessionId } from './useSessionId.ts'
 
 export function SummaryScreen() {
@@ -70,6 +71,17 @@ function describeSets(sets: LoggedSet[]) {
     .join(', ')
 }
 
+/** Once: a reload, or the way back to the summary, does not count as finishing again. */
+function useJustFinished(sessionId: string) {
+  const navigate = useNavigate()
+  const state = useLocation().state as Finished | null
+  const [finished] = useState(state?.finished === true)
+  useEffect(() => {
+    if (finished) void navigate(paths.summary(sessionId), { replace: true })
+  }, [finished, navigate, sessionId])
+  return finished
+}
+
 /** What was logged, shown after the last Exercise and from History. */
 function Summary({
   session,
@@ -90,6 +102,7 @@ function Summary({
   const [note, setNote] = useState(session.note)
   const [start, setStart] = useState(toDateTimeField(session.startedAt))
   const { error, saveEach } = useSave()
+  const finished = useJustFinished(session.id)
 
   // Without a question first: History offers to undo it.
   const remove = () =>
@@ -163,6 +176,9 @@ function Summary({
         )
       }
     >
+      {finished && session.exercises.some((each) => loggedSets(each).length > 0) && (
+        <FallingHolds />
+      )}
       {deletion.error && <Alert>{deletion.error}</Alert>}
       <TextField
         label="Date and time"

@@ -12,12 +12,14 @@ import { Screen } from '../ui/Screen.tsx'
 import { useApplyUpdate } from '../update/useApplyUpdate.ts'
 import { ArchivedGroup } from './ArchivedGroup.tsx'
 import { PutAwayMessage } from './PutAwayMessage.tsx'
-import { sessionName, sessionRoutine } from './session/describeSession.ts'
+import { isSameDay, sessionDate, sessionName, sessionRoutine } from './session/describeSession.ts'
 import { useSave } from './useSave.ts'
+import { WeekRow } from './WeekRow.tsx'
 
 export function HomeScreen() {
   const navigate = useNavigate()
   const routines = useRoutines()
+  const sessions = useSessions()
   const current = routines?.filter((routine) => !routine.archived) ?? []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
@@ -37,27 +39,19 @@ export function HomeScreen() {
       action={<IconLink to={paths.settings()} name="Settings" Icon={Settings} />}
     >
       <PutAwayMessage />
+      <WeekRow />
       <Continue />
       {error && <Alert>{error}</Alert>}
       {current.length > 0 && (
         <ul aria-label="Routines" className="divide-y divide-edge rounded-2xl bg-card">
           {current.map((routine) => (
-            <li
+            <RoutineRow
               key={routine.id}
-              data-routine-colour={routine.colour}
-              className="flex items-center gap-2 pr-2"
-            >
-              <ListLink to={paths.routine(routine.id)} row className="min-w-0 flex-1 font-bold">
-                <RoutineBadge icon={routine.icon} colour={routine.colour} />
-                <span className="min-w-0 break-words">{routine.name}</span>
-              </ListLink>
-              <IconButton
-                name={`Start ${routine.name}`}
-                Icon={Play}
-                variant="routine"
-                onClick={() => void start(routine)}
-              />
-            </li>
+              routine={routine}
+              // The latest start first, so the first one found is the last time.
+              last={sessions?.find((session) => session.routineId === routine.id)}
+              onStart={() => void start(routine)}
+            />
           ))}
         </ul>
       )}
@@ -75,11 +69,45 @@ export function HomeScreen() {
   )
 }
 
+/** Opens the Routine, or starts it in one tap. */
+function RoutineRow({
+  routine,
+  last,
+  onStart,
+}: {
+  routine: Routine
+  /** Its latest Session, if it has one. */
+  last: Session | undefined
+  onStart: () => void
+}) {
+  return (
+    <li data-routine-colour={routine.colour} className="flex items-center gap-2 pr-2">
+      <ListLink to={paths.routine(routine.id)} row className="min-w-0 flex-1">
+        <RoutineBadge icon={routine.icon} colour={routine.colour} />
+        <span className="flex min-w-0 flex-col">
+          <span className="font-bold break-words">{routine.name}</span>
+          {last && (
+            <>
+              {/* Keeps the two apart in the link's name. */}{' '}
+              <span className="text-muted">
+                {sessionDate(last)}
+                {/* After what is shown: the link's name has to start with that. */}
+                <span className="sr-only">, last done</span>
+              </span>
+            </>
+          )}
+        </span>
+      </ListLink>
+      <IconButton name={`Start ${routine.name}`} Icon={Play} variant="routine" onClick={onStart} />
+    </li>
+  )
+}
+
 /** Back to the Session that was started last, if that was today. */
 function Continue() {
   const latest = useSessions()?.[0]
   const routines = useRoutinesById()
-  if (!latest || !routines || !isToday(latest.startedAt)) return null
+  if (!latest || !routines || !isSameDay(latest.startedAt, new Date())) return null
   return (
     <div
       data-routine-colour={sessionRoutine(latest, routines)?.colour}
@@ -95,5 +123,3 @@ function Continue() {
     </div>
   )
 }
-
-const isToday = (time: number) => new Date(time).toDateString() === new Date().toDateString()

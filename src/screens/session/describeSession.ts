@@ -8,6 +8,10 @@ export const sessionRoutine = (session: Session, routines: Map<string, Routine>)
 export const sessionName = (session: Session, routines: Map<string, Routine>) =>
   sessionRoutine(session, routines)?.name || 'Session'
 
+/** Whether two moments fall on the same day, in local time. */
+export const isSameDay = (a: number | Date, b: number | Date) =>
+  new Date(a).toDateString() === new Date(b).toDateString()
+
 export const describeAddedWeight = (kg: number) => `${kg} kg`
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {

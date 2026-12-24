@@ -33,7 +33,7 @@ test('used things are archived and brought back, unused ones are deleted', async
   await expect(page.getByRole('button', { name: /^Set 1, 5/ })).toBeVisible()
 
   await page.getByRole('link', { name: 'Home' }).click()
-  await page.getByRole('link', { name: 'Pull day', exact: true }).click()
+  await page.getByRole('link', { name: /^Pull day/ }).click()
   await expectScreen('Edit routine')
   await page.getByRole('button', { name: 'Archive routine' }).click()
   await expect(page.getByRole('status')).toHaveText('Pull day archived')

@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
 import { ArrowLeftRight, Check, Flag, ListOrdered, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 import type { Exercise } from '../../data/exercises.ts'
 import {
   addSessionExercise,
@@ -19,7 +20,7 @@ import { ListRow } from '../../ui/ListRow.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { AddExerciseSheet } from '../routine/AddExerciseSheet.tsx'
 import { useSave } from '../useSave.ts'
-import { placeIn, type Position } from './position.ts'
+import { finishedState, placeIn, type FromSummary, type Position } from './position.ts'
 import type { Removed } from './RemovedMessage.tsx'
 
 /** The button for all Exercises of the Session, and its sheets: jump, add, swap, remove, finish. */
@@ -123,6 +124,7 @@ function ExerciseList({
   onClose: () => void
 }) {
   const { error, save } = useSave()
+  const from = useLocation().state as FromSummary | null
   return (
     <Sheet title="Exercises" onClose={onClose}>
       <ul aria-label="In this session" className="divide-y divide-edge rounded-2xl bg-fill">
@@ -171,7 +173,13 @@ function ExerciseList({
       {error && <Alert>{error}</Alert>}
       <div className="flex justify-center gap-4">
         <IconButton name="Add exercise" Icon={Plus} onClick={onAdd} />
-        <IconLink to={paths.summary(session.id)} name="Finish" Icon={Flag} variant="secondary" />
+        <IconLink
+          to={paths.summary(session.id)}
+          state={finishedState(from)}
+          name="Finish"
+          Icon={Flag}
+          variant="secondary"
+        />
       </div>
     </Sheet>
   )
