@@ -48,3 +48,36 @@ test('a backup is opened from Settings, previewed and merged', async ({
   await page.getByRole('link', { name: 'Home' }).click()
   await expect(page.getByRole('link', { name: /Lever day/ })).toBeVisible()
 })
+
+test('all data is replaced by a backup, after saving the current data', async ({
+  page,
+  expectScreen,
+  expectSheet,
+}) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'New routine' }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill('Core')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('link', { name: 'Settings' }).click()
+
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Open backup' }).click()
+  await (await choosing).setFiles('src/test/fixtures/export-v1.json')
+  // The label is the large target around the radio button.
+  await page.getByRole('radio', { name: 'Replace' }).check()
+  await expectSheet('Open backup')
+
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save current data' }).click()
+  await downloading
+  await expect(page.getByText('Current data saved')).toBeVisible()
+  await page.getByRole('button', { name: 'Replace' }).click()
+
+  await expect(page.getByText('All data replaced')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open backup' })).toBeFocused()
+  await expectScreen('Settings')
+
+  await page.getByRole('link', { name: 'Home' }).click()
+  await expect(page.getByRole('link', { name: /Lever day/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Core/ })).toHaveCount(0)
+})

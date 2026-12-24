@@ -155,13 +155,12 @@ function recordsAfter<T extends StoredRecord>(local: T[], changes: Map<string, C
   return [...local.filter((record) => !changes.has(record.id)), ...results]
 }
 
-/** What a Merge of this file would do. It reads only, so it also serves as the preview. */
-async function planMerge(file: ExportFile) {
-  const local = {
-    exercises: await db.exercises.toArray(),
-    routines: await db.routines.toArray(),
-    sessions: await db.sessions.toArray(),
-  }
+type Records = Pick<ExportFile, 'exercises' | 'routines' | 'sessions'>
+
+const noRecords: Records = { exercises: [], routines: [], sessions: [] }
+
+/** What importing this file into these records would do. It writes nothing. */
+function planImport(local: Records, file: ExportFile) {
   const exercises = matchById(local.exercises, file.exercises)
   const routines = matchById(local.routines, file.routines)
   const sessions = matchById(local.sessions, file.sessions)
@@ -187,7 +186,17 @@ async function planMerge(file: ExportFile) {
   return { exercises, routines, sessions }
 }
 
-function count(plan: Awaited<ReturnType<typeof planMerge>>): MergeCounts {
+/** It reads only, so it also serves as the preview. */
+async function planMerge(file: ExportFile) {
+  const local = {
+    exercises: await db.exercises.toArray(),
+    routines: await db.routines.toArray(),
+    sessions: await db.sessions.toArray(),
+  }
+  return planImport(local, file)
+}
+
+function count(plan: ReturnType<typeof planImport>): MergeCounts {
   const counts: MergeCounts = { new: 0, updated: 0, deleted: 0, unchanged: 0 }
   const changes: Change<StoredRecord>[] = [
     ...plan.exercises.values(),
@@ -222,6 +231,23 @@ export function mergeImportFile(file: ExportFile): Promise<void> {
       await db.exercises.bulkPut(changed(plan.exercises))
       await db.routines.bulkPut(changed(plan.routines))
       await db.sessions.bulkPut(changed(plan.sessions))
+    }),
+  )
+}
+
+/**
+ * Really removes everything, tombstones too, and puts the file's records in its place: the one
+ * exception to the soft delete (ADR 0003).
+ */
+export function replaceWithImportFile(file: ExportFile): Promise<void> {
+  return write(() =>
+    db.transaction('rw', tables(), async () => {
+      // As a Merge into a device without data, so that a used Exercise comes back here too.
+      const plan = planImport(noRecords, file)
+      await Promise.all(tables().map((table) => table.clear()))
+      await db.exercises.bulkAdd(changed(plan.exercises))
+      await db.routines.bulkAdd(changed(plan.routines))
+      await db.sessions.bulkAdd(changed(plan.sessions))
     }),
   )
 }

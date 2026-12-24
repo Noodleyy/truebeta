@@ -8,6 +8,7 @@ import { renderApp } from './test/renderApp.tsx'
 import { busyLock } from './update/useBusy.ts'
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -110,5 +111,82 @@ describe('opening a backup', () => {
     await user.click(within(await preview()).getByRole('button', { name: 'Close' }))
 
     await waitFor(async () => expect(await isFree()).toBe(true))
+  })
+})
+
+/** A Routine that is not in the sample file, so a Replace removes it and a Merge keeps it. */
+const madeLater = { ...sample.routines[0]!, id: 'made-later', name: 'Made later' }
+
+const warning = /removes all data on this device/i
+
+async function chooseReplace() {
+  await db.table('routines').add(madeLater)
+  const app = await open()
+  const sheet = within(await preview())
+  await app.user.click(sheet.getByRole('radio', { name: 'Replace' }))
+  return { ...app, sheet }
+}
+
+describe('replacing all data with a backup', () => {
+  it('is a separate choice next to Merge, which is chosen at first', async () => {
+    await open()
+
+    const sheet = within(await preview())
+    expect(sheet.getByRole<HTMLInputElement>('radio', { name: 'Merge' }).checked).toBe(true)
+    expect(sheet.getByRole<HTMLInputElement>('radio', { name: 'Replace' }).checked).toBe(false)
+    expect(sheet.queryByText(warning)).toBeNull()
+    expect(sheet.queryByRole('button', { name: 'Replace' })).toBeNull()
+  })
+
+  it('warns before anything happens, without the counts of a Merge', async () => {
+    const { sheet } = await chooseReplace()
+
+    expect(sheet.getByText(warning)).toBeDefined()
+    expect(sheet.getByRole('button', { name: 'Replace', description: warning })).toBeDefined()
+    expect(sheet.queryByRole('listitem')).toBeNull()
+    expect(sheet.queryByRole('button', { name: 'Merge' })).toBeNull()
+    expect(await db.routines.count()).toBe(1)
+  })
+
+  it('leaves only what the backup holds, also when saving first is skipped', async () => {
+    const { user, sheet } = await chooseReplace()
+
+    await user.click(sheet.getByRole('button', { name: 'Replace' }))
+
+    expect(await screen.findByText('All data replaced')).toBeDefined()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open backup' })),
+    )
+    expect(await db.routines.get(madeLater.id)).toBeUndefined()
+    expect(await db.exercises.count()).toBe(3)
+  })
+
+  it('offers to save the current data first, and stays open after it', async () => {
+    let saved: Blob | undefined
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      saved = blob as Blob
+      return 'blob:backup'
+    })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const { user, sheet } = await chooseReplace()
+
+    await user.click(sheet.getByRole('button', { name: 'Save current data' }))
+
+    expect(await sheet.findByText('Current data saved')).toBeDefined()
+    expect(await saved!.text()).toContain('Made later')
+    expect(screen.getByText(/^Last backup: /)).toBeDefined()
+    expect(await db.routines.count()).toBe(1)
+  })
+
+  it('says so when it could not be saved, and keeps the data', async () => {
+    const { user, sheet } = await chooseReplace()
+    vi.spyOn(db.sessions, 'bulkAdd').mockRejectedValueOnce(new Error('broken'))
+
+    await user.click(sheet.getByRole('button', { name: 'Replace' }))
+
+    expect((await sheet.findByRole('alert')).textContent).toMatch(/was not saved/i)
+    expect(await db.routines.toArray()).toEqual([madeLater])
+    expect(await db.exercises.count()).toBe(0)
   })
 })

@@ -98,7 +98,7 @@ function Backup() {
         The backup file is not encrypted.
       </p>
       {error && <Alert>{error}</Alert>}
-      <OpenBackup />
+      <OpenBackup saveExport={saveExport} />
     </div>
   )
 }
