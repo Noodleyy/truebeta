@@ -1,5 +1,5 @@
 import { Undo2 } from 'lucide-react'
-import type { Ref } from 'react'
+import { useId, type Ref } from 'react'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
 import { useSave } from './useSave.ts'
@@ -16,6 +16,7 @@ export function UndoMessage({
   undoRef?: Ref<HTMLButtonElement>
 }) {
   const { error, save } = useSave()
+  const messageId = useId()
   return (
     <>
       <div
@@ -26,11 +27,18 @@ export function UndoMessage({
         }
       >
         {/* Always there, so that a screen reader hears it change. */}
-        <p role="status" className="min-w-0 break-words">
+        <p id={messageId} role="status" className="min-w-0 break-words">
           {message}
         </p>
         {message !== undefined && (
-          <IconButton ref={undoRef} name="Undo" Icon={Undo2} onClick={() => void save(onUndo)} />
+          <IconButton
+            ref={undoRef}
+            name="Undo"
+            Icon={Undo2}
+            // Says what it undoes to a screen reader that lands on it.
+            aria-describedby={messageId}
+            onClick={() => void save(onUndo)}
+          />
         )}
       </div>
       {error && <Alert>{error}</Alert>}

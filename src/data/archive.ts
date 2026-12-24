@@ -73,21 +73,39 @@ export function putAway(
 }
 
 /**
- * Also undoes a deletion. An Exercise of a Routine may have been deleted since the Routine was: it
- * comes back as Archived, as after an import (ADR 0006).
+ * An Exercise may have been deleted while nothing referred to it: it comes back as Archived, as
+ * after an import (ADR 0006).
  */
+async function bringBackExercises(ids: string[]) {
+  for (const exercise of await db.exercises.bulkGet(ids)) {
+    if (exercise && !isLive(exercise)) {
+      await restoreRecord(tables.exercise, exercise.id, { archived: true })
+    }
+  }
+}
+
+/** Also undoes a deletion. */
 export function bringBack(kind: Kind, id: string): Promise<void> {
   return write(() =>
     db.transaction('rw', [db.exercises, db.routines], async () => {
       await restoreRecord(tables[kind], id, { archived: false })
       if (kind !== 'routine') return
       const routine = await db.routines.get(id)
-      const ids = routine?.prescriptions.map((each) => each.exerciseId) ?? []
-      for (const exercise of await db.exercises.bulkGet(ids)) {
-        if (exercise && !isLive(exercise)) {
-          await restoreRecord(tables.exercise, exercise.id, { archived: true })
-        }
-      }
+      await bringBackExercises(routine?.prescriptions.map((each) => each.exerciseId) ?? [])
+    }),
+  )
+}
+
+/** Undoes the deletion of a Session. */
+export function restoreSession(id: string): Promise<void> {
+  return write(() =>
+    db.transaction('rw', [db.exercises, db.sessions], async () => {
+      await restoreRecord(db.sessions, id, {})
+      const session = await db.sessions.get(id)
+      if (!session) return
+      await bringBackExercises(
+        [...session.prescriptions, ...session.exercises].map((each) => each.exerciseId),
+      )
     }),
   )
 }

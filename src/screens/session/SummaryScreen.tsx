@@ -1,26 +1,40 @@
-import { Check } from 'lucide-react'
+import { Check, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
+  deleteSession,
   isFilled,
+  isKept,
   loggedSets,
   setSessionNote,
+  setSessionStart,
   useSession,
   type LoggedSet,
   type Session,
+  type SessionExercise,
 } from '../../data/sessions.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
 import { paths } from '../../routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
+import { IconButton } from '../../ui/Button.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
+import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { TextArea } from '../../ui/TextArea.tsx'
+import { TextField } from '../../ui/TextField.tsx'
 import { useBusy } from '../../update/useBusy.ts'
 import { describeValues } from '../routine/measureTypes.ts'
 import { useSave } from '../useSave.ts'
-import { describeAddedWeight, sessionDate, sessionName, sessionRoutine } from './describeSession.ts'
+import { deletedState } from '../useDeletedSession.ts'
+import {
+  describeAddedWeight,
+  sessionName,
+  sessionRoutine,
+  toDateTimeField,
+} from './describeSession.ts'
+import type { FromSummary } from './position.ts'
 import { useSessionId } from './useSessionId.ts'
 
 export function SummaryScreen() {
@@ -28,7 +42,9 @@ export function SummaryScreen() {
   const session = useSession(useSessionId())
   const exercises = useExercises()
   const routines = useRoutinesById()
-  if (session === null) return <Navigate to={paths.home()} replace />
+  // Its screen is on the way out: it must not send the athlete Home first.
+  const [deleting, setDeleting] = useState(false)
+  if (session === null) return deleting ? null : <Navigate to={paths.home()} replace />
   if (!session || !exercises || !routines) return null
   return (
     <Summary
@@ -37,6 +53,7 @@ export function SummaryScreen() {
       exercises={exercises}
       name={sessionName(session, routines)}
       colour={sessionRoutine(session, routines)?.colour}
+      onDeleting={setDeleting}
     />
   )
 }
@@ -59,48 +76,114 @@ function Summary({
   exercises,
   name,
   colour,
+  onDeleting,
 }: {
   session: Session
   exercises: Exercise[]
   name: string
   colour: RoutineColour | undefined
+  onDeleting: (deleting: boolean) => void
 }) {
+  const navigate = useNavigate()
+  const deletion = useSave()
   // The field keeps its own text: the stored one arrives a moment later, which moves the cursor.
   const [note, setNote] = useState(session.note)
+  const [start, setStart] = useState(toDateTimeField(session.startedAt))
   const { error, saveEach } = useSave()
 
-  const logged = session.exercises
-    .filter(isFilled)
-    .map((each) => ({ ...each, done: loggedSets(each) }))
+  // Without a question first: History offers to undo it.
+  const remove = () =>
+    deletion.save(async () => {
+      onDeleting(true)
+      try {
+        await deleteSession(session.id)
+      } catch (failure) {
+        onDeleting(false)
+        throw failure
+      }
+      await navigate(paths.history(), {
+        replace: true,
+        state: deletedState({ id: session.id, name }),
+      })
+    })
+
+  const logged = session.exercises.filter(isFilled)
+  const notLogged = session.exercises.filter((each) => !isFilled(each))
+  const exerciseOf = (each: SessionExercise) =>
+    exercises.find((known) => known.id === each.exerciseId)
+  const fromSummary = (sessionExerciseId?: string): FromSummary =>
+    sessionExerciseId === undefined
+      ? { fromSummary: true }
+      : { fromSummary: true, sessionExerciseId }
+
+  /** Each row opens its Exercise, to correct it. */
+  const list = (label: string, items: SessionExercise[]) => (
+    <ul aria-label={label} className="divide-y divide-edge rounded-2xl bg-card">
+      {items.map((each) => {
+        const exercise = exerciseOf(each)
+        const done = loggedSets(each)
+        return (
+          <li key={each.id}>
+            <ListLink to={paths.session(session.id)} state={fromSummary(each.id)}>
+              <span className="font-bold break-words">{exercise?.name}</span>
+              {done.length > 0 && (
+                <span className="text-muted">
+                  {[
+                    describeSets(done),
+                    exercise?.ladder?.find((step) => step.id === each.step)?.name,
+                    each.addedWeight !== undefined && `+${describeAddedWeight(each.addedWeight)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              )}
+              {each.note !== undefined && (
+                <span className="break-words whitespace-pre-wrap">{each.note}</span>
+              )}
+            </ListLink>
+          </li>
+        )
+      })}
+    </ul>
+  )
 
   return (
-    <Screen title={name} colour={colour}>
-      <p className="text-muted">{sessionDate(session)}</p>
-      {logged.length > 0 && (
-        <ul aria-label="Logged" className="divide-y divide-edge rounded-2xl bg-card">
-          {logged.map((each) => {
-            const exercise = exercises.find((known) => known.id === each.exerciseId)
-            return (
-              <li key={each.id} className="flex flex-col px-4 py-2">
-                <span className="font-bold break-words">{exercise?.name}</span>
-                {each.done.length > 0 && (
-                  <span className="text-muted">
-                    {[
-                      describeSets(each.done),
-                      exercise?.ladder?.find((step) => step.id === each.step)?.name,
-                      each.addedWeight !== undefined && `+${describeAddedWeight(each.addedWeight)}`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                )}
-                {each.note !== undefined && (
-                  <span className="break-words whitespace-pre-wrap">{each.note}</span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+    <Screen
+      title={name}
+      colour={colour}
+      // One that holds nothing is discarded by leaving it: there is nothing to delete.
+      action={
+        isKept(session) && (
+          <IconButton
+            name="Delete session"
+            Icon={Trash2}
+            variant="danger"
+            onClick={() => void remove()}
+          />
+        )
+      }
+    >
+      {deletion.error && <Alert>{deletion.error}</Alert>}
+      <TextField
+        label="Date and time"
+        type="datetime-local"
+        value={start}
+        onChange={(event) => {
+          const next = event.target.value
+          setStart(next)
+          // Empty while it is being typed: the stored start stays until it is whole again.
+          const startedAt = new Date(next).getTime()
+          // A year that is partly typed, such as 0202, is a date too.
+          if (new Date(startedAt).getFullYear() >= 1970)
+            void saveEach(() => setSessionStart(session.id, startedAt))
+        }}
+      />
+      {logged.length > 0 && list('Logged', logged)}
+      {notLogged.length > 0 && (
+        <>
+          <h2 className="text-muted">Not logged</h2>
+          {list('Not logged', notLogged)}
+        </>
       )}
       <TextArea
         label="Note"
@@ -112,7 +195,16 @@ function Summary({
         }}
       />
       {error && <Alert>{error}</Alert>}
-      <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />
+      <div className="flex justify-center gap-4">
+        <IconLink
+          to={paths.session(session.id)}
+          state={fromSummary()}
+          name="Edit session"
+          Icon={Pencil}
+          variant="secondary"
+        />
+        <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />
+      </div>
     </Screen>
   )
 }

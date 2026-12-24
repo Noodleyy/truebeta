@@ -1,7 +1,7 @@
 import { clsx } from 'clsx'
 import { Check, Flag, Minus, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -29,7 +29,14 @@ import { AddedWeight } from './AddedWeight.tsx'
 import { sessionName, sessionRoutine } from './describeSession.ts'
 import { ExerciseNote } from './ExerciseNote.tsx'
 import { ExercisesButton } from './ExercisesButton.tsx'
-import { hasExerciseOf, nextEmpty, placeIn, startPlace, type Position } from './position.ts'
+import {
+  hasExerciseOf,
+  nextEmpty,
+  placeIn,
+  startPlace,
+  type FromSummary,
+  type Position,
+} from './position.ts'
 import { RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { suggest } from './suggestion.ts'
 import { StepPicker } from './StepPicker.tsx'
@@ -73,6 +80,12 @@ function SessionScreen({ id }: { id: string }) {
   )
 }
 
+/** How the summary opened this screen, if it did. Back then leads there, not Home. */
+function useFromSummary(sessionId: string) {
+  const from = useLocation().state as FromSummary | null
+  return { from, back: from?.fromSummary ? paths.summary(sessionId) : paths.home() }
+}
+
 /** A Session without Exercises starts by choosing one. */
 function ChooseFirst({
   sessionId,
@@ -92,8 +105,9 @@ function ChooseFirst({
   // The sheet would cover the way to undo.
   const [choosing, setChoosing] = useState(!removed)
   const addButton = useRef<HTMLButtonElement>(null)
+  const { back } = useFromSummary(sessionId)
   return (
-    <Screen title={name} back={paths.home()} colour={colour}>
+    <Screen title={name} back={back} colour={colour}>
       <RemovedMessage
         sessionId={sessionId}
         removed={removed}
@@ -142,10 +156,21 @@ function SessionLogger({
   onRemoved: (removed: Removed | undefined) => void
 }) {
   const navigate = useNavigate()
+  const { from, back } = useFromSummary(session.id)
   // Where to carry on is read from the Sets, so it survives a reload.
-  const [chosen, setPosition] = useState<Position>(() => startPlace(session.exercises))
+  const [chosen, setPosition] = useState<Position>(() => {
+    const asked = session.exercises.find((each) => each.id === from?.sessionExerciseId)
+    return asked ? placeIn(asked) : startPlace(session.exercises)
+  })
   // The chosen Exercise can be gone, or not have arrived yet.
   const position = hasExerciseOf(session.exercises, chosen) ? chosen : startPlace(session.exercises)
+  // Once the athlete has moved on, a reload must not jump back to the Exercise the summary opened.
+  const movedOn =
+    from?.sessionExerciseId !== undefined && from.sessionExerciseId !== chosen.sessionExerciseId
+  useEffect(() => {
+    const state: FromSummary = { fromSummary: true }
+    if (movedOn) void navigate(paths.session(session.id), { replace: true, state })
+  }, [movedOn, navigate, session.id])
   // A changed number, until it is confirmed. It belongs to one place only.
   const [draft, setDraft] = useState<{ place: string; text: string }>()
   const { error, save } = useSave()
@@ -163,7 +188,7 @@ function SessionLogger({
 
   const header = {
     title: exercise.name,
-    back: paths.home(),
+    back,
     colour,
     action: (
       <ExercisesButton
@@ -196,7 +221,8 @@ function SessionLogger({
     if (value === undefined) return
     const set = { measureType, value }
     await save(async () => {
-      await logSet(session.id, current.id, position.set, set, step)
+      // A correction changes the value only: what it was done on stays as it was.
+      await logSet(session.id, current.id, position.set, set, logged ? undefined : step)
       setDraft(undefined)
       onRemoved(undefined)
       // Assigned by index: a Set added a moment ago may not be in `current` yet.

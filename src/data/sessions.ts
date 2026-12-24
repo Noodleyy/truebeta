@@ -306,6 +306,15 @@ export function setSessionNote(id: string, note: string): Promise<void> {
   return changeRecord(db.sessions, id, () => ({ note }))
 }
 
+export function setSessionStart(id: string, startedAt: number): Promise<void> {
+  return changeRecord(db.sessions, id, () => ({ startedAt }))
+}
+
+/** Leaves a tombstone (ADR 0003). */
+export function deleteSession(id: string): Promise<void> {
+  return deleteRecordIf(db.sessions, id, () => true)
+}
+
 export function discardIfEmpty(id: string): Promise<void> {
   return deleteRecordIf(db.sessions, id, (session) => !isKept(session))
 }
