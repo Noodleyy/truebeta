@@ -1,14 +1,16 @@
 import { clsx } from 'clsx'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 /** A place for a Set, with the hold-like outline of docs/colours.md. */
 export function SetButton({
+  ref,
   name,
   logged,
   selected,
   onClick,
   children,
 }: {
+  ref?: Ref<HTMLButtonElement> | undefined
   name: string
   logged: boolean
   selected: boolean
@@ -17,6 +19,7 @@ export function SetButton({
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={name}
       aria-current={selected}

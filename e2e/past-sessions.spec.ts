@@ -29,6 +29,15 @@ test('a past Session is corrected, moved, deleted and brought back', async ({
   await page.getByRole('textbox', { name: 'Reps' }).fill('8')
   await page.getByRole('button', { name: 'Log set' }).click()
   await expect(page.getByRole('button', { name: 'Set 1, 8 reps' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Set 1, 8 reps' }).click()
+  await page.getByRole('button', { name: 'Take back set 1' }).press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Pull-up set 1 taken back')
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+  await expectScreen('Pull-up')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Set 1, 8 reps' })).toBeFocused()
+
   await page.getByRole('link', { name: 'Back' }).click()
   await expectScreen('Pull day')
   await expect(page.getByRole('list', { name: 'Logged', exact: true })).toContainText('8 reps')

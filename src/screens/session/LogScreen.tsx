@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { Check, Flag, Minus, Plus } from 'lucide-react'
+import { Check, Eraser, Flag, Minus, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
@@ -8,6 +8,7 @@ import {
   addEmptySet,
   addSessionExercise,
   logSet,
+  takeBackSet,
   useLastSets,
   useSession,
   type Session,
@@ -38,7 +39,7 @@ import {
   type FromSummary,
   type Position,
 } from './position.ts'
-import { RemovedMessage, type Removed } from './RemovedMessage.tsx'
+import { isTakenBack, RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { suggest } from './suggestion.ts'
 import { StepPicker } from './StepPicker.tsx'
 import { useSessionId } from './useSessionId.ts'
@@ -175,6 +176,25 @@ function SessionLogger({
   // A changed number, until it is confirmed. It belongs to one place only.
   const [draft, setDraft] = useState<{ place: string; text: string }>()
   const { error, save } = useSave()
+  const undoButton = useRef<HTMLButtonElement>(null)
+  // The button that took the Set back is gone: the way to undo it is next.
+  useEffect(() => {
+    if (isTakenBack(removed)) undoButton.current?.focus()
+  }, [removed])
+  // After undoing, the message is gone too: the focus goes to the Set that is back.
+  const selectedSet = useRef<HTMLButtonElement>(null)
+  const focusPlace = useRef<Position>(undefined)
+  useEffect(() => {
+    const wanted = focusPlace.current
+    if (
+      wanted?.sessionExerciseId !== position.sessionExerciseId ||
+      wanted.set !== position.set ||
+      !selectedSet.current
+    )
+      return
+    selectedSet.current.focus()
+    focusPlace.current = undefined
+  })
   const lastByExercise = useLastSets(session)
 
   const exerciseIndex = session.exercises.findIndex(
@@ -198,6 +218,11 @@ function SessionLogger({
         currentId={current.id}
         onPlace={setPosition}
         onRemoved={onRemoved}
+        onSwapped={(sessionExerciseId) => {
+          // Its place is no longer where the Set was.
+          if (isTakenBack(removed) && removed.sessionExerciseId === sessionExerciseId)
+            onRemoved(undefined)
+        }}
       />
     ),
   }
@@ -238,6 +263,20 @@ function SessionLogger({
     })
   }
 
+  // Without a question first: the message offers to undo it.
+  const takeBack = () =>
+    save(async () => {
+      if (!logged) return
+      await takeBackSet(session.id, current.id, position.set)
+      setDraft(undefined)
+      onRemoved({
+        sessionExerciseId: current.id,
+        name: exercise.name,
+        index: position.set,
+        set: logged,
+      })
+    })
+
   const addSet = () =>
     save(async () => {
       await addEmptySet(session.id, current.id)
@@ -249,9 +288,13 @@ function SessionLogger({
       <RemovedMessage
         sessionId={session.id}
         removed={removed}
-        onUndone={({ exercise }) => {
+        undoRef={undoButton}
+        onUndone={(place) => {
+          if (isTakenBack(removed)) focusPlace.current = place
+          // A number typed into the emptied place must not replace what comes back.
+          setDraft(undefined)
           onRemoved(undefined)
-          setPosition(placeIn(exercise))
+          setPosition(place)
         }}
       />
       <SessionProgress current={exerciseIndex} total={session.exercises.length} />
@@ -321,6 +364,7 @@ function SessionLogger({
           {current.sets.map((set, index) => (
             <SetButton
               key={index}
+              ref={index === position.set ? selectedSet : undefined}
               name={`Set ${index + 1}, ${
                 set ? `${set.value} ${measureTypes[set.measureType].label.toLowerCase()}` : 'empty'
               }`}
@@ -341,15 +385,25 @@ function SessionLogger({
         </div>
 
         {error && <Alert>{error}</Alert>}
-        <IconButton
-          type="submit"
-          name="Log set"
-          Icon={Check}
-          variant="routine"
-          className="min-h-16 w-full"
-          // Not `disabled`: it stays focusable, so that it can be found and explained.
-          aria-disabled={value === undefined}
-        />
+        <div className="flex w-full items-center gap-2">
+          {logged && (
+            <IconButton
+              name={`Take back set ${position.set + 1}`}
+              Icon={Eraser}
+              variant="quiet"
+              onClick={() => void takeBack()}
+            />
+          )}
+          <IconButton
+            type="submit"
+            name="Log set"
+            Icon={Check}
+            variant="routine"
+            className="min-h-16 flex-1"
+            // Not `disabled`: it stays focusable, so that it can be found and explained.
+            aria-disabled={value === undefined}
+          />
+        </div>
       </form>
     </Screen>
   )
