@@ -9,6 +9,8 @@ import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { StatusLine } from '../../ui/StatusLine.tsx'
 import { useSave } from '../useSave.ts'
+import { backupDate } from './backupDate.ts'
+import { OpenBackup } from './OpenBackup.tsx'
 import { useOfflineReady } from './useOfflineReady.ts'
 
 export function SettingsScreen() {
@@ -71,12 +73,6 @@ function StorageStatus() {
   )
 }
 
-const backupDate = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
-
 function Backup() {
   const { lastExport, saveExport } = useExportFile()
   const { error, save } = useSave()
@@ -102,6 +98,7 @@ function Backup() {
         The backup file is not encrypted.
       </p>
       {error && <Alert>{error}</Alert>}
+      <OpenBackup />
     </div>
   )
 }
