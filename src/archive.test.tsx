@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from './test/renderApp.tsx'
@@ -49,7 +49,7 @@ describe('tidying up Routines', () => {
     await click(user, 'Undo')
 
     expect(await screen.findByRole('link', { name: 'Pull day' })).toBeDefined()
-    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
   })
 
   it('archives a started Routine, keeps its Sessions, and brings it back', async () => {
@@ -68,6 +68,8 @@ describe('tidying up Routines', () => {
     expect(await routineNames()).toEqual(['Legs'])
     await click(user, 'Undo')
     await screen.findByRole('link', { name: 'Pull day' })
+    // The message leaves by a navigation to Home, which would undo a link followed before it.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
 
     await follow(user, 'Pull day')
     await click(user, 'Archive routine')
@@ -107,12 +109,13 @@ describe('tidying up Exercises', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete Typo' }))
 
-    expect(await sheet().findByRole('button', { name: 'Undo' })).toBe(document.activeElement)
+    const undo = await sheet().findByRole('button', { name: 'Undo' })
+    await waitFor(() => expect(document.activeElement).toBe(undo))
     expect(sheet().getByRole('status').textContent).toBe('Typo deleted')
     expect(choices()).toEqual([])
     await click(user, 'Undo')
     expect(await sheet().findByRole('button', { name: 'Typo' })).toBeDefined()
-    expect(sheet().queryByRole('button', { name: 'Undo' })).toBeNull()
+    await waitFor(() => expect(sheet().queryByRole('button', { name: 'Undo' })).toBeNull())
   })
 
   it('only archives an Exercise that a Routine holds, also one that is not saved yet', async () => {
