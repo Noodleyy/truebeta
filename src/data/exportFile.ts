@@ -19,7 +19,7 @@ function fileName(time: number) {
   const date = new Date(time)
   const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(twoDigits).join('-')
   const clock = [date.getHours(), date.getMinutes()].map(twoDigits).join('')
-  return `training-tracker-${day}-${clock}.json`
+  return `truebeta-${day}-${clock}.json`
 }
 
 function download(name: string, text: string) {

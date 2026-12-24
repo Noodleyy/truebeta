@@ -15,7 +15,7 @@ afterEach(() => {
 const backup = (content: object | string = sample) =>
   new File(
     [typeof content === 'string' ? content : JSON.stringify(content)],
-    'training-tracker-2026-12-23-0930.json',
+    'truebeta-2026-12-23-0930.json',
     { type: 'application/json' },
   )
 

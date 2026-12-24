@@ -5,7 +5,7 @@ import { db } from './db.ts'
 describe('the database', () => {
   it('gains Sessions without losing what version 1 held', async () => {
     await db.delete()
-    const old = new Dexie('training-tracker')
+    const old = new Dexie('truebeta')
     old.version(1).stores({ exercises: 'id', routines: 'id' })
     await old.open()
     await old.table('exercises').add({ id: 'a', name: 'Plank' })

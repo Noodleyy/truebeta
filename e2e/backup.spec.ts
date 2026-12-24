@@ -18,7 +18,7 @@ test('a backup is saved from Settings, as a file in format version 1', async ({
   await page.getByRole('button', { name: 'Save backup' }).click()
   const download = await downloading
 
-  expect(download.suggestedFilename()).toMatch(/^training-tracker-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
+  expect(download.suggestedFilename()).toMatch(/^truebeta-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
   const file = v.parse(exportFileSchema, JSON.parse(await readFile(await download.path(), 'utf8')))
   expect(file.routines.map((routine) => routine.name)).toEqual(['Core'])
 

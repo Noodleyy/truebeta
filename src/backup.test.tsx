@@ -66,9 +66,9 @@ describe('saving a backup', () => {
     await user.click(await saveButton())
 
     await waitFor(() => expect(downloads).toHaveLength(1))
-    expect(downloads[0]!.name).toBe('training-tracker-2026-03-05-0907.json')
+    expect(downloads[0]!.name).toBe('truebeta-2026-03-05-0907.json')
     expect(JSON.parse(await downloads[0]!.blob.text())).toEqual({
-      format: 'training-tracker-export',
+      format: 'truebeta-export',
       formatVersion: 1,
       exportedAt: new Date(2026, 2, 5, 9, 7).getTime(),
       appVersion: packageJson.version,

@@ -12,7 +12,7 @@ The shape, with illustrative field names inside the records:
 
 ```json
 {
-  "format": "training-tracker-export",
+  "format": "truebeta-export",
   "formatVersion": 1,
   "exportedAt": 1798054200000,
   "appVersion": "0.1.0",
@@ -76,7 +76,7 @@ A record that is in the file twice is an error.
 ## Saving and opening
 
 - Export is a normal file download; import uses the normal file picker.
-- File name: `training-tracker-YYYY-MM-DD-HHmm.json`, in local date and time.
+- File name: `truebeta-YYYY-MM-DD-HHmm.json`, in local date and time.
 - No Web Share: Firefox for Android cannot share files, and Chromium does not allow `.json`. The user can share the file from their downloads.
 - The export button says that the file is not encrypted.
 
