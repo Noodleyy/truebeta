@@ -1,15 +1,16 @@
 import { Plus, Shapes } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { paths } from '../routes.ts'
 
 /**
- * The hologram of the first Routine, where its card will appear: the whole card opens a new one
- * (docs/first-run-install-update.md). Only the decoration is faint, so the name keeps its contrast.
+ * A card that is not there yet, where the real one will appear: the whole card is one link that
+ * makes it (docs/first-run-install-update.md). Only the decoration is faint, so the name keeps its
+ * contrast.
  */
-export function FirstRoutine() {
+export function HologramLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <Link
-      to={paths.newRoutine()}
+      to={to}
       className="relative flex min-h-24 items-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed border-edge bg-card/50 p-4"
     >
       <span
@@ -22,7 +23,7 @@ export function FirstRoutine() {
       >
         <Shapes className="size-6" />
       </span>
-      <span className="relative min-w-0 flex-1 font-bold">Your first routine</span>
+      <span className="relative min-w-0 flex-1 font-bold">{children}</span>
       <Plus aria-hidden className="relative size-8 shrink-0" />
     </Link>
   )

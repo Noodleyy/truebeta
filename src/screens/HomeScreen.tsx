@@ -1,3 +1,4 @@
+import { clsx } from 'clsx'
 import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -6,13 +7,13 @@ import { startEmptySession, startSession, useSessions, type Session } from '../d
 import { paths } from '../routes.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
+import { HologramLink } from '../ui/HologramLink.tsx'
 import { IconLink } from '../ui/IconLink.tsx'
 import { ListLink } from '../ui/ListLink.tsx'
 import { RoutineBadge } from '../ui/RoutineBadge.tsx'
 import { Screen } from '../ui/Screen.tsx'
 import { useApplyUpdate } from '../update/useApplyUpdate.ts'
 import { ArchivedGroup } from './ArchivedGroup.tsx'
-import { FirstRoutine } from './FirstRoutine.tsx'
 import { InstallCard } from './install/InstallCard.tsx'
 import { PutAwayMessage } from './PutAwayMessage.tsx'
 import { isSameDay, sessionDate, sessionName, sessionRoutine } from './session/describeSession.ts'
@@ -64,7 +65,7 @@ export function HomeScreen() {
           ))}
         </ul>
       )}
-      {noRoutines && <FirstRoutine />}
+      {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
       {(noRoutines || pickedBackup) && (
         <div className="flex flex-col items-center gap-2">
           <OpenBackup onPick={() => setPickedBackup(true)} />
@@ -77,7 +78,8 @@ export function HomeScreen() {
         </p>
       )}
       <ArchivedGroup kind="routine" items={archived} />
-      <div className="flex justify-center gap-4">
+      {/* Unseen until what is above them is known, or they would move as they are tapped. */}
+      <div className={clsx('flex justify-center gap-4', !(routines && sessions) && 'invisible')}>
         <IconLink to={paths.newRoutine()} name="New routine" Icon={Plus} variant="secondary" />
         <IconButton
           name="Start empty session"

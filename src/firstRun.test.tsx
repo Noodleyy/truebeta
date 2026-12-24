@@ -34,9 +34,9 @@ describe('Home without Routines', () => {
 
     await makeRoutine(user)
 
-    expect(hologram()).toBeNull()
-    expect(openBackup()).toBeNull()
-    expect(staysHere()).toBeNull()
+    await waitFor(() => expect(hologram()).toBeNull())
+    await waitFor(() => expect(openBackup()).toBeNull())
+    await waitFor(() => expect(staysHere()).toBeNull())
   })
 
   it('drops the lock line, not the hologram, once there is a Session without a Routine', async () => {
