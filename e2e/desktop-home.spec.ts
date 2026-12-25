@@ -3,6 +3,8 @@ import { expect, test } from './fixtures.ts'
 
 // What only a browser can tell about Home on desktop: its columns are CSS. Firefox desktop runs it.
 
+const day = 24 * 60 * 60 * 1000
+
 const box = async (locator: Locator) => (await locator.boundingBox())!
 
 const parts = (page: Page) => ({
@@ -37,7 +39,9 @@ test('the week and the actions, with their words, stand in 20rem beside the Rout
   expect(first.width).toBe(320)
   expect(first.x + first.width).toBe(title.x + title.width)
   expect(first.x).toBe(list.x + list.width + 24)
-  // Both columns start below the title: the week's card has 0.75rem around the week.
+  // Without a card both columns start right below the title, a gap of 1rem under it. The week's
+  // card has 0.75rem around the week.
+  expect(list.y).toBe(title.y + title.height + 16)
   expect((await box(week)).y - 12).toBe(list.y)
   expect(second).toMatchObject({ x: first.x, width: 320 })
   expect(second.y).toBeGreaterThanOrEqual(first.y + first.height)
@@ -57,18 +61,21 @@ test('the backup card lies above both columns, over the full width', async ({
 }) => {
   await saveRoutine(page)
   // More than the 30 days after which a backup is due.
-  await page.clock.setFixedTime(Date.now() + 31 * 24 * 60 * 60 * 1000)
+  await page.clock.setFixedTime(Date.now() + 31 * day)
   await page.reload()
   const save = page.getByRole('button', { name: 'Save backup' })
   await expect(save).toBeVisible()
   await expectScreen('Home')
   const { header, routines, week } = parts(page)
 
+  // The card: the block of the main area that holds the button and its warning.
   const card = await box(
     page
-      .getByText('Time to save a backup')
-      .or(page.getByText(/^Save a backup:/))
-      .locator('../..'),
+      .getByRole('main')
+      .locator('div')
+      .filter({ has: save })
+      .filter({ hasText: 'The backup file is not encrypted.' })
+      .last(),
   )
   expect(card.width).toBe((await box(header)).width)
   for (const below of [routines, week]) {

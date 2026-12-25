@@ -50,7 +50,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const start = (routine: Routine) => open(() => startSession(routine))
 
   // Unseen until what is above them is known, or they would move as they are tapped.
-  const unknown = !(routines && sessions) && 'invisible'
+  const hiddenWhileLoading = !(routines && sessions) && 'invisible'
   // At the end of a phone's screen, and beside the Routines from 1024 px.
   const actions = (
     <>
@@ -86,7 +86,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       }
       aside={
         desktop && (
-          <div className={clsx('flex flex-col gap-4', unknown)}>
+          <div className={clsx('flex flex-col gap-4', hiddenWhileLoading)}>
             <Card className="p-3">
               <WeekRow />
             </Card>
@@ -122,7 +122,9 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         </p>
       )}
       <ArchivedGroup kind="routine" items={archived} />
-      {!desktop && <div className={clsx('flex justify-center gap-4', unknown)}>{actions}</div>}
+      {!desktop && (
+        <div className={clsx('flex justify-center gap-4', hiddenWhileLoading)}>{actions}</div>
+      )}
     </Screen>
   )
 }
