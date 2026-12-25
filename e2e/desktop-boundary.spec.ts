@@ -168,3 +168,17 @@ test('a typed number and the open list of Exercises survive on the logging scree
   await expect(aside).toBeVisible()
   await expect(number).toHaveValue('12')
 })
+
+test("Home's open backup survives, as its columns become one", async ({ page }) => {
+  await page.goto('/')
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Open backup' }).click()
+  await (await choosing).setFiles('src/test/fixtures/export-v1.json')
+  const preview = page.getByRole('dialog', { name: 'Open backup' })
+  await page.getByRole('radio', { name: 'Replace' }).check()
+
+  await cross(page, async () => {
+    await expect(preview).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Replace' })).toBeChecked()
+  })
+})

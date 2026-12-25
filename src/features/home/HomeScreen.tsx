@@ -7,7 +7,7 @@ import { useRoutines, type Routine } from '../../data/routines.ts'
 import { startEmptySession, startSession, useSessions, type Session } from '../../data/sessions.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
-import { IconButton } from '../../ui/Button.tsx'
+import { Button, IconButton } from '../../ui/Button.tsx'
 import { HologramLink } from '../../ui/HologramLink.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
@@ -49,15 +49,52 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
 
   const start = (routine: Routine) => open(() => startSession(routine))
 
+  // Unseen until what is above them is known, or they would move as they are tapped.
+  const unknown = !(routines && sessions) && 'invisible'
+  // At the end of a phone's screen, and beside the Routines from 1024 px.
+  const actions = (
+    <>
+      <IconLink
+        to={paths.newRoutine()}
+        name="New routine"
+        Icon={Plus}
+        variant="secondary"
+        wordOnDesktop
+      />
+      <Button
+        name="Start empty session"
+        Icon={CirclePlay}
+        variant="primary"
+        onClick={() => void open(startEmptySession)}
+      >
+        {desktop && 'Start empty session'}
+      </Button>
+    </>
+  )
+
   return (
     <Screen
       title="Home"
       action={!desktop && <IconLink to={paths.settings()} name="Settings" Icon={Settings} />}
+      above={
+        <>
+          <PutAwayMessage />
+          {!desktop && <WeekRow />}
+          {!desktop && <Continue />}
+          <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
+        </>
+      }
+      aside={
+        desktop && (
+          <div className={clsx('flex flex-col gap-4', unknown)}>
+            <Card className="p-3">
+              <WeekRow />
+            </Card>
+            <div className="flex flex-col gap-2">{actions}</div>
+          </div>
+        )
+      }
     >
-      <PutAwayMessage />
-      <WeekRow />
-      {!desktop && <Continue />}
-      <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
       {error && <Alert>{error}</Alert>}
       {current.length > 0 && (
         <ul aria-label="Routines" className="flex flex-col gap-3">
@@ -85,16 +122,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         </p>
       )}
       <ArchivedGroup kind="routine" items={archived} />
-      {/* Unseen until what is above them is known, or they would move as they are tapped. */}
-      <div className={clsx('flex justify-center gap-4', !(routines && sessions) && 'invisible')}>
-        <IconLink to={paths.newRoutine()} name="New routine" Icon={Plus} variant="secondary" />
-        <IconButton
-          name="Start empty session"
-          Icon={CirclePlay}
-          variant="primary"
-          onClick={() => void open(startEmptySession)}
-        />
-      </div>
+      {!desktop && <div className={clsx('flex justify-center gap-4', unknown)}>{actions}</div>}
     </Screen>
   )
 }

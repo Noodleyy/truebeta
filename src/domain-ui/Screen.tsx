@@ -9,6 +9,7 @@ export function Screen({
   back,
   action,
   colour,
+  above,
   aside,
   children,
 }: {
@@ -19,6 +20,8 @@ export function Screen({
   action?: ReactNode
   /** The Routine colour of the screen's Routine, if it has one. */
   colour?: RoutineColour | undefined
+  /** Below the header, over the full width also when there is a second column. */
+  above?: ReactNode
   /**
    * A second column of 20rem from 1024 px. A screen that has one passes `false` below that, so
    * that its content stays mounted across it.
@@ -49,6 +52,7 @@ export function Screen({
           <h1 className="min-w-0 flex-1 text-2xl font-bold break-words">{title}</h1>
           {action}
         </header>
+        {above}
         {aside === undefined ? (
           children
         ) : (

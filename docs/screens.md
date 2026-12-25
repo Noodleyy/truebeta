@@ -36,6 +36,8 @@ Decided in [the desktop frame](https://github.com/Noodleyy/truebeta/issues/127).
 - Actions for a new Routine and for an empty Session.
 - Without Routines, a hologram of the first one. At most one card at a time, for a backup or for installing. See `docs/first-run-install-update.md`.
 
+From 1024 px ([desktop Home](https://github.com/Noodleyy/truebeta/issues/128)) there are two columns. The main one has the Routines, then the Archived group, or what an empty Home has. Beside it, in 20rem, are the week in a card and below it "New routine" and "Start empty session", with their words, under each other. The backup or install card lies above both, over the full width. Continue is the sidebar's card.
+
 ## Logging a Session
 
 One Exercise fills the screen:
