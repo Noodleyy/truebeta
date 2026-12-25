@@ -25,6 +25,8 @@ How this repo tests. Decided in [Testing stack and coverage rules](https://githu
 
 Offline/PWA tests (precache, opening offline, data surviving a reload) run only in Chromium, the only Playwright browser with full service worker support. Playwright's WebKit is not real iOS Safari: the 7-day storage limit, Home Screen install and `persist()` cannot be tested there. Manual testing on a real iOS device is parked: there is no device to test on.
 
+`playwright.config.ts` derives the port from the path of the checkout, so worktrees can run Playwright at the same time.
+
 ## Coverage
 
 - One **global** threshold of 80% for statements, branches, functions and lines. No per-file thresholds and no automatic ratchet.

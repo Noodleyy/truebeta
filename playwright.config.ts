@@ -1,6 +1,13 @@
+import { createHash } from 'node:crypto'
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:4173'
+// Each checkout gets a port of its own, from its path. On a shared port, a run could silently test
+// the build of another worktree (docs/testing.md).
+const pathHash = createHash('sha256')
+  .update(import.meta.dirname.toLowerCase())
+  .digest()
+const port = 20_000 + (pathHash.readUInt32BE() % 10_000)
+const baseURL = `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: 'e2e',
@@ -11,10 +18,11 @@ export default defineConfig({
   use: { baseURL, trace: 'retain-on-failure' },
   // Always the production build: the CSP is only sent there (docs/testing.md).
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+    command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: false,
   },
+  // CI runs these in separate jobs: add a new project to the matrix in ci.yml too.
   projects: [
     // Offline tests run only in Chromium (docs/testing.md).
     { name: 'firefox-desktop', use: devices['Desktop Firefox'], grepInvert: /@offline/ },
