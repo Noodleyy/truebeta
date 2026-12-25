@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { ArrowLeftRight, Check, Flag, ListOrdered, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { useLocation } from 'react-router'
 import type { Exercise } from '../../data/exercises.ts'
 import {
@@ -14,7 +14,7 @@ import {
 } from '../../data/sessions.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
-import { IconButton } from '../../ui/Button.tsx'
+import { Button, IconButton } from '../../ui/Button.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { ListRow } from '../../ui/ListRow.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
@@ -24,11 +24,18 @@ import { finishedState, placeIn, type FromSummary, type Position } from './posit
 import type { RemovedExercise } from './RemovedMessage.tsx'
 import { Card } from '../../ui/Card.tsx'
 
-/** The button for all Exercises of the Session, and its sheets: jump, add, swap, remove, finish. */
-export function ExercisesButton({
+/**
+ * All Exercises of the Session, to jump, add, swap, remove and finish: behind a button, from
+ * 1024 px beside the logging screen. `action` goes in the header at any width, as it holds the
+ * dialogs, which stay open across 1024 px.
+ */
+export function useSessionExercises({
   session,
   exercises,
   currentId,
+  desktop,
+  logButton,
+  undoButton,
   onPlace,
   onRemoved,
   onSwapped,
@@ -37,6 +44,9 @@ export function ExercisesButton({
   exercises: Exercise[]
   /** The Session exercise on screen. */
   currentId: string
+  desktop: boolean
+  logButton: RefObject<HTMLButtonElement | null>
+  undoButton: RefObject<HTMLButtonElement | null>
   onPlace: (position: Position) => void
   /** With what can be put back: `undefined` when the removed one held nothing. */
   onRemoved: (removed: RemovedExercise | undefined) => void
@@ -48,7 +58,21 @@ export function ExercisesButton({
   const nameOf = (each: SessionExercise) =>
     exercises.find((known) => known.id === each.exerciseId)?.name ?? ''
 
+  // Beside the logging screen nothing closes that would give the focus back: it moves to the check
+  // button of the chosen Exercise, or to Undo, as soon as that is there.
+  const focusNext = useRef<{ undo: true } | { sessionExerciseId: string }>(undefined)
+  useEffect(() => {
+    const next = focusNext.current
+    if (!next) return
+    const button =
+      'undo' in next ? undoButton : next.sessionExerciseId === currentId ? logButton : undefined
+    if (!button?.current) return
+    button.current.focus()
+    focusNext.current = undefined
+  })
+
   const show = (position: Position) => {
+    if (desktop) focusNext.current = { sessionExerciseId: position.sessionExerciseId }
     onPlace(position)
     close()
   }
@@ -58,33 +82,44 @@ export function ExercisesButton({
     const index = session.exercises.indexOf(removed)
     const neighbour = session.exercises[index + 1] ?? session.exercises[index - 1]
     if (removed.id === currentId && neighbour) onPlace(placeIn(neighbour))
-    onRemoved(isFilled(removed) ? { exercise: removed, name: nameOf(removed), index } : undefined)
+    const kept = isFilled(removed)
+    if (desktop && neighbour)
+      focusNext.current = kept
+        ? { undo: true }
+        : { sessionExerciseId: removed.id === currentId ? neighbour.id : currentId }
+    onRemoved(kept ? { exercise: removed, name: nameOf(removed), index } : undefined)
     close()
   }
 
-  return (
+  const list = {
+    session,
+    nameOf,
+    currentId,
+    onJump: (each: SessionExercise) => show(placeIn(each)),
+    onSwap: (each: SessionExercise) => setOpen({ swap: each }),
+    onRemove: remove,
+    onAdd: () => setOpen('add'),
+  }
+
+  const action = (
     <>
-      <IconButton
-        name="All exercises"
-        Icon={ListOrdered}
-        variant="quiet"
-        onClick={() => setOpen('list')}
-      />
-      {open === 'list' && (
-        <ExerciseList
-          session={session}
-          nameOf={nameOf}
-          currentId={currentId}
-          onJump={(each) => show(placeIn(each))}
-          onSwap={(each) => setOpen({ swap: each })}
-          onRemove={remove}
-          onAdd={() => setOpen('add')}
-          onClose={close}
+      {!desktop && (
+        <IconButton
+          name="All exercises"
+          Icon={ListOrdered}
+          variant="quiet"
+          onClick={() => setOpen('list')}
         />
+      )}
+      {open === 'list' && (
+        <Sheet title="Exercises" onClose={close} fallbackFocus={logButton}>
+          <ExerciseList {...list} />
+        </Sheet>
       )}
       {open === 'add' && (
         <AddExerciseSheet
           exercises={exercises}
+          fallbackFocus={logButton}
           onPick={async (exercise) =>
             show({ sessionExerciseId: await addSessionExercise(session.id, exercise.id), set: 0 })
           }
@@ -95,6 +130,7 @@ export function ExercisesButton({
         <AddExerciseSheet
           title={`Swap ${nameOf(open.swap)}`}
           exercises={exercises.filter((each) => each.id !== open.swap.exerciseId)}
+          fallbackFocus={logButton}
           onPick={async (exercise) => {
             const added = await swapSessionExercise(session.id, open.swap.id, exercise.id)
             onSwapped(open.swap.id)
@@ -104,6 +140,35 @@ export function ExercisesButton({
         />
       )}
     </>
+  )
+
+  return { action, aside: desktop && <ExerciseAside {...list} /> }
+}
+
+interface ListProps {
+  session: Session
+  nameOf: (each: SessionExercise) => string
+  currentId: string
+  onJump: (each: SessionExercise) => void
+  onSwap: (each: SessionExercise) => void
+  onRemove: (each: SessionExercise) => Promise<void>
+  onAdd: () => void
+}
+
+/** The Exercises beside the logging screen, and how to reach it by keyboard. */
+function ExerciseAside(props: ListProps) {
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+      <h2 id={titleId} className="text-xl font-bold">
+        Exercises
+      </h2>
+      <ExerciseList {...props} beside />
+      {/* Only with a mouse: a touch screen mostly has no keyboard. */}
+      <p className="hidden text-center text-sm text-muted [@media(hover:hover)_and_(pointer:fine)]:block">
+        ↑↓ number · ←→ set · Enter log
+      </p>
+    </section>
   )
 }
 
@@ -115,22 +180,21 @@ function ExerciseList({
   onSwap,
   onRemove,
   onAdd,
-  onClose,
-}: {
-  session: Session
-  nameOf: (each: SessionExercise) => string
-  currentId: string
-  onJump: (each: SessionExercise) => void
-  onSwap: (each: SessionExercise) => void
-  onRemove: (each: SessionExercise) => Promise<void>
-  onAdd: () => void
-  onClose: () => void
+  beside = false,
+}: ListProps & {
+  /** Beside the logging screen there is room for words. */
+  beside?: boolean
 }) {
   const { error, save } = useSave()
   const from = useLocation().state as FromSummary | null
   return (
-    <Sheet title="Exercises" onClose={onClose}>
-      <Card as="ul" aria-label="In this session" className="divide-y divide-edge" tone="fill">
+    <>
+      <Card
+        as="ul"
+        aria-label="In this session"
+        className="divide-y divide-edge"
+        tone={beside ? 'card' : 'fill'}
+      >
         {session.exercises.map((each) => {
           const name = nameOf(each)
           const logged = loggedSets(each).length
@@ -174,16 +238,23 @@ function ExerciseList({
         })}
       </Card>
       {error && <Alert>{error}</Alert>}
-      <div className="flex justify-center gap-4">
-        <IconButton name="Add exercise" Icon={Plus} onClick={onAdd} />
+      <div className="flex flex-wrap justify-center gap-4">
+        {beside ? (
+          <Button name="Add exercise" Icon={Plus} className="px-4" onClick={onAdd}>
+            Add exercise
+          </Button>
+        ) : (
+          <IconButton name="Add exercise" Icon={Plus} onClick={onAdd} />
+        )}
         <IconLink
           to={paths.summary(session.id)}
           state={finishedState(from)}
           name="Finish"
           Icon={Flag}
           variant="secondary"
+          wordOnDesktop={beside}
         />
       </div>
-    </Sheet>
+    </>
   )
 }

@@ -28,7 +28,7 @@ export default defineConfig({
   // CI runs these in separate jobs: add a new project to the matrix in ci.yml too.
   projects: [
     // Offline tests run only in Chromium (docs/testing.md).
-    { name: 'firefox-desktop', use: devices['Desktop Firefox'], grepInvert: /@offline/ },
+    { name: 'firefox-desktop', use: devices['Desktop Firefox'], grepInvert: /@offline|@touch/ },
     {
       name: 'firefox-narrow',
       use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 } },
@@ -38,7 +38,8 @@ export default defineConfig({
     { name: 'mobile-chrome', use: devices['Pixel 7'], testIgnore: desktopSpecs },
     // Smoke tests only (docs/testing.md).
     { name: 'mobile-safari', use: devices['iPhone 15'], grep: /@smoke/, testIgnore: desktopSpecs },
-    { name: 'desktop-chrome', use: devices['Desktop Chrome'], grep: /@smoke/ },
+    // And the touch tests: it is the one browser here that can be a touch screen at desktop width.
+    { name: 'desktop-chrome', use: devices['Desktop Chrome'], grep: /@smoke|@touch/ },
     { name: 'desktop-safari', use: devices['Desktop Safari'], grep: /@smoke/ },
   ],
 })

@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.ts'
+import { openExercises } from './layout.ts'
 
 test('climbing holds fall when a Session is finished, and Home marks the day', async ({
   page,
@@ -15,7 +16,7 @@ test('climbing holds fall when a Session is finished, and Home marks the day', a
   await page.getByRole('button', { name: 'Start Pull day' }).click()
   await page.getByRole('button', { name: 'Log set' }).click()
   await expect(page.getByRole('button', { name: /^Set 1, 5/ })).toBeVisible()
-  await page.getByRole('button', { name: 'All exercises' }).click()
+  await openExercises(page)
   await page.getByRole('link', { name: 'Finish' }).click()
 
   const holds = page.getByTestId('falling-holds')

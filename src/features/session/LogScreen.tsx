@@ -21,10 +21,12 @@ import { Screen } from '../../domain-ui/Screen.tsx'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { useBusy } from '../../ui/useBusy.ts'
+import { useDesktop } from '../../ui/useDesktop.ts'
 import { useSave } from '../../ui/useSave.ts'
 import { ChooseFirst } from './ChooseFirst.tsx'
 import { ExerciseExtras } from './ExerciseExtras.tsx'
-import { ExercisesButton } from './ExercisesButton.tsx'
+import { useSessionExercises } from './SessionExercises.tsx'
+import { LogShortcuts } from './LogShortcuts.tsx'
 import { HoldTimer } from './HoldTimer.tsx'
 import { PlannedDose } from './PlannedDose.tsx'
 import { RestTimerRing } from './RestTimerRing.tsx'
@@ -32,7 +34,8 @@ import { finishedState, nextEmpty } from './position.ts'
 import { isTakenBack, RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { SessionProgress } from './SessionProgress.tsx'
 import { SetList } from './SetList.tsx'
-import { suggest } from './suggestion.ts'
+import { shortcutTarget } from './shortcutTarget.ts'
+import { stepped, suggest } from './suggestion.ts'
 import { useFromSummary } from './useFromSummary.ts'
 import { useHoldTimer } from './useHoldTimer.ts'
 import { useLogPosition } from './useLogPosition.ts'
@@ -105,6 +108,7 @@ function SessionLogger({
   const holdTimer = useHoldTimer()
   const { hold, logButton } = holdTimer
   const timer = useRestTimer()
+  const desktop = useDesktop()
   // Shown in the Session whose Set started it.
   const rest = timer?.sessionId === session.id ? timer : undefined
   const resting = rest !== undefined
@@ -122,26 +126,29 @@ function SessionLogger({
   const prescription = session.prescriptions.find((each) => each.id === current.prescriptionId)
   // Waited for, so that a number is never confirmed before last time's is known.
   const last = lastByExercise?.get(current.id)
+  const sessionExercises = useSessionExercises({
+    session,
+    exercises,
+    currentId: current.id,
+    desktop,
+    logButton,
+    undoButton,
+    onPlace: setPosition,
+    onRemoved,
+    onSwapped: (sessionExerciseId) => {
+      // Its place is no longer where the Set was.
+      if (isTakenBack(removed) && removed.sessionExerciseId === sessionExerciseId)
+        onRemoved(undefined)
+    },
+  })
   if (!exercise || !lastByExercise) return null
 
   const header = {
     title: exercise.name,
     back,
     colour,
-    action: (
-      <ExercisesButton
-        session={session}
-        exercises={exercises}
-        currentId={current.id}
-        onPlace={setPosition}
-        onRemoved={onRemoved}
-        onSwapped={(sessionExerciseId) => {
-          // Its place is no longer where the Set was.
-          if (isTakenBack(removed) && removed.sessionExerciseId === sessionExerciseId)
-            onRemoved(undefined)
-        }}
-      />
-    ),
+    action: sessionExercises.action,
+    aside: sessionExercises.aside,
   }
   // Just added. The header stays, so that focus can return to its button after a change.
   if (!last) return <Screen {...header} />
@@ -233,8 +240,22 @@ function SessionLogger({
       setPosition({ sessionExerciseId: current.id, set: current.sets.length })
     })
 
+  /** The previous or next Set, taking the focus along from a Set. */
+  const stepSet = (by: number, fromSet: boolean) => {
+    const set = position.set + by
+    if (set < 0 || set >= current.sets.length) return
+    const place = { sessionExerciseId: current.id, set }
+    if (fromSet) focusSetAt(place)
+    setPosition(place)
+  }
+
   return (
     <Screen {...header}>
+      <LogShortcuts
+        onStep={(by) => changeDraft(stepped(value, suggestion, by))}
+        onSet={stepSet}
+        onLog={() => void confirm()}
+      />
       <RemovedMessage
         sessionId={session.id}
         removed={removed}
@@ -319,6 +340,7 @@ function SessionLogger({
           <div className="flex flex-1">
             <IconButton
               ref={logButton}
+              {...shortcutTarget('log')}
               type="submit"
               name="Log set"
               Icon={Check}

@@ -41,6 +41,7 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 
 - Mobile first: base styles target the phone, and `min-width` breakpoints widen from there.
 - Desktop layout starts at 1024 px, Tailwind's `lg` (64rem). Below it the app is one centred column; what it shows from there: see `docs/screens.md`.
+- A screen with a second column passes `aside` to `Screen` (20rem beside the column of 42rem), and `false` below 1024 px, so that its content stays mounted.
 - What is only widths, columns or hover is CSS (`lg:`). React asks `useDesktop` (`src/ui/useDesktop.ts`) only where the content differs, and never swaps a screen on it: crossing 1024 px keeps the screen mounted.
 - Desktop styles of a screen also need the frame around it (`in-data-frame:`), which the iOS install screen does not have.
 - Touch targets are at least 44×44 CSS px.
@@ -56,6 +57,8 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 - A card is `src/ui/Card.tsx` (`cardClass` where the component cannot wrap), never classes written out on a screen.
 - **Reordering** (for example the Exercises of a Routine) uses React Aria `GridList` with `useDragAndDrop` and a visible drag handle (Lucide `grip-vertical`), so scrolling and dragging do not clash on touch. React Aria provides the keyboard and screen reader alternative, so there are no separate up/down buttons.
 - Before any new UI library ships, check it against the CSP: it must not inject `<style>` elements. The Playwright CSP test proves this.
+
+Keyboard shortcuts exist on the logging screen only (`docs/screens.md`). What a shortcut works on carries `data-shortcuts`; a new control gets it only when its own keys may be taken away.
 
 ## Icons
 

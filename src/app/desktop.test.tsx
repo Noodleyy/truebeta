@@ -64,7 +64,6 @@ describe('the sidebar', () => {
 
     await user.click(screen.getByRole('button', { name: 'Log set' }))
     await screen.findByRole('button', { name: /^Set 1, / })
-    await user.click(screen.getByRole('button', { name: 'All exercises' }))
     await user.click(screen.getByRole('link', { name: 'Finish' }))
     await screen.findByRole('textbox', { name: 'Note' })
     expect(current()?.textContent).toBe('History')

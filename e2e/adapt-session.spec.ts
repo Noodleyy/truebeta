@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.ts'
+import { afterExerciseChange, isDesktop, openExercises } from './layout.ts'
 
 test('an empty Session is filled, adapted and finished early', async ({
   page,
@@ -27,9 +28,9 @@ test('an empty Session is filled, adapted and finished early', async ({
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('button', { name: 'Exercise note, Slow' })).toBeVisible()
 
-  const all = page.getByRole('button', { name: 'All exercises' })
+  const back = afterExerciseChange(page)
   for (const name of ['Row', 'Curl']) {
-    await all.click()
+    await openExercises(page)
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
     await page.getByRole('button', { name: 'Create exercise' }).click()
@@ -37,33 +38,35 @@ test('an empty Session is filled, adapted and finished early', async ({
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   }
 
-  await all.press('Enter')
-  await expectSheet('Exercises')
+  await openExercises(page, 'keyboard')
+  // Beside the logging screen they are part of it.
+  await (isDesktop(page) ? expectScreen('Curl') : expectSheet('Exercises'))
   await page.getByRole('button', { name: 'Remove Row' }).press('Enter')
   await expect(page.getByRole('dialog')).toBeHidden()
-  await expect(all).toBeFocused()
+  // Row held nothing, so there is nothing to undo.
+  await expect(back).toBeFocused()
 
-  await all.press('Enter')
+  await openExercises(page, 'keyboard')
   await page.getByRole('button', { name: 'Swap Curl' }).press('Enter')
   await expectSheet('Swap Curl')
   await page.getByRole('button', { name: 'Row', exact: true }).press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Row' })).toBeVisible()
-  await expect(all).toBeFocused()
+  await expect(back).toBeFocused()
 
-  await all.click()
+  await openExercises(page)
   await page.getByRole('button', { name: /^Pull-up/ }).click()
   await page.getByRole('button', { name: 'Log set' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Row' })).toBeVisible()
   await page.reload()
 
-  await all.click()
+  await openExercises(page)
   await page.getByRole('button', { name: 'Remove Pull-up' }).click()
   await expect(page.getByRole('status')).toHaveText('Pull-up removed')
   await expectScreen('Row')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Pull-up' })).toBeVisible()
 
-  await all.click()
+  await openExercises(page)
   await page.getByRole('link', { name: 'Finish' }).click()
 
   await expectScreen('Session')

@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import type { ReactNode, Ref } from 'react'
+import { shortcutTarget } from './shortcutTarget.ts'
 
 /** A place for a Set, with the outline of a hold (docs/ui.md). */
 export function SetButton({
@@ -24,6 +25,7 @@ export function SetButton({
     <button
       ref={ref}
       type="button"
+      {...shortcutTarget('set')}
       aria-label={name}
       aria-current={selected}
       data-trio={colour}

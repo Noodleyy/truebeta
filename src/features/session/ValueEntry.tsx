@@ -2,6 +2,8 @@ import { Check, Minus, Plus, Timer } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button, IconButton } from '../../ui/Button.tsx'
 import { NumberField } from '../../ui/NumberField.tsx'
+import { shortcutTarget } from './shortcutTarget.ts'
+import { stepped } from './suggestion.ts'
 
 /**
  * The number of the Set on screen, typed or changed with minus and plus. For Hold time, the button
@@ -57,9 +59,10 @@ export function ValueEntry({
         <IconButton
           name={`Decrease ${label.toLowerCase()}`}
           Icon={Minus}
-          onClick={() => onChange(String(Math.max(1, (value ?? suggestion) - 1)))}
+          onClick={() => onChange(stepped(value, suggestion, -1))}
         />
         <NumberField
+          {...shortcutTarget('number')}
           label={label}
           value={text}
           compact={compact}
@@ -68,7 +71,7 @@ export function ValueEntry({
         <IconButton
           name={`Increase ${label.toLowerCase()}`}
           Icon={Plus}
-          onClick={() => onChange(String((value ?? suggestion) + 1))}
+          onClick={() => onChange(stepped(value, suggestion, 1))}
         />
         {/* Beside the number while resting, so that the check button stays in view. */}
         {compact && start}
