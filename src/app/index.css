@@ -366,6 +366,32 @@
   }
 }
 
+/*
+ * What can be clicked reacts to a mouse (docs/ui.md): a shade of its own text colour over it, so
+ * there is no new colour. Also on the filled shape inside it, which would hide it.
+ */
+@layer base {
+  :where(
+    a[href],
+    button,
+    summary,
+    select,
+    label:has(> input:is([type='radio'], [type='checkbox'])),
+    input:is([type='radio'], [type='checkbox'])
+  ):where(:not(:disabled, [aria-disabled='true'])) {
+    cursor: pointer;
+
+    @media (hover: hover) {
+      &:hover,
+      &:hover > .routine-shape {
+        --hover-shade: color-mix(in srgb, currentColor 8%, transparent);
+
+        background-image: linear-gradient(var(--hover-shade), var(--hover-shade));
+      }
+    }
+  }
+}
+
 /* React Aria's own rule, which the CSP keeps it from adding (index.html). */
 @layer base {
   [data-react-aria-pressable] {

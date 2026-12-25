@@ -60,6 +60,19 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 
 Keyboard shortcuts exist on the logging screen only (`docs/screens.md`). What a shortcut works on carries `data-shortcuts`; a new control gets it only when its own keys may be taken away.
 
+## Hover
+
+With a mouse, everything that can be clicked gets a pointer cursor and a small change of shade: 8% of its own text colour over it, so there is no new colour. One rule in `src/app/index.css` does it for links, buttons, `<summary>`, `<select>`, radios and checkboxes, so a new control needs nothing. A disabled one does not react. Nothing moves, and nothing is shown or reachable by hover only. It goes by the input device (`@media (hover: hover)`), not the width.
+
+## Tooltips
+
+Every button that shows only an icon at that moment tells its accessible name in a tooltip, at any width. A button with a word has none.
+
+- `src/ui/Tooltipped.tsx` wraps the button. `Button`, `IconButton` and `IconLink` bring it, so a screen gets it by using them; any other icon-only control wraps itself in it.
+- React Aria's tooltip, not the `title` attribute: after 500 ms under a mouse, at once when Tab or an arrow key moves the focus to the button, never on touch. Escape takes it away. Focus that the app or the browser places, such as on the Close button of a dialog that opens, shows none, so that one Escape still closes the dialog.
+- It stands in the `<dialog>`, `<nav>` or `<main>` of its button, in the browser's top layer. Inside a dialog, the Escape that closes it leaves the dialog open.
+- The handle that drags a row lets the mouse through to the row, so its tooltip shows on keyboard focus only.
+
 ## Icons
 
 `lucide-react`, imported icon by icon so the build only contains the icons we use. Decorative icons get `aria-hidden`. Icons carry the interface: actions and tabs have no visible word, except where `docs/screens.md` gives one to the desktop layout. Every icon-only control therefore needs an accessible name.

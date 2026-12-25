@@ -6,7 +6,7 @@ The v0.1 screens and how they behave. Decided in [Mobile-first screens and loggi
 
 - **Simple enough for anyone, without technical knowledge.** One thing at a time, one obvious main button per screen. Details sit behind a button.
 - **Icons first, little text.** Actions and tabs show an icon without a visible word. The [desktop layout](#desktop-layout) has room for more words.
-- Every icon-only control has an accessible name (`docs/ui.md`), so those names still need translating if the app ever gets a second language.
+- Every icon-only control has an accessible name (`docs/ui.md`), so those names still need translating if the app ever gets a second language. A mouse or the keyboard shows it in a tooltip.
 - Text stays where an icon cannot carry the meaning: names, values with their unit, screen and sheet titles, form labels, and the backup choices.
 
 ## Navigation

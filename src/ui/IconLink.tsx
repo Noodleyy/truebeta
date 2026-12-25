@@ -2,6 +2,8 @@ import { clsx } from 'clsx'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { buttonClass, type ButtonVariant } from './buttonClass.ts'
+import { Tooltipped } from './Tooltipped.tsx'
+import { useDesktop } from './useDesktop.ts'
 
 export function IconLink({
   to,
@@ -20,19 +22,22 @@ export function IconLink({
   /** Shows the name beside the icon from 1024 px. */
   wordOnDesktop?: boolean
 }) {
+  const desktop = useDesktop()
   return (
-    <Link
-      to={to}
-      state={state}
-      aria-label={name}
-      className={clsx(
-        buttonClass(variant),
-        'size-12 shrink-0',
-        wordOnDesktop && 'lg:w-auto lg:rounded-hold-wide lg:pr-4 lg:pl-3',
-      )}
-    >
-      <Icon aria-hidden className="size-6" />
-      {wordOnDesktop && <span className="hidden lg:inline">{name}</span>}
-    </Link>
+    <Tooltipped text={name} off={wordOnDesktop && desktop}>
+      <Link
+        to={to}
+        state={state}
+        aria-label={name}
+        className={clsx(
+          buttonClass(variant),
+          'size-12 shrink-0',
+          wordOnDesktop && 'lg:w-auto lg:rounded-hold-wide lg:pr-4 lg:pl-3',
+        )}
+      >
+        <Icon aria-hidden className="size-6" />
+        {wordOnDesktop && <span className="hidden lg:inline">{name}</span>}
+      </Link>
+    </Tooltipped>
   )
 }
