@@ -160,6 +160,8 @@ A used Exercise or Routine can only be Archived, an unused one only deleted (a s
 
 Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). An **Appearance** block chooses the Palette and the mode (`docs/colours.md`). **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`. The Settings screen itself ends with "TrueBeta" and the version number.
 
+From 1024 px it is two columns: storage, backup, installing and offline status, then Appearance, on the left, and the text of About this app with "TrueBeta" and the version below it on the right, in 20rem. It has no link to About and no back button. About this app keeps its own URL.
+
 ## Colours
 
 Each Routine has one Routine colour that follows it through the app. The Palettes and the rules are in `docs/colours.md`.

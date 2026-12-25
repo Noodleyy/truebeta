@@ -33,15 +33,24 @@ import { ChoiceGroup } from '../../ui/ChoiceGroup.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../domain-ui/Screen.tsx'
 import { StatusLine } from '../../ui/StatusLine.tsx'
+import { useDesktop } from '../../ui/useDesktop.ts'
 import { useSave } from '../../ui/useSave.ts'
 import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
+import { AboutText } from './AboutText.tsx'
 import { useOfflineReady } from './useOfflineReady.ts'
 import { Card } from '../../ui/Card.tsx'
 
 export function SettingsScreen({ installSetting }: { installSetting: ReactNode }) {
   const offlineReady = useOfflineReady()
+  const desktop = useDesktop()
+  const version = <p className="text-center text-muted">TrueBeta {__APP_VERSION__}</p>
   return (
-    <Screen title="Settings" back={paths.home()}>
+    // On desktop the sidebar leads to and from Settings, and About is beside it.
+    <Screen
+      title="Settings"
+      {...(!desktop && { back: paths.home() })}
+      aside={desktop && <About>{version}</About>}
+    >
       <Card className="divide-y divide-edge">
         <StorageStatus />
         <Backup />
@@ -51,16 +60,31 @@ export function SettingsScreen({ installSetting }: { installSetting: ReactNode }
         ) : (
           <StatusLine Icon={CircleDashed}>Not ready for offline use</StatusLine>
         )}
-        <ListLink to={paths.about()}>
-          <span className="flex items-center gap-3 font-bold">
-            <Info aria-hidden className="size-6 shrink-0" />
-            About this app
-          </span>
-        </ListLink>
+        {!desktop && (
+          <ListLink to={paths.about()}>
+            <span className="flex items-center gap-3 font-bold">
+              <Info aria-hidden className="size-6 shrink-0" />
+              About this app
+            </span>
+          </ListLink>
+        )}
       </Card>
       <Appearance />
-      <p className="text-center text-muted">TrueBeta {__APP_VERSION__}</p>
+      {!desktop && version}
     </Screen>
+  )
+}
+
+function About({ children }: { children: ReactNode }) {
+  const headingId = useId()
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-4">
+      <h2 id={headingId} className="font-bold">
+        About this app
+      </h2>
+      <AboutText />
+      {children}
+    </section>
   )
 }
 

@@ -73,10 +73,6 @@ describe('the sidebar', () => {
     expect(current()?.textContent).toBe('Progress')
 
     await user.click(within(nav()).getByRole('link', { name: 'Settings' }))
-    await user.click(await screen.findByRole('link', { name: 'About this app' }))
-    await heading('About this app')
-    expect(current()?.textContent).toBe('Settings')
-
     await user.click(within(nav()).getByRole('link', { name: 'Home' }))
     await user.click(await screen.findByRole('link', { name: /^Pull day .*last done/ }))
     await heading('Edit routine')

@@ -193,3 +193,27 @@ test('a typed number and the open list of Exercises survive on the logging scree
   await expect(aside).toBeVisible()
   await expect(number).toHaveValue('12')
 })
+
+test('an open backup on Settings survives, and About moves beside it and back', async ({
+  page,
+}) => {
+  await page.goto('/settings')
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Open backup' }).click()
+  await (await choosing).setFiles('src/test/fixtures/export-v1.json')
+  const sheet = page.getByRole('dialog', { name: 'Open backup' })
+  await sheet.getByRole('radio', { name: 'Replace' }).check()
+
+  await cross(page, async () => {
+    await expect(sheet.getByRole('radio', { name: 'Replace' })).toBeChecked()
+  })
+
+  await page.keyboard.press('Escape')
+  const about = page.getByRole('region', { name: 'About this app' })
+  const link = page.getByRole('link', { name: 'About this app' })
+  await expect(about).toBeVisible()
+  await expect(link).toHaveCount(0)
+  await narrow(page)
+  await expect(link).toBeVisible()
+  await expect(about).toHaveCount(0)
+})
