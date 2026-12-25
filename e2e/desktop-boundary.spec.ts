@@ -147,7 +147,7 @@ test('a running Rest timer survives, and the Session card follows the layout', a
 
 test('a note beside History and the table beside Progress survive', async ({ page }) => {
   await addExercise(page, 'Pull-up', 'Reps')
-  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
   await page.getByRole('button', { name: 'Save routine' }).click()
   await page.getByRole('button', { name: 'Start Pull day' }).click()
   await page.getByRole('button', { name: 'Log set' }).click()
