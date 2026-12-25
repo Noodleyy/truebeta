@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 /**
  * The steps that differ per layout (docs/testing.md). From 1024 px the app has a sidebar, below it
@@ -30,6 +30,56 @@ export async function continueSession(page: Page, name: string) {
 
 /** The heading level of a summary or of charts: on desktop they stand beside their list. */
 export const besideListLevel = (page: Page) => (isDesktop(page) ? 2 : 1)
+
+/** A Prescription has "Done" on a phone. In the desktop panel a change is in the draft at once. */
+export async function finishPrescription(page: Page) {
+  if (!isDesktop(page)) await page.getByRole('button', { name: 'Done' }).click()
+}
+
+/** The ladder is a sheet of its own on a phone. On desktop it stands below the Prescription. */
+export async function openLadder(page: Page) {
+  if (!isDesktop(page)) await page.getByRole('button', { name: 'Progression steps' }).click()
+}
+
+export async function closeLadder(page: Page) {
+  if (isDesktop(page)) return
+  await page
+    .getByRole('dialog', { name: 'Progression steps' })
+    .getByRole('button', { name: 'Close' })
+    .click()
+}
+
+/**
+ * What is being edited in a Routine: a sheet on a phone, to be scanned as one, and a part of the
+ * screen on desktop.
+ */
+export async function expectEditing(
+  page: Page,
+  title: string,
+  {
+    expectScreen,
+    expectSheet,
+  }: Record<'expectScreen' | 'expectSheet', (title: string) => Promise<void>>,
+  screen = 'New routine',
+) {
+  if (!isDesktop(page)) return expectSheet(title)
+  await expect(editingPart(page, title)).toBeVisible()
+  await expectScreen(screen)
+}
+
+/** The sheet or the part of the panel with this title. */
+export const editingPart = (page: Page, title: string) =>
+  page.getByRole(isDesktop(page) ? 'region' : 'dialog', { name: title })
+
+/**
+ * Makes the new Exercise and waits for the list to choose from to go. A sheet closing does not tell
+ * that on desktop, where there is none.
+ */
+export async function createExercise(page: Page) {
+  const create = page.getByRole('button', { name: 'Create exercise' })
+  await create.click()
+  await expect(create).toHaveCount(0)
+}
 
 /** Brings the Exercises of the Session up. On desktop they are beside the logging screen. */
 export async function openExercises(page: Page, by: 'click' | 'keyboard' = 'click') {

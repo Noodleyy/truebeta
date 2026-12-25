@@ -1,5 +1,11 @@
 import { expect, test } from './fixtures.ts'
-import { besideListLevel, sessionRow } from './layout.ts'
+import {
+  besideListLevel,
+  createExercise,
+  editingPart,
+  expectEditing,
+  sessionRow,
+} from './layout.ts'
 
 test('a Routine gets an icon and a colour, which follow it through the app', async ({
   page,
@@ -13,7 +19,7 @@ test('a Routine gets an icon and a colour, which follow it through the app', asy
   await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
+  await createExercise(page)
 
   await page.getByRole('button', { name: 'Icon and colour' }).click()
   // The input itself is hidden: a tap lands on what it shows.
@@ -23,7 +29,7 @@ test('a Routine gets an icon and a colour, which follow it through the app', asy
   for (const colour of ['Orange', 'Magenta', 'Violet', 'Salmon', 'Blue', 'Pink']) {
     await pick(colour)
     await expect(page.getByRole('radio', { name: colour })).toBeChecked()
-    await expectSheet('Icon and colour')
+    await expectEditing(page, 'Icon and colour', { expectScreen, expectSheet })
   }
   await page.getByRole('button', { name: 'Close' }).click()
   await expectScreen('New routine')
@@ -53,7 +59,7 @@ test('Prescriptions are reordered by dragging and with the keyboard', async ({
   for (const name of ['Row', 'Curl', 'Hang']) {
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
-    await page.getByRole('button', { name: 'Create exercise' }).click()
+    await createExercise(page)
   }
   const rows = page.getByRole('grid', { name: 'Exercises' }).getByRole('row')
   await expect(rows).toContainText(['Row', 'Curl', 'Hang'])
@@ -81,5 +87,5 @@ test('Prescriptions are reordered by dragging and with the keyboard', async ({
 
   // A row still opens its Prescription, also with the keyboard.
   await page.getByRole('button', { name: /^Curl/ }).press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Curl' })).toBeVisible()
+  await expect(editingPart(page, 'Curl')).toBeVisible()
 })

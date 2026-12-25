@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts'
-import { besideListLevel, sessionRow } from './layout.ts'
+import { besideListLevel, createExercise, sessionRow } from './layout.ts'
 
 test('a past Session is corrected, moved, deleted and brought back', async ({
   page,
@@ -13,8 +13,7 @@ test('a past Session is corrected, moved, deleted and brought back', async ({
   for (const name of ['Pull-up', 'Row']) {
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
-    await page.getByRole('button', { name: 'Create exercise' }).click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await createExercise(page)
   }
   await page.getByRole('button', { name: 'Save routine' }).click()
   await page.getByRole('button', { name: 'Start Pull day' }).click()

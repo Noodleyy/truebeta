@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts'
-import { openExercises } from './layout.ts'
+import { createExercise, openExercises } from './layout.ts'
 
 test('climbing holds fall when a Session is finished, and Home marks the day', async ({
   page,
@@ -10,7 +10,7 @@ test('climbing holds fall when a Session is finished, and Home marks the day', a
   await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
+  await createExercise(page)
   await page.getByRole('button', { name: 'Save routine' }).click()
 
   await page.getByRole('button', { name: 'Start Pull day' }).click()

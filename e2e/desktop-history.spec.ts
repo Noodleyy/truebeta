@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { mainNav } from './layout.ts'
+import { createExercise, mainNav } from './layout.ts'
 
 // History and Progress in the desktop layout (docs/screens.md): the list beside the content. What
 // needs no browser is in the component tests.
@@ -13,7 +13,7 @@ async function logSessions(page: Page, count: number) {
   await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
+  await createExercise(page)
   await page.getByRole('button', { name: 'Save routine' }).click()
   for (let session = 0; session < count; session++) {
     await mainNav(page).getByRole('link', { name: 'Home' }).click()

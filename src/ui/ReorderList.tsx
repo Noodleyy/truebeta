@@ -1,3 +1,4 @@
+import { clsx } from 'clsx'
 import { GripVertical } from 'lucide-react'
 import type { ReactNode } from 'react'
 import {
@@ -57,7 +58,14 @@ export function ReorderList<T extends { id: string; name: string }>({
         <GridListItem
           textValue={item.name}
           aria-label={item.name}
-          className="flex min-h-14 items-center gap-1 pr-1 -outline-offset-2 data-dragging:opacity-50"
+          className={clsx(
+            'flex min-h-14 items-center gap-1 pr-1 -outline-offset-2 data-dragging:opacity-50',
+            // With a mouse the whole row is there to drag. The corners follow the card.
+            'lg:cursor-grab lg:first:rounded-t-[inherit] lg:last:rounded-b-[inherit]',
+            tone === 'fill' ? 'lg:hover:bg-card' : 'lg:hover:bg-fill',
+            // The row whose content stands beside the list, by a bar and not by colour alone.
+            'lg:has-aria-[current=true]:bg-fill lg:has-aria-[current=true]:shadow-[inset_4px_0_0_var(--color-accent)] forced-colors:has-aria-[current=true]:underline',
+          )}
         >
           <Button slot="drag" className={buttonClass('quiet')}>
             <GripVertical aria-hidden className="size-6" />

@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { Shapes } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, Ref } from 'react'
 import type { RoutineColour, RoutineIcon } from '../data/routineLook.ts'
 import { routineIconLooks } from './routineIcons.ts'
 
@@ -33,10 +33,16 @@ export function RoutineBadge({
 export function RoutineBadgeButton({
   name,
   onClick,
+  ref,
   ...badge
-}: Omit<ComponentProps<typeof RoutineBadge>, 'outline'> & { name: string; onClick: () => void }) {
+}: Omit<ComponentProps<typeof RoutineBadge>, 'outline'> & {
+  name: string
+  onClick: () => void
+  ref?: Ref<HTMLButtonElement>
+}) {
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={name}
       onClick={onClick}

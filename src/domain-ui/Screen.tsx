@@ -42,6 +42,7 @@ export function Screen({
   action,
   colour,
   aside,
+  wideAside = false,
   children,
 }: {
   title: string
@@ -52,10 +53,11 @@ export function Screen({
   /** The Routine colour of the screen's Routine, if it has one. */
   colour?: RoutineColour | undefined
   /**
-   * A second column of 20rem from 1024 px. A screen that has one passes `false` below that, so
+   * A second column from 1024 px, of 20rem unless `wideAside`. A screen that has one passes `false` below that, so
    * that its content stays mounted across it.
    */
   aside?: ReactNode
+  wideAside?: boolean
   children?: ReactNode
 }) {
   const part = useContext(PartContext)
@@ -77,7 +79,14 @@ export function Screen({
       {aside === undefined ? (
         children
       ) : (
-        <div className="contents lg:in-data-frame:grid lg:in-data-frame:flex-1 lg:in-data-frame:grid-cols-[minmax(0,1fr)_20rem] lg:in-data-frame:gap-6">
+        <div
+          className={clsx(
+            'contents lg:in-data-frame:grid lg:in-data-frame:flex-1 lg:in-data-frame:gap-6',
+            wideAside
+              ? 'lg:in-data-frame:grid-cols-[minmax(0,1fr)_24rem]'
+              : 'lg:in-data-frame:grid-cols-[minmax(0,1fr)_20rem]',
+          )}
+        >
           <div className="contents lg:in-data-frame:flex lg:in-data-frame:min-w-0 lg:in-data-frame:flex-col lg:in-data-frame:gap-4">
             {children}
           </div>
@@ -99,7 +108,12 @@ export function Screen({
       <div
         // With an aside, the column of 42rem has it and the gap beside it.
         className={
-          aside === undefined ? columnClass : clsx(columnBase, 'lg:in-data-frame:max-w-[63.5rem]')
+          aside === undefined
+            ? columnClass
+            : clsx(
+                columnBase,
+                wideAside ? 'lg:in-data-frame:max-w-[67.5rem]' : 'lg:in-data-frame:max-w-[63.5rem]',
+              )
         }
       >
         {content}

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { createExercise } from './layout.ts'
 
 const radius = (locator: Locator) =>
   locator.evaluate((element) => getComputedStyle(element).borderRadius)
@@ -9,7 +10,7 @@ async function makeRoutine(page: Page, name: string) {
   await page.getByRole('textbox', { name: 'Name' }).fill(name)
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill(`${name} exercise`)
-  await page.getByRole('button', { name: 'Create exercise' }).click()
+  await createExercise(page)
   await page.getByRole('button', { name: 'Save routine' }).click()
   await expect(page.getByRole('button', { name: `Start ${name}` })).toBeVisible()
 }

@@ -1,5 +1,12 @@
 import { Check, Footprints, Pencil, Trash2 } from 'lucide-react'
-import { useState, type ReactNode, type RefObject } from 'react'
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { renameExercise, type Exercise, type ProgressionStep } from '../../data/exercises.ts'
 import { stepEnds } from '../../data/ladder.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
@@ -8,7 +15,7 @@ import { AmountField } from '../../ui/AmountField.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { capitalize } from '../../ui/capitalize.ts'
 import { SelectField } from '../../ui/SelectField.tsx'
-import { Sheet } from '../../ui/Sheet.tsx'
+import { InPanel, Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useSave } from '../../ui/useSave.ts'
@@ -26,6 +33,8 @@ export function PrescriptionSheet({
   exercise,
   draftStepIds,
   onDone,
+  onChange,
+  onInvalid,
   onRemove,
   onClose,
   fallbackFocus,
@@ -34,11 +43,17 @@ export function PrescriptionSheet({
   exercise: Exercise
   /** Step ids that the rest of the unsaved Routine holds for this Exercise. */
   draftStepIds: Set<string>
+  /** Takes what was chosen, on a phone, where the sheet then closes. */
   onDone: (prescription: Prescription) => void
+  /** In the panel there is no Done: every change that can be stored goes to the draft at once. */
+  onChange: (prescription: Prescription) => void
+  /** In the panel: whether something typed cannot be stored, and would be lost on leaving it. */
+  onInvalid: (invalid: boolean) => void
   onRemove: () => void
   onClose: () => void
   fallbackFocus: RefObject<HTMLButtonElement | null>
 }) {
+  const inPanel = useContext(InPanel)
   const [editingLadder, setEditingLadder] = useState(false)
   const [sets, setSets] = useState(prescription.sets)
   const [amount, setAmount] = useState(prescription.amount)
@@ -79,8 +94,7 @@ export function PrescriptionSheet({
     return save(() => renameExercise(exercise.id, newName))
   }
 
-  const done = async () => {
-    if (problem || !(await rename())) return
+  const changedPrescription = () => {
     const changed: Prescription = { ...prescription, sets, amount }
     // Left out rather than stored as empty.
     delete changed.addedWeight
@@ -92,11 +106,30 @@ export function PrescriptionSheet({
     if (addedWeight.range) changed.addedWeight = addedWeight.range
     if (rest.range) changed.rest = rest.range
     if (tempo) changed.tempo = tempo
-    onDone(changed)
+    return changed
   }
 
-  return (
-    <Sheet title={exercise.name} onClose={onClose} fallbackFocus={fallbackFocus}>
+  const done = async () => {
+    if (problem || !(await rename())) return
+    onDone(changedPrescription())
+  }
+
+  const apply = useEffectEvent(() => onChange(changedPrescription()))
+  useEffect(() => {
+    if (inPanel && !problem) apply()
+  }, [inPanel, problem, sets, amount, addedWeightText, restText, tempoText, stepFrom, stepTo])
+
+  useEffect(() => {
+    onInvalid(problem !== undefined || !newName)
+    return () => onInvalid(false)
+  })
+
+  const sheet = (
+    <Sheet
+      title={exercise.name}
+      onClose={inPanel ? undefined : onClose}
+      fallbackFocus={fallbackFocus}
+    >
       <form
         className="flex items-end gap-2"
         onSubmit={(event) => {
@@ -109,6 +142,8 @@ export function PrescriptionSheet({
             label="Exercise name"
             value={name}
             onChange={(event) => setName(event.target.value)}
+            // No Done here to store a typed name with.
+            onBlur={() => inPanel && void rename()}
           />
         </div>
         <IconButton type="submit" name="Rename" Icon={Pencil} />
@@ -117,17 +152,12 @@ export function PrescriptionSheet({
       {!newName && <Alert>Give the exercise a name.</Alert>}
       {error && <Alert>{error}</Alert>}
 
-      <IconButton
-        name="Progression steps"
-        shape="wide"
-        Icon={Footprints}
-        onClick={() => setEditingLadder(true)}
-      />
-      {editingLadder && (
-        <LadderSheet
-          exercise={exercise}
-          draftStepIds={new Set([...draftStepIds, ...chosen])}
-          onClose={() => setEditingLadder(false)}
+      {!inPanel && (
+        <IconButton
+          name="Progression steps"
+          shape="wide"
+          Icon={Footprints}
+          onClick={() => setEditingLadder(true)}
         />
       )}
 
@@ -164,18 +194,36 @@ export function PrescriptionSheet({
 
       <div className="flex gap-2">
         <IconButton name="Remove from routine" Icon={Trash2} variant="danger" onClick={onRemove} />
-        <IconButton
-          name="Done"
-          shape="wide"
-          Icon={Check}
-          variant="primary"
-          className="flex-1"
-          // Not `disabled`: it stays focusable, so that it can be found and explained.
-          aria-disabled={problem !== undefined || !newName}
-          onClick={() => void done()}
-        />
+        {!inPanel && (
+          <IconButton
+            name="Done"
+            shape="wide"
+            Icon={Check}
+            variant="primary"
+            className="flex-1"
+            // Not `disabled`: it stays focusable, so that it can be found and explained.
+            aria-disabled={problem !== undefined || !newName}
+            onClick={() => void done()}
+          />
+        )}
       </div>
     </Sheet>
+  )
+
+  return (
+    <>
+      {sheet}
+      {/* In the panel the ladder stands below. Used there, it stays open below 1024 px. */}
+      <div className="contents" onFocus={() => inPanel && setEditingLadder(true)}>
+        {(inPanel || editingLadder) && (
+          <LadderSheet
+            exercise={exercise}
+            draftStepIds={new Set([...draftStepIds, ...chosen])}
+            onClose={inPanel ? undefined : () => setEditingLadder(false)}
+          />
+        )}
+      </div>
+    </>
   )
 }
 

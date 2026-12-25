@@ -1,5 +1,13 @@
 import { expect, test } from './fixtures.ts'
-import { besideListLevel, isDesktop } from './layout.ts'
+import {
+  besideListLevel,
+  closeLadder,
+  createExercise,
+  expectEditing,
+  finishPrescription,
+  isDesktop,
+  openLadder,
+} from './layout.ts'
 
 // The service worker would serve the chart from its cache, past the route that blocks it below.
 test.use({ serviceWorkers: 'block' })
@@ -19,10 +27,9 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
   await page.goto('/routines/new')
   await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
   await page.getByRole('button', { name: 'Add exercise' }).click()
-  await expectSheet('Add exercise')
+  await expectEditing(page, 'Add exercise', { expectScreen, expectSheet })
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await createExercise(page)
   await expectScreen('New routine')
   await page.getByRole('button', { name: 'Save routine' }).click()
   await expectScreen('Home')
@@ -102,19 +109,16 @@ test('Added weight and Progression steps are told apart in Progress', async ({
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Front lever')
   await page.getByRole('radio', { name: 'Seconds' }).check()
-  await page.getByRole('button', { name: 'Create exercise' }).click()
+  await createExercise(page)
   await page.getByRole('button', { name: /^Front lever/ }).click()
-  await page.getByRole('button', { name: 'Progression steps' }).click()
+  await openLadder(page)
   for (const name of ['Tuck', 'Advanced straddle']) {
     await page.getByRole('textbox', { name: 'New step' }).fill(name)
     await page.getByRole('button', { name: 'Add step' }).click()
     await expect(page.getByRole('row', { name })).toBeVisible()
   }
-  await page
-    .getByRole('dialog', { name: 'Progression steps' })
-    .getByRole('button', { name: 'Close' })
-    .click()
-  await page.getByRole('button', { name: 'Done' }).click()
+  await closeLadder(page)
+  await finishPrescription(page)
   await page.getByRole('button', { name: 'Save routine' }).click()
 
   let day = 1

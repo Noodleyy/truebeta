@@ -24,10 +24,9 @@ async function start(user: UserEvent, rest?: [string, string]) {
   await addNewExercise(user, 'Pull-up', 'Reps')
   if (rest) {
     await user.click(screen.getByRole('button', { name: /^Pull-up/ }))
-    const sheet = screen.getByRole('dialog', { name: 'Pull-up' })
+    const sheet = screen.getByRole('region', { name: 'Pull-up' })
     await user.type(within(sheet).getByRole('textbox', { name: 'Rest from' }), rest[0])
     await user.type(within(sheet).getByRole('textbox', { name: 'Rest to' }), rest[1])
-    await user.click(within(sheet).getByRole('button', { name: 'Done' }))
   }
   await saveRoutine(user)
   await user.click(await screen.findByRole('button', { name: 'Start Pull day' }))
