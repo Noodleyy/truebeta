@@ -108,7 +108,7 @@ export default function ProgressChart({
   const rows = Math.max(0, ...names.map(({ row }) => row + 1))
 
   return (
-    <Card as="figure" aria-label={label} className="h-64 py-4 pr-4 pl-2">
+    <Card as="figure" aria-label={label} className="h-64 py-4 pr-4 pl-2 lg:h-88">
       {/* The first size is only for the moment before it is measured, and for jsdom. */}
       <ResponsiveContainer initialDimension={{ width: 320, height: 224 }}>
         <LineChart data={points} aria-label={label} margin={{ top: 8 + rows * 21, right: 8 }}>

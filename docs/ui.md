@@ -42,6 +42,7 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 - Mobile first: base styles target the phone, and `min-width` breakpoints widen from there.
 - Desktop layout starts at 1024 px, Tailwind's `lg` (64rem). Below it the app is one centred column; what it shows from there: see `docs/screens.md`.
 - What is only widths, columns or hover is CSS (`lg:`). React asks `useDesktop` (`src/ui/useDesktop.ts`) only where the content differs, and never swaps a screen on it: crossing 1024 px keeps the screen mounted.
+- A screen that is a part of another, such as the summary beside History, takes its heading level and its document title from `PartContext` (`src/domain-ui/Screen.tsx`). The `<main>` is around the parts (`src/app/ListDetail.tsx`), so that neither part mounts anew at 1024 px.
 - Desktop styles of a screen also need the frame around it (`in-data-frame:`), which the iOS install screen does not have.
 - Touch targets are at least 44×44 CSS px.
 - Use `rem` for type and spacing, so the user's font-size setting is respected.

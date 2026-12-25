@@ -10,7 +10,12 @@ import { describeValues } from '../../domain-ui/measureTypes.ts'
 import { TrendLine } from './TrendLine.tsx'
 import { Card } from '../../ui/Card.tsx'
 
-export function ProgressScreen() {
+export function ProgressScreen({
+  marked,
+}: {
+  /** The Exercise that stands beside the list, from 1024 px. */
+  marked?: string | undefined
+}) {
   const progress = useProgress()
   const exercises = useExercises()
   const current = progress?.filter(({ exercise }) => !exercise.archived) ?? []
@@ -40,7 +45,10 @@ export function ProgressScreen() {
         <ul aria-label="Exercises" className="flex flex-col gap-3">
           {current.map(({ exercise, results }) => (
             <Card as="li" key={exercise.id}>
-              <ListLink to={paths.exerciseProgress(exercise.id)}>
+              <ListLink
+                to={paths.exerciseProgress(exercise.id)}
+                aria-current={exercise.id === marked ? 'true' : undefined}
+              >
                 <span className="flex w-full items-center justify-between gap-4">
                   <span className="flex min-w-0 flex-col">
                     <span className="font-bold break-words">{exercise.name}</span>
