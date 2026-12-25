@@ -34,6 +34,7 @@ export function SettingsScreen({ installSetting }: { installSetting: ReactNode }
           </span>
         </ListLink>
       </Card>
+      <p className="text-center text-muted">TrueBeta {__APP_VERSION__}</p>
     </Screen>
   )
 }

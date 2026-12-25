@@ -81,7 +81,7 @@ A used Exercise or Routine can only be Archived, an unused one only deleted (a s
 
 ## Settings
 
-Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`.
+Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`. The Settings screen itself ends with "TrueBeta" and the version number.
 
 ## Colours
 

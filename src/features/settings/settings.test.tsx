@@ -45,6 +45,14 @@ describe('Settings', () => {
     await heading('Home')
   })
 
+  it('ends with the name and the version of the app', async () => {
+    renderApp('/settings')
+    await heading('Settings')
+
+    const version = screen.getByText(`TrueBeta ${packageJson.version}`)
+    expect(screen.getByRole('main').lastElementChild).toBe(version)
+  })
+
   it('says that the storage is protected, with nothing to ask', async () => {
     fakeBrowser({ persisted: true })
     renderApp('/settings')
