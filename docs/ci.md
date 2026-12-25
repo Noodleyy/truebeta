@@ -14,8 +14,9 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 
 1. **checks**: `npm ci`, `npm audit signatures`, `npm audit --omit=dev --audit-level=high`, `tsc --noEmit`, ESLint, Prettier check, Knip, Vitest with coverage, `vite build`.
 2. **e2e** (after checks): `npx playwright install --with-deps firefox chromium webkit`, then Playwright against the production build in the four projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
+   - The tests are split over 3 parallel jobs (shards). In one job they took 12 of the 15 minutes allowed. Each extra shard costs about 1.5 minutes of setup.
    - Before the install, the job removes the Azure Ubuntu mirror from `/etc/apt/apt-mirrors.txt`: it is sometimes slow enough to make the install take 9 minutes. Without it the install takes 1 to 1.5 minutes.
-   - The job stops after 15 minutes (`timeout-minutes`). Raise this as tests are added.
+   - Each shard stops after 15 minutes (`timeout-minutes`). When shards get slow, add one to `matrix.shard`; the rest follows from it.
    - Playwright runs with its default of 1 worker on this 2-core runner: 2 workers made Firefox tests flaky and were not reliably faster.
    - Browsers and system packages are not cached, and the Playwright container image is not used: Dependabot does not appear to update `container:` images. Decided in [Speed up the Playwright browser install in CI](https://github.com/Noodleyy/truebeta/issues/61).
 
