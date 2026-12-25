@@ -31,6 +31,23 @@ The same style, but quieter: a faint Session row in History and a faint chart li
 - **The card** appears on Home after the first finished Session, meaning its summary has shown, as a Session has no status. It can be dismissed and then never comes back. Installing stays available in Settings wherever the table offers it.
 - **iPhone and iPad**: the first visit shows the install steps and the reason: Safari deletes a tab's data after 7 days without use, and data probably does not move to the installed app. A small option continues without installing. It is not a hard block, because we cannot test on a real iOS device.
 
+## System bars
+
+The status bar and navigation bar around the installed app take their colour from the manifest, not from the page. A manifest holds one set of colours, so there are two files, `manifest.webmanifest` for light and `manifest-dark.webmanifest` for dark. They differ only in `theme_color` and `background_color`, both `surface` (`docs/colours.md`). `id`, `start_url` and `scope` must stay the same: Firefox ignores an updated manifest with another start URL, and another `id` is another app. The app points its manifest link at the file that fits the phone's setting, at start and when the setting changes.
+
+What the browsers do with it:
+
+- **Firefox for Android** colours the status bar with `theme_color`. It ignores the page's `theme-color` tags.
+- Firefox cannot give the navigation bar a colour: it is black or white, depending on whether `background_color` is dark. Firefox also reserves the space of both bars, so the app cannot draw behind them.
+- **Chrome** is reported to colour both bars with `theme_color`.
+
+Accepted limits:
+
+- After a change of the phone's setting, the bars are right only once the app has been opened again, possibly twice.
+- Chrome on Android checks for a new manifest at most once a day, and applies it only with every window of the app closed, the phone charging and on Wi-Fi ([web.dev](https://web.dev/articles/manifest-updates)). The same page advises against changing the manifest's URL, so an app installed with Chrome may keep the colours it was installed with. Not checked on a phone.
+
+The display mode stays `standalone`: fullscreen would hide the clock and battery.
+
 ## Trust signals
 
 ### Settings

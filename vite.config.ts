@@ -17,6 +17,41 @@ const hostFiles: Plugin = {
   },
 }
 
+// The colour of the system bars (docs/colours.md).
+const surface = { light: '#fbf5f7', dark: '#150c22' }
+
+const manifest = {
+  id: '/',
+  start_url: '/',
+  scope: '/',
+  name: 'TrueBeta',
+  short_name: 'TrueBeta',
+  description: 'A private tracker for climbing-related training.',
+  lang: 'en',
+  display: 'standalone' as const,
+  background_color: surface.light,
+  theme_color: surface.light,
+  icons: [
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+}
+
+// A manifest holds one set of colours, so dark has a file of its own, with its own colours. The
+// app points its manifest link at the one that fits (src/app/manifest.ts).
+const darkManifest: Plugin = {
+  name: 'dark-manifest',
+  generateBundle() {
+    const dark = { ...manifest, background_color: surface.dark, theme_color: surface.dark }
+    this.emitFile({
+      type: 'asset',
+      fileName: 'manifest-dark.webmanifest',
+      source: JSON.stringify(dark),
+    })
+  },
+}
+
 export default defineConfig(({ mode }) => ({
   base: '/',
   define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
@@ -27,6 +62,7 @@ export default defineConfig(({ mode }) => ({
     mode !== 'test' && babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     hostFiles,
+    darkManifest,
     VitePWA({
       // Never 'autoUpdate': that takes over during a Session (docs/first-run-install-update.md).
       registerType: 'prompt',
@@ -35,29 +71,13 @@ export default defineConfig(({ mode }) => ({
       // `globPatterns` already has the icons.
       includeManifestIcons: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // The plugin adds its own manifest.webmanifest; the dark one has to be named here.
+        globPatterns: ['**/*.{js,css,html,svg,png}', 'manifest-dark.webmanifest'],
         navigateFallback: 'index.html',
         // The first visit is offline-proof at once, also for chunks that load later.
         clientsClaim: true,
       },
-      manifest: {
-        id: '/',
-        start_url: '/',
-        scope: '/',
-        name: 'TrueBeta',
-        short_name: 'TrueBeta',
-        description: 'A private tracker for climbing-related training.',
-        lang: 'en',
-        display: 'standalone',
-        // `surface` in light (docs/colours.md): a manifest has no dark mode.
-        background_color: '#fbf5f7',
-        theme_color: '#fbf5f7',
-        icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-      },
+      manifest,
     }),
   ],
   // The dev server sends no CSP: HMR injects inline styles (docs/deployment.md).

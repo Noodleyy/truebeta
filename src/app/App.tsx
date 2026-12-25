@@ -13,6 +13,7 @@ import { SummaryScreen } from '../features/session/SummaryScreen.tsx'
 import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
 import { AppShell } from './AppShell.tsx'
+import { useManifestForColourScheme } from './manifest.ts'
 import { useCheckForUpdates } from './useCheckForUpdates.ts'
 import { InstallCard } from '../features/install/InstallCard.tsx'
 import { InstallSetting } from '../features/install/InstallSetting.tsx'
@@ -42,5 +43,6 @@ export function App() {
   const [router] = useState(createAppRouter)
   useEffect(requestPersistenceAtStart, [])
   useCheckForUpdates()
+  useManifestForColourScheme()
   return <RouterProvider router={router} />
 }

@@ -57,15 +57,33 @@ test(
   },
 )
 
-test('the app can be installed', offline, async ({ page, context }) => {
-  await visitOnce(page)
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the app can be installed in ${colorScheme}`, offline, async ({ page, context }) => {
+    await page.emulateMedia({ colorScheme })
+    await visitOnce(page)
 
-  // Chromium's own check of the manifest and its icons.
-  const devtools = await context.newCDPSession(page)
-  const { errors, data } = await devtools.send('Page.getAppManifest')
-  expect(errors).toEqual([])
-  expect(JSON.parse(data!)).toMatchObject({ name: 'TrueBeta', short_name: 'TrueBeta' })
-  const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors')
-  // Playwright's contexts count as incognito, where nothing can be installed.
-  expect(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito')).toEqual([])
+    // Chromium's own check of the manifest and its icons.
+    const devtools = await context.newCDPSession(page)
+    const { url, errors, data } = await devtools.send('Page.getAppManifest')
+    expect(url).toContain(colorScheme === 'dark' ? 'manifest-dark' : 'manifest.')
+    expect(errors).toEqual([])
+    expect(JSON.parse(data!)).toMatchObject({ name: 'TrueBeta', short_name: 'TrueBeta' })
+    const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors')
+    // Playwright's contexts count as incognito, where nothing can be installed.
+    expect(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito')).toEqual([])
+  })
+}
+
+test('both manifests are there offline', offline, async ({ page, context }) => {
+  await visitOnce(page)
+  await context.setOffline(true)
+
+  for (const file of ['/manifest.webmanifest', '/manifest-dark.webmanifest']) {
+    // From the page, so that the service worker answers.
+    const name = await page.evaluate(async (url) => {
+      const manifest = (await (await fetch(url)).json()) as { name: string }
+      return manifest.name
+    }, file)
+    expect(name, file).toBe('TrueBeta')
+  }
 })
