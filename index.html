@@ -6,10 +6,13 @@
     <meta name="color-scheme" content="light dark" />
     <!--
       `surface` (docs/colours.md), for the bar around the app in a browser tab. The installed app
-      takes its colours from the manifest (src/app/manifest.ts).
+      takes its colours from the manifest. The app changes both to the chosen colours
+      (src/app/appearance.ts).
     -->
     <meta name="theme-color" content="#fbf5f7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#150c22" media="(prefers-color-scheme: dark)" />
+    <!-- The chosen Palette and mode, before the first paint. -->
+    <script vite-ignore src="/appearance.js"></script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--

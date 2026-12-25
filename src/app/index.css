@@ -34,42 +34,42 @@
 }
 
 /*
- * The Sunset palette (docs/colours.md) as semantic tokens. Light values here,
- * dark values below. Components use only these: the default palette is off.
+ * The Palettes (docs/colours.md) as semantic tokens, each value as `light-dark(light, dark)`.
+ * Sunset here, Pastel below. Components use only these: the default palette is off.
  */
 @theme static {
   --color-*: initial;
 
-  --color-bg: #e4d9e2;
-  --color-surface: #fbf5f7;
-  --color-card: #ffffff;
-  --color-text: #251233;
-  --color-muted: #62506e;
-  --color-edge: #87748f;
-  --color-fill: #f1e6ee;
-  --color-accent: #4a2382;
-  --color-on-accent: #ffffff;
-  --color-danger: #a81f2d;
+  --color-bg: light-dark(#e4d9e2, #08040f);
+  --color-surface: light-dark(#fbf5f7, #150c22);
+  --color-card: light-dark(#ffffff, #231735);
+  --color-text: light-dark(#251233, #faf0fb);
+  --color-muted: light-dark(#62506e, #c2b0cf);
+  --color-edge: light-dark(#87748f, #917fa1);
+  --color-fill: light-dark(#f1e6ee, #392a4e);
+  --color-accent: light-dark(#4a2382, #ffb199);
+  --color-on-accent: light-dark(#ffffff, #3a0f00);
+  --color-danger: light-dark(#a81f2d, #ffb0b0);
   --color-backdrop: rgb(0 0 0 / 50%);
 
-  --color-routine-1-fill: #f2603c;
-  --color-routine-1-on: #2e0700;
-  --color-routine-1-line: #c23a17;
-  --color-routine-2-fill: #b8247a;
-  --color-routine-2-on: #ffffff;
-  --color-routine-2-line: #b8247a;
-  --color-routine-3-fill: #6d3bd1;
-  --color-routine-3-on: #ffffff;
-  --color-routine-3-line: #6d3bd1;
-  --color-routine-4-fill: #ff9f8f;
-  --color-routine-4-on: #360a02;
-  --color-routine-4-line: #bd3f2b;
-  --color-routine-5-fill: #2b4596;
-  --color-routine-5-on: #ffffff;
-  --color-routine-5-line: #2b4596;
-  --color-routine-6-fill: #f5a3cf;
-  --color-routine-6-on: #38062a;
-  --color-routine-6-line: #b03a82;
+  --color-routine-1-fill: light-dark(#f2603c, #ff7d5c);
+  --color-routine-1-on: light-dark(#2e0700, #2e0700);
+  --color-routine-1-line: light-dark(#c23a17, #ff7d5c);
+  --color-routine-2-fill: light-dark(#b8247a, #f27ab9);
+  --color-routine-2-on: light-dark(#ffffff, #380022);
+  --color-routine-2-line: light-dark(#b8247a, #f27ab9);
+  --color-routine-3-fill: light-dark(#6d3bd1, #ae8dff);
+  --color-routine-3-on: light-dark(#ffffff, #190648);
+  --color-routine-3-line: light-dark(#6d3bd1, #ae8dff);
+  --color-routine-4-fill: light-dark(#ff9f8f, #ffb0a2);
+  --color-routine-4-on: light-dark(#360a02, #360a02);
+  --color-routine-4-line: light-dark(#bd3f2b, #ffb0a2);
+  --color-routine-5-fill: light-dark(#2b4596, #8ba6f5);
+  --color-routine-5-on: light-dark(#ffffff, #051446);
+  --color-routine-5-line: light-dark(#2b4596, #8ba6f5);
+  --color-routine-6-fill: light-dark(#f5a3cf, #f9b4d9);
+  --color-routine-6-on: light-dark(#38062a, #38062a);
+  --color-routine-6-line: light-dark(#b03a82, #f9b4d9);
 }
 
 /*
@@ -116,7 +116,7 @@
   }
 }
 
-/* A faint band of the Sunset colours. Faint, so that what lies on it keeps its contrast. */
+/* A faint band of the first Routine colours. Faint, so that what lies on it keeps its contrast. */
 @utility sheen {
   background-image: linear-gradient(
     105deg,
@@ -178,43 +178,49 @@
   border-radius: 2.5rem 1.25rem 0 0 / 2rem 2.75rem 0 0;
 }
 
+/* The mode is the `color-scheme`, which also colours the browser's form controls. */
 @layer theme {
   :root {
     color-scheme: light dark;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --color-bg: #08040f;
-      --color-surface: #150c22;
-      --color-card: #231735;
-      --color-text: #faf0fb;
-      --color-muted: #c2b0cf;
-      --color-edge: #917fa1;
-      --color-fill: #392a4e;
-      --color-accent: #ffb199;
-      --color-on-accent: #3a0f00;
-      --color-danger: #ffb0b0;
+  :root[data-mode='light'] {
+    color-scheme: light;
+  }
 
-      --color-routine-1-fill: #ff7d5c;
-      --color-routine-1-on: #2e0700;
-      --color-routine-1-line: #ff7d5c;
-      --color-routine-2-fill: #f27ab9;
-      --color-routine-2-on: #380022;
-      --color-routine-2-line: #f27ab9;
-      --color-routine-3-fill: #ae8dff;
-      --color-routine-3-on: #190648;
-      --color-routine-3-line: #ae8dff;
-      --color-routine-4-fill: #ffb0a2;
-      --color-routine-4-on: #360a02;
-      --color-routine-4-line: #ffb0a2;
-      --color-routine-5-fill: #8ba6f5;
-      --color-routine-5-on: #051446;
-      --color-routine-5-line: #8ba6f5;
-      --color-routine-6-fill: #f9b4d9;
-      --color-routine-6-on: #38062a;
-      --color-routine-6-line: #f9b4d9;
-    }
+  :root[data-mode='dark'] {
+    color-scheme: dark;
+  }
+
+  :root[data-palette='pastel'] {
+    --color-bg: light-dark(#dddfe8, #06070b);
+    --color-surface: light-dark(#f8f8fb, #12131b);
+    --color-card: light-dark(#ffffff, #1e202c);
+    --color-text: light-dark(#23263a, #f3f4fa);
+    --color-muted: light-dark(#585c73, #b5b8cb);
+    --color-edge: light-dark(#7d8199, #8487a0);
+    --color-fill: light-dark(#ebecf3, #2f3244);
+    --color-accent: light-dark(#4b4f8f, #c3c7ff);
+    --color-on-accent: light-dark(#ffffff, #161a4a);
+    --color-danger: light-dark(#b3261e, #ffb0a8);
+    --color-routine-1-fill: light-dark(#cbb8ff, #cbb8ff);
+    --color-routine-1-on: light-dark(#23263a, #23263a);
+    --color-routine-1-line: light-dark(#6f4fc8, #cbb8ff);
+    --color-routine-2-fill: light-dark(#a8e6cf, #a8e6cf);
+    --color-routine-2-on: light-dark(#23263a, #23263a);
+    --color-routine-2-line: light-dark(#1f7a57, #a8e6cf);
+    --color-routine-3-fill: light-dark(#ffb8c9, #ffb8c9);
+    --color-routine-3-on: light-dark(#23263a, #23263a);
+    --color-routine-3-line: light-dark(#b8385c, #ffb8c9);
+    --color-routine-4-fill: light-dark(#a9d6ff, #a9d6ff);
+    --color-routine-4-on: light-dark(#23263a, #23263a);
+    --color-routine-4-line: light-dark(#2269ad, #a9d6ff);
+    --color-routine-5-fill: light-dark(#ffc9a8, #ffc9a8);
+    --color-routine-5-on: light-dark(#23263a, #23263a);
+    --color-routine-5-line: light-dark(#a9501a, #ffc9a8);
+    --color-routine-6-fill: light-dark(#c5dba4, #c5dba4);
+    --color-routine-6-on: light-dark(#23263a, #23263a);
+    --color-routine-6-line: light-dark(#567327, #c5dba4);
   }
 }
 

@@ -1,11 +1,35 @@
-import { CircleCheck, CircleDashed, Download, Info, ShieldAlert, ShieldCheck } from 'lucide-react'
+import {
+  CircleCheck,
+  CircleDashed,
+  Download,
+  Flower2,
+  Info,
+  Moon,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  Sun,
+  Sunset,
+  type LucideIcon,
+} from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
+import {
+  chooseMode,
+  choosePalette,
+  modes,
+  palettes,
+  useMode,
+  usePalette,
+  type Mode,
+  type Palette,
+} from '../../data/appearance.ts'
 import { useExportFile } from '../../data/exportFile.ts'
 import { formatDay } from '../../data/formatDay.ts'
 import { useStorageProtection } from '../../data/storage.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { Button } from '../../ui/Button.tsx'
+import { ChoiceGroup } from '../../ui/ChoiceGroup.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../domain-ui/Screen.tsx'
 import { StatusLine } from '../../ui/StatusLine.tsx'
@@ -34,8 +58,48 @@ export function SettingsScreen({ installSetting }: { installSetting: ReactNode }
           </span>
         </ListLink>
       </Card>
+      <Appearance />
       <p className="text-center text-muted">TrueBeta {__APP_VERSION__}</p>
     </Screen>
+  )
+}
+
+const paletteChoices: Record<Palette, { label: string; Icon: LucideIcon }> = {
+  sunset: { label: 'Sunset', Icon: Sunset },
+  pastel: { label: 'Pastel', Icon: Flower2 },
+}
+const modeChoices: Record<Mode, { label: string; Icon: LucideIcon }> = {
+  system: { label: 'System', Icon: Smartphone },
+  light: { label: 'Light', Icon: Sun },
+  dark: { label: 'Dark', Icon: Moon },
+}
+
+function Appearance() {
+  const palette = usePalette()
+  const mode = useMode()
+  const headingId = useId()
+  return (
+    <section aria-labelledby={headingId}>
+      <Card className="flex flex-col gap-3 p-4">
+        <h2 id={headingId} className="font-bold">
+          Appearance
+        </h2>
+        <ChoiceGroup
+          stacked
+          legend="Palette"
+          choices={palettes.map((value) => ({ value, ...paletteChoices[value] }))}
+          value={palette}
+          onChange={choosePalette}
+        />
+        <ChoiceGroup
+          stacked
+          legend="Mode"
+          choices={modes.map((value) => ({ value, ...modeChoices[value] }))}
+          value={mode}
+          onChange={chooseMode}
+        />
+      </Card>
+    </section>
   )
 }
 

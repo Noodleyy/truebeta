@@ -26,4 +26,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
   sessionStorage.clear()
+  for (const name of Object.keys(document.documentElement.dataset)) {
+    delete document.documentElement.dataset[name]
+  }
 })

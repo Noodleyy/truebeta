@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './App.tsx'
 import './index.css'
-import { followColourSchemeInManifest } from './manifest.ts'
+import { followAppearance } from './appearance.ts'
 import { reloadOnNewVersion } from './reloadOnNewVersion.ts'
 
 const root = document.getElementById('root')
@@ -11,7 +11,7 @@ if (!root) throw new Error('index.html has no #root element')
 
 // Also before the first render: Firefox reads the manifest link soon after the page has loaded, and
 // only once.
-followColourSchemeInManifest()
+followAppearance()
 
 createRoot(root).render(
   <StrictMode>

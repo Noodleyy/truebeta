@@ -47,3 +47,23 @@ test('the manifest follows the system setting, and only its colours differ', asy
 
   expect(dark).toEqual({ ...light, theme_color: '#150c22', background_color: '#150c22' })
 })
+
+for (const [mode, file, surface] of [
+  ['Light', '/manifest-pastel.webmanifest', '#f8f8fb'],
+  ['Dark', '/manifest-pastel-dark.webmanifest', '#12131b'],
+] as const) {
+  test(`Pastel in ${mode} has a manifest of its own`, async ({ page, expectScreen }) => {
+    await page.goto('/settings')
+    await page.getByRole('radio', { name: 'Pastel' }).check()
+    await page.getByRole('radio', { name: mode }).check()
+    await expectScreen('Settings')
+
+    await expect(manifestLink(page)).toHaveAttribute('href', file)
+    expect(await linkedManifest(page)).toMatchObject({
+      id: '/',
+      start_url: '/',
+      theme_color: surface,
+      background_color: surface,
+    })
+  })
+}

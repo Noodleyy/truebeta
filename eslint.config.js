@@ -64,6 +64,11 @@ export default defineConfig(
   globalIgnores(['.claude', 'dist', 'coverage', 'playwright-report', 'test-results']),
   js.configs.recommended,
   { files: ['**/*.js'], languageOptions: { globals: globals.node } },
+  // Runs in the browser as it is (index.html).
+  {
+    files: ['public/**/*.js'],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommendedTypeChecked],

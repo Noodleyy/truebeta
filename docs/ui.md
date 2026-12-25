@@ -5,15 +5,16 @@ How the app is styled and how UI components are built. Decided in [Styling and c
 ## Styling
 
 - **Tailwind CSS 4** through `@tailwindcss/vite`. It compiles to a static CSS file, so it passes `style-src 'self'`. Its packages run no install scripts, so it works with `ignore-scripts=true` (ADR 0001).
-- Define colours as **semantic tokens** in `@theme` (for example `surface`, `text-muted`, `accent`, `danger`), each with a light and a dark value. Components use only the tokens, never raw palette colours, so the theme can change in one place. The values, and how a Routine gets its colour: see `docs/colours.md`.
+- Define colours as **semantic tokens** in `@theme` (for example `surface`, `text-muted`, `accent`, `danger`), each with a light and a dark value per Palette. Components use only the tokens, never raw palette colours, so the theme can change in one place. The values, and how a Routine gets its colour: see `docs/colours.md`.
 - Use `clsx` for conditional classes. Do not add `tailwind-merge` or `cva`: components in `src/ui/` have a small, fixed set of variants.
 - `prettier-plugin-tailwindcss` sorts class names.
 - Use React `style={{…}}` props only for values computed at runtime. They are allowed under the CSP.
 
-## Dark mode
+## Palette and mode
 
-- The app follows the system setting (`prefers-color-scheme`, Tailwind's default `dark:` variant). There is no in-app toggle in v0.1.
-- **Later**: an in-app toggle (system / light / dark) is wanted. The semantic tokens keep that change small. Watch out for the CSP: there is no inline script to set the theme before the first render.
+- The choices and their values: see `docs/colours.md`.
+- The mode sets `color-scheme` on `<html>`, so `light-dark()` in the tokens and the browser's own form controls follow it. Do not use Tailwind's `dark:` variant: it follows the phone, not the chosen mode.
+- `public/appearance.js` sets the choice before the first paint: the CSP allows no inline script, and a module runs too late. `src/app/appearance.ts` takes over from there.
 
 ## Font
 
@@ -67,5 +68,5 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 
 - Target: **WCAG 2.2 level AA**.
 - Respect `prefers-reduced-motion`: no non-essential animation when it is set.
-- Do not convey information by colour alone, and meet AA contrast in both light and dark mode.
+- Do not convey information by colour alone, and meet AA contrast in both Palettes, in light and dark.
 - How accessibility is tested: see `docs/testing.md`.

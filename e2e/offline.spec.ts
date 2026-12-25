@@ -74,11 +74,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
-test('both manifests are there offline', offline, async ({ page, context }) => {
+test('every manifest is there offline', offline, async ({ page, context }) => {
   await visitOnce(page)
   await context.setOffline(true)
 
-  for (const file of ['/manifest.webmanifest', '/manifest-dark.webmanifest']) {
+  for (const file of [
+    '/manifest.webmanifest',
+    '/manifest-dark.webmanifest',
+    '/manifest-pastel.webmanifest',
+    '/manifest-pastel-dark.webmanifest',
+  ]) {
     // From the page, so that the service worker answers.
     const name = await page.evaluate(async (url) => {
       const manifest = (await (await fetch(url)).json()) as { name: string }

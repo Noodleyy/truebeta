@@ -18,6 +18,8 @@ test('each Routine, Session and Exercise is a card of its own, shaped by its pla
   page,
   expectScreen,
 }) => {
+  // Many axe scans, each in light and dark and in both Palettes: too slow for the default timeout.
+  test.slow()
   await makeRoutine(page, 'Pull')
   await makeRoutine(page, 'Push')
   for (const name of ['Pull', 'Push']) {

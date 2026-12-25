@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import type { LucideIcon } from 'lucide-react'
 import { useId } from 'react'
 
@@ -7,11 +8,14 @@ export function ChoiceGroup<T extends string>({
   choices,
   value,
   onChange,
+  stacked = false,
 }: {
   legend: string
   choices: readonly { value: T; label: string; Icon: LucideIcon }[]
   value: T
   onChange: (value: T) => void
+  /** Icon above the word, so that three fit side by side on a phone. */
+  stacked?: boolean
 }) {
   const name = useId()
   return (
@@ -20,7 +24,10 @@ export function ChoiceGroup<T extends string>({
       {choices.map((choice) => (
         <label
           key={choice.value}
-          className="flex min-h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-hold-wide border-2 border-edge font-bold has-checked:border-accent has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          className={clsx(
+            'flex min-h-14 flex-1 cursor-pointer items-center justify-center rounded-hold-wide border-2 border-edge font-bold has-checked:border-accent has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-accent',
+            stacked ? 'flex-col gap-1 py-2' : 'gap-2',
+          )}
         >
           <input
             type="radio"

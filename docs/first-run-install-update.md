@@ -8,7 +8,7 @@ There is no welcome screen, tour, consent button or sample data. The empty scree
 
 ### Home without Routines
 
-- A **hologram** of the first Routine, in the place where the real card will appear: a translucent card with a dashed outline, a faint icon, a plus sign and a short invitation as its name ("Your first routine"). A slow sheen in the Sunset colours moves across it.
+- A **hologram** of the first Routine, in the place where the real card will appear: a translucent card with a dashed outline, a faint icon, a plus sign and a short invitation as its name ("Your first routine"). A slow sheen in the colours of the Palette moves across it.
 - The whole card is one button that opens a new Routine. It is not a sample Routine and cannot be started. After saving, the real, coloured card takes its place.
 - The sheen stands still with `prefers-reduced-motion`. The text and the plus sign must meet AA contrast, however faint the rest of the card is.
 - Exercises can be created while making the Routine, so nobody has to visit another screen first.
@@ -33,7 +33,7 @@ The same style, but quieter: a faint Session row in History and a faint chart li
 
 ## System bars
 
-The status bar and navigation bar around the installed app take their colour from the manifest, not from the page. A manifest holds one set of colours, so there are two files, `manifest.webmanifest` for light and `manifest-dark.webmanifest` for dark. They differ only in `theme_color` and `background_color`, both `surface` (`docs/colours.md`). `id`, `start_url` and `scope` must stay the same: Firefox ignores an updated manifest with another start URL, and another `id` is another app. The app points its manifest link at the file that fits the phone's setting, at start and when the setting changes.
+The status bar and navigation bar around the installed app take their colour from the manifest, not from the page. A manifest holds one set of colours, so there is a file for each Palette and mode: `manifest.webmanifest` (Sunset, light), `manifest-dark.webmanifest`, `manifest-pastel.webmanifest` and `manifest-pastel-dark.webmanifest`. They differ only in `theme_color` and `background_color`, both `surface` (`docs/colours.md`). `id`, `start_url` and `scope` must stay the same: Firefox ignores an updated manifest with another start URL, and another `id` is another app. The app points its manifest link at the file that fits, at start and when the choice or the phone's setting changes. The `theme-color` tags, for the bar in a browser tab, follow too.
 
 What the browsers do with it:
 
@@ -43,7 +43,7 @@ What the browsers do with it:
 
 Accepted limits:
 
-- After a change of the phone's setting, the bars are right only once the app has been opened again, possibly twice.
+- After a change of colours, the bars are right only once the app has been opened again, possibly twice.
 - Chrome on Android checks for a new manifest at most once a day, and applies it only with every window of the app closed, the phone charging and on Wi-Fi ([web.dev](https://web.dev/articles/manifest-updates)). The same page advises against changing the manifest's URL, so an app installed with Chrome may keep the colours it was installed with. Not checked on a phone.
 
 The display mode stays `standalone`: fullscreen would hide the clock and battery.
@@ -57,6 +57,7 @@ Short status lines, each with an icon:
 - **Storage**: whether the browser granted persistent storage (`persisted()`). If not: "This browser may clear your data when storage is full", with a button to ask again and the backup button next to it.
 - **Works offline**, with a check mark once the service worker has cached the app. There is no message elsewhere, and none when the device is offline, because everything keeps working.
 - Installing, and saving and opening a backup.
+- **Appearance**: the Palette and the mode (`docs/colours.md`).
 
 When `persist()` is requested is set in ADR 0003. Firefox's permission prompt follows the first write, without an explanation beforehand.
 

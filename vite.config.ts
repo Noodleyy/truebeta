@@ -6,6 +6,7 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import packageJson from './package.json' with { type: 'json' }
 import { securityHeaders } from './security-headers.ts'
+import { manifestFile, surfaces } from './src/app/surfaces.ts'
 
 // The host reads these two files from the upload (docs/deployment.md).
 const hostFiles: Plugin = {
@@ -17,9 +18,6 @@ const hostFiles: Plugin = {
   },
 }
 
-// The colour of the system bars (docs/colours.md).
-const surface = { light: '#fbf5f7', dark: '#150c22' }
-
 const manifest = {
   id: '/',
   start_url: '/',
@@ -29,8 +27,8 @@ const manifest = {
   description: 'A private tracker for climbing-related training.',
   lang: 'en',
   display: 'standalone' as const,
-  background_color: surface.light,
-  theme_color: surface.light,
+  background_color: surfaces.sunset.light,
+  theme_color: surfaces.sunset.light,
   icons: [
     { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -38,17 +36,24 @@ const manifest = {
   ],
 }
 
-// A manifest holds one set of colours, so dark has a file of its own, with its own colours. The
-// app points its manifest link at the one that fits (src/app/manifest.ts).
-const darkManifest: Plugin = {
-  name: 'dark-manifest',
+// One more manifest for each other Palette and mode, with its own colours. The app points its
+// manifest link at the one that fits (src/app/appearance.ts). The plugin makes the first one.
+const otherManifests = (Object.keys(surfaces) as (keyof typeof surfaces)[])
+  .flatMap((palette) =>
+    (['light', 'dark'] as const).map((scheme) => ({
+      fileName: manifestFile(palette, scheme),
+      colour: surfaces[palette][scheme],
+    })),
+  )
+  .filter(({ fileName }) => fileName !== 'manifest.webmanifest')
+
+const moreManifests: Plugin = {
+  name: 'more-manifests',
   generateBundle() {
-    const dark = { ...manifest, background_color: surface.dark, theme_color: surface.dark }
-    this.emitFile({
-      type: 'asset',
-      fileName: 'manifest-dark.webmanifest',
-      source: JSON.stringify(dark),
-    })
+    for (const { fileName, colour } of otherManifests) {
+      const source = JSON.stringify({ ...manifest, background_color: colour, theme_color: colour })
+      this.emitFile({ type: 'asset', fileName, source })
+    }
   },
 }
 
@@ -62,7 +67,7 @@ export default defineConfig(({ mode }) => ({
     mode !== 'test' && babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     hostFiles,
-    darkManifest,
+    moreManifests,
     VitePWA({
       // Never 'autoUpdate': that takes over during a Session (docs/first-run-install-update.md).
       registerType: 'prompt',
@@ -71,8 +76,11 @@ export default defineConfig(({ mode }) => ({
       // `globPatterns` already has the icons.
       includeManifestIcons: false,
       workbox: {
-        // The plugin adds its own manifest.webmanifest; the dark one has to be named here.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'manifest-dark.webmanifest'],
+        // The plugin adds its own manifest.webmanifest; the others have to be named here.
+        globPatterns: [
+          '**/*.{js,css,html,svg,png,woff2}',
+          ...otherManifests.map(({ fileName }) => fileName),
+        ],
         navigateFallback: 'index.html',
         // The first visit is offline-proof at once, also for chunks that load later.
         clientsClaim: true,

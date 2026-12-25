@@ -10,19 +10,34 @@ export async function goOnWithoutInstalling(page: Page, browserName: string) {
   await page.getByRole('button', { name: 'Continue without installing' }).click()
 }
 
+/**
+ * Scans in light and dark, and in both Palettes. Only the colours differ between those, so the
+ * other Palette is scanned for contrast only.
+ */
 export async function expectNoAxeViolations(page: Page) {
   const wasDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  const chosen = await page.evaluate(() => document.documentElement.dataset.palette ?? 'sunset')
+  const other = chosen === 'sunset' ? 'pastel' : 'sunset'
+  const usePalette = (palette: string) =>
+    page.evaluate((name) => void (document.documentElement.dataset.palette = name), palette)
+
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
-    const { violations } = await new AxeBuilder({ page }).analyze()
-    expect(violations, `axe violations in ${colorScheme} mode`).toEqual([])
+    for (const palette of [chosen, other]) {
+      await usePalette(palette)
+      const axe = new AxeBuilder({ page })
+      if (palette !== chosen) axe.withRules(['color-contrast'])
+      const { violations } = await axe.analyze()
+      expect(violations, `axe violations in ${palette}, ${colorScheme}`).toEqual([])
+    }
+    await usePalette(chosen)
   }
   await page.emulateMedia({ colorScheme: wasDark ? 'dark' : 'light' })
 }
 
 /**
  * Every test imports `test` from here: it fails on any CSP violation.
- * `expectScreen` waits for a screen and scans it with axe in light and dark;
+ * `expectScreen` waits for a screen and scans it with axe in light and dark, in both Palettes;
  * use it for every screen a test visits (docs/testing.md), and `expectSheet` for every bottom sheet.
  */
 export const test = base.extend<{

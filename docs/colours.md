@@ -1,6 +1,15 @@
 # Colour scheme
 
-The app's colours in light and dark mode, and how a Routine gets its colour. Decided in [Colour scheme](https://github.com/Noodleyy/truebeta/issues/25). The clickable prototype is `prototypes/25-colour-scheme/index.html` on the branch `prototype/25-colour-scheme` (`?variant=E9` is Sunset, `?variant=E10` is Pastel); it is throwaway code.
+The app's two Palettes, Sunset and Pastel, each in light and dark, and how a Routine gets its colour. Decided in [Colour scheme](https://github.com/Noodleyy/truebeta/issues/25). The clickable prototype is `prototypes/25-colour-scheme/index.html` on the branch `prototype/25-colour-scheme` (`?variant=E9` is Sunset, `?variant=E10` is Pastel); it is throwaway code.
+
+## Palette and mode
+
+The athlete chooses both under *Appearance* in Settings:
+
+- the **Palette**: Sunset (the default) or Pastel;
+- the **mode**: System (the default, follows the phone), Light or Dark.
+
+The choice shows at once. It is kept on this device only: it is not in the database or the Export file. A Routine keeps its Routine colour number in either Palette.
 
 ## Idea
 
@@ -25,7 +34,8 @@ In a bouldering gym, one route has one colour of holds. Here a **Routine has one
 - Each Routine colour has three values: `fill` for surfaces, `on` for text and icons on that fill, and `line` for thin parts next to the background (rings, the progress bar, borders of filled shapes). A light fill does not reach 3:1 against the background by itself, so give a filled shape that carries state a `line` border.
 - Colour never carries meaning alone: a logged Set also shows its value, a trained day a check mark, a Routine its icon and name.
 - WCAG 2.2 AA: 4.5:1 for text, 3:1 for control borders, `accent` and `line`. The values below were checked for this in light and dark. Check again when a value changes.
-- Only the active palette ships. Both palettes use the same tokens, so switching means replacing values.
+- Both Palettes ship, with the same tokens. In `src/app/index.css` each value is `light-dark(light, dark)`: the mode is the `color-scheme` of the page, and the Palette an attribute on `<html>`.
+- `surface` is also in `src/app/surfaces.ts`, for the system bars, and in `public/appearance.js`, for the first paint. A test keeps them equal.
 
 ## Palette: Sunset
 
@@ -51,9 +61,9 @@ In a bouldering gym, one route has one colour of holds. Here a **Routine has one
 | 5 | `#2b4596` | `#ffffff` | `#2b4596` | `#8ba6f5` | `#051446` | `#8ba6f5` |
 | 6 | `#f5a3cf` | `#38062a` | `#b03a82` | `#f9b4d9` | `#38062a` | `#f9b4d9` |
 
-## Alternative: Pastel
+## Palette: Pastel
 
-A liked second choice, kept so the app can switch to it later. Not built in v0.1.
+The tokens are used as in Sunset.
 
 | Token | Light | Dark | Used for |
 | --- | --- | --- | --- |
