@@ -193,3 +193,24 @@ test('a typed number and the open list of Exercises survive on the logging scree
   await expect(aside).toBeVisible()
   await expect(number).toHaveValue('12')
 })
+
+test('the focused button keeps the focus, with a tooltip only where it has no word', async ({
+  page,
+}) => {
+  const look = page.getByRole('button', { name: 'Icon and colour' })
+  const back = page.getByRole('link', { name: 'Back' })
+  await back.focus()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+
+  await narrow(page)
+  await expect(back).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(look).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('tooltip')).toHaveText('Back')
+
+  await wide(page)
+  await expect(back).toBeFocused()
+  await expect(page.getByRole('tooltip')).toBeHidden()
+})

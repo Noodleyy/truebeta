@@ -56,7 +56,7 @@ export function Tooltipped({
   // In the landmark of its button, where all content belongs. In a dialog above all: what is outside
   // a modal dialog is inert.
   const container = button?.closest('dialog, nav, main')
-  const onTop = useCallback(
+  const openTooltip = useCallback(
     (tooltip: HTMLDivElement | null) => {
       if (!tooltip || !button) return
       // Over everything, so that nothing it stands in cuts it off.
@@ -87,7 +87,7 @@ export function Tooltipped({
       )}
       {!off && (
         <Tooltip
-          ref={onTop}
+          ref={openTooltip}
           {...(container && { UNSTABLE_portalContainer: container })}
           // Over everything, also a dialog that scrolls inside. The inverted colours of the floating
           // message. The browser's own looks of a popover are taken off.
@@ -107,12 +107,12 @@ export function Tooltipped({
  */
 function placeAt(button: Element, tooltip: HTMLElement) {
   const { top, bottom, left, width } = button.getBoundingClientRect()
-  const { offsetWidth: own, offsetHeight: height } = tooltip
+  const { offsetWidth: ownWidth, offsetHeight: height } = tooltip
   const above = top - gap - height
-  const most = window.innerWidth - own - gap
+  const maxLeft = window.innerWidth - ownWidth - gap
   tooltip.style.setProperty('--top', `${above >= gap ? above : bottom + gap}px`)
   tooltip.style.setProperty(
     '--left',
-    `${Math.max(gap, Math.min(left + (width - own) / 2, most))}px`,
+    `${Math.max(gap, Math.min(left + (width - ownWidth) / 2, maxLeft))}px`,
   )
 }
