@@ -1,5 +1,4 @@
 import { ArchiveRestore } from 'lucide-react'
-import { useState } from 'react'
 import type { Kind } from '../data/archive.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
@@ -17,16 +16,14 @@ export function ArchivedGroup({
   kind: Kind
   /** With `to` when there is something left to look at. */
   items: { id: string; name: string; to?: string | undefined }[]
-  /** The one that stands beside the list. The group opens for it, and stays open. */
+  /** The one that stands beside the list. */
   markedId?: string | undefined
 }) {
   const { restore } = usePutAway()
   const { error, save } = useSave()
-  const [opened, setOpened] = useState(false)
-  if (!opened && items.some((item) => item.id === markedId)) setOpened(true)
   if (items.length === 0) return null
   return (
-    <Disclosure summary="Archived" open={opened}>
+    <Disclosure summary="Archived">
       <ul aria-label={`Archived ${kind}s`} className="divide-y divide-edge border-t border-edge">
         {items.map(({ id, name, to }) => (
           <li key={id} className="flex items-center gap-2 pr-2">

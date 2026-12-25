@@ -238,7 +238,7 @@ describe('Progress beside the charts', () => {
     expect(screen.getByRole('table')).toBe(table)
   })
 
-  it('opens the Archived group for an Archived one, with its row marked', async () => {
+  it('marks the row of an Archived one in its group', async () => {
     const { user } = await progress()
     await click(user, 'Archive exercise')
     await heading('Pull-up', 2)
@@ -250,7 +250,6 @@ describe('Progress beside the charts', () => {
     await heading('Plank', 2)
     const link = within(screen.getByRole('list', { name: 'Archived exercises' })).getByRole('link')
     await waitFor(() => expect(link.getAttribute('aria-current')).toBe('true'))
-    expect(link.closest('details')!.open).toBe(true)
   })
 
   it('moves on to the next Exercise after archiving the one shown', async () => {
@@ -260,7 +259,9 @@ describe('Progress beside the charts', () => {
 
     await heading('Pull-up', 2)
     expect(await screen.findByRole('button', { name: 'Undo' })).toBeDefined()
-    expect(await screen.findByText('Archived')).toBeDefined()
+    const group = (await screen.findByText('Archived')).closest('details')!
+    // Archiving what is shown does not open it.
+    await waitFor(() => expect(group.open).toBe(false))
   })
 
   it('has only the hint without anything logged', async () => {
