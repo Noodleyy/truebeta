@@ -17,7 +17,22 @@ How the app is styled and how UI components are built. Decided in [Styling and c
 
 ## Font
 
-The system font stack, with no font files. This is a placeholder: a different (self-hosted) font may come later.
+**Nunito** (variable, OFL-1.1), from `@fontsource-variable/nunito` and served by the app itself, never from another server. Only the latin and latin-ext subsets are declared (`src/app/index.css`): latin-ext because Exercise names are typed freely. Both are in the offline cache. The system font stack is the fallback. Digits are all equally wide, so a running number does not jiggle.
+
+## Hold shape
+
+Buttons, cards, fields and messages have the slightly irregular outline of a climbing hold. Chosen from a [prototype](https://github.com/Noodleyy/truebeta/issues/104); the exact values are in `src/app/index.css`.
+
+| Utility | Form | For |
+| --- | --- | --- |
+| `rounded-hold` | Percentages | Round and small things: Sets, days, Routine icons, small square icon buttons |
+| `rounded-hold-wide` | Four fixed corners | Cards, fields, messages, and buttons with a word or stretched wide (`shape="wide"`) |
+| `rounded-hold-sheet` | The top only | Sheets |
+
+- The first two have three variants, given out by position (`nth-of-type`, and for `rounded-hold` the row of a list), never at random, so a shape stays the same while in use. An element that gets a sibling of its own tag before it while in use needs a box of its own. A button that gets a value, such as the Added weight, becomes wide with it.
+- Something inside a shaped element takes `rounded-[inherit]`, such as a row link, so that its focus outline follows.
+- The lists on Home, History and Progress give each item a card of its own. Other lists stay one card with dividing lines.
+- The tab bar stays straight.
 
 ## Layout
 

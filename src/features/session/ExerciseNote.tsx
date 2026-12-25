@@ -65,7 +65,7 @@ function NoteSheet({
         }}
       />
       {error && <Alert>{error}</Alert>}
-      <IconButton name="Done" Icon={Check} variant="primary" onClick={onClose} />
+      <IconButton name="Done" shape="wide" Icon={Check} variant="primary" onClick={onClose} />
     </Sheet>
   )
 }

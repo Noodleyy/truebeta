@@ -119,6 +119,7 @@ export function PrescriptionSheet({
 
       <IconButton
         name="Progression steps"
+        shape="wide"
         Icon={Footprints}
         onClick={() => setEditingLadder(true)}
       />
@@ -165,6 +166,7 @@ export function PrescriptionSheet({
         <IconButton name="Remove from routine" Icon={Trash2} variant="danger" onClick={onRemove} />
         <IconButton
           name="Done"
+          shape="wide"
           Icon={Check}
           variant="primary"
           className="flex-1"

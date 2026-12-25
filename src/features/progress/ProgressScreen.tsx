@@ -37,9 +37,9 @@ export function ProgressScreen() {
         </EmptyHint>
       )}
       {current.length > 0 && (
-        <Card as="ul" aria-label="Exercises" className="divide-y divide-edge">
+        <ul aria-label="Exercises" className="flex flex-col gap-3">
           {current.map(({ exercise, results }) => (
-            <li key={exercise.id}>
+            <Card as="li" key={exercise.id}>
               <ListLink to={paths.exerciseProgress(exercise.id)}>
                 <span className="flex w-full items-center justify-between gap-4">
                   <span className="flex min-w-0 flex-col">
@@ -53,9 +53,9 @@ export function ProgressScreen() {
                   />
                 </span>
               </ListLink>
-            </li>
+            </Card>
           ))}
-        </Card>
+        </ul>
       )}
       <ArchivedGroup kind="exercise" items={archived} />
     </Screen>

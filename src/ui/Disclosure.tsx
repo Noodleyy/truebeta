@@ -6,7 +6,7 @@ import { Card } from './Card.tsx'
 export function Disclosure({ summary, children }: { summary: string; children: ReactNode }) {
   return (
     <Card as="details" className="group">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 px-4 font-bold text-muted -outline-offset-2">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-[inherit] px-4 font-bold text-muted -outline-offset-2">
         <ChevronRight aria-hidden className="size-5 group-open:rotate-90" />
         {summary}
       </summary>

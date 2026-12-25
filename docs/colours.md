@@ -9,7 +9,7 @@ In a bouldering gym, one route has one colour of holds. Here a **Routine has one
 - **Home, History**: the Routine's icon sits on its Routine colour, and so does its play button. A trained day in the week row takes the colour of the Routine done that day.
 - **Routine, Session and summary screens**: the main button, the progress bar, the logged Sets and the ring around the selected Set use the Routine colour.
 - **Everything else**, including the tabs, the progress charts and a Session without a Routine, uses `accent`.
-- Routine icons, Sets and the days of the week have a slightly irregular, hold-like outline (`border-radius` only).
+- Shapes have a slightly irregular, hold-like outline (`border-radius` only): see *Hold shape* in `docs/ui.md`.
 - Finishing a Session drops a few coloured climbing holds over the summary. Not shown with `prefers-reduced-motion`.
 
 ## A Routine's colour

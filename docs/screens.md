@@ -16,7 +16,7 @@ Three tabs: **Home**, **History** and **Progress**. Settings opens from Home. Sm
 ## Home
 
 - The current week as seven days, with a check mark on days with a logged Session.
-- A list of Routines: icon, name, date last done, and a play button that starts a Session in one tap. Tapping the row opens the Routine.
+- A list of Routines, each a card of its own: icon, name, date last done, and a play button that starts a Session in one tap. Tapping the row opens the Routine.
 - **Continue**, shown when a Session was started today.
 - Actions for a new Routine and for an empty Session.
 - Without Routines, a hologram of the first one. At most one card at a time, for a backup or for installing. See `docs/first-run-install-update.md`.
@@ -46,14 +46,14 @@ The large number is a **suggestion**: last time's value for the same Set, otherw
 
 ## History
 
-A list of Sessions, newest first: Routine icon, name and date. Opening one shows the same summary, where every Exercise can still be edited. The start date and time can be changed there too.
+A list of Sessions, newest first, each a card of its own: Routine icon, name and date. Opening one shows the same summary, where every Exercise can still be edited. The start date and time can be changed there too.
 
 - Each Exercise in the summary opens it on the logging screen, whose back button returns to the summary. Exercises with nothing logged are listed apart, so that they can be filled in too. A button opens the logging screen too, so that an Exercise can be added, also to a Session without any.
 - The summary has a button to delete the Session. History then says so, with a way to undo it, and focus moves to that button.
 
 ## Progress
 
-- A list of Exercises with the latest result and a small trend line.
+- A list of Exercises, each a card of its own, with the latest result and a small trend line.
 - **Every Exercise gets the same chart**, flexibility included: the domain model does not mark an Exercise as flexibility, so the app cannot treat it differently.
 - The chart shows the best Set per Session over the whole history, in reps or seconds. When Added weight was used, a second chart shows the weight.
 - With a Progression ladder, the line breaks at each change of step, because values on different steps cannot be compared. Each stretch is named, and the small trend line in the list breaks too. A Session that did the Exercise on two steps gives one point, on the harder one. Its Added weight is the heaviest used on that step.

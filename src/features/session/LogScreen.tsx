@@ -253,15 +253,19 @@ function SessionLogger({
               onClick={() => void takeBack()}
             />
           )}
-          <IconButton
-            type="submit"
-            name="Log set"
-            Icon={Check}
-            variant="routine"
-            className="min-h-16 flex-1"
-            // Not `disabled`: it stays focusable, so that it can be found and explained.
-            aria-disabled={value === undefined}
-          />
+          {/* Alone in its box, so that its shape stays when the button beside it comes and goes. */}
+          <div className="flex flex-1">
+            <IconButton
+              type="submit"
+              name="Log set"
+              Icon={Check}
+              variant="routine"
+              shape="wide"
+              className="min-h-16 flex-1"
+              // Not `disabled`: it stays focusable, so that it can be found and explained.
+              aria-disabled={value === undefined}
+            />
+          </div>
         </div>
       </form>
     </Screen>

@@ -7,7 +7,7 @@ export function TextField({ label, ...props }: ComponentProps<'input'> & { label
       <input
         type="text"
         autoComplete="off"
-        className="min-h-12 w-full rounded-xl border border-edge bg-card px-3 text-text"
+        className="min-h-12 w-full rounded-hold-wide border border-edge bg-card px-3 text-text"
         {...props}
       />
     </label>

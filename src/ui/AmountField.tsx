@@ -32,7 +32,7 @@ export function AmountField({
         placeholder="–"
         value={text}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-12 w-16 min-w-0 rounded-xl border border-edge bg-card text-center text-xl font-bold text-text tabular-nums"
+        className="min-h-12 w-16 min-w-0 rounded-hold-wide border border-edge bg-card text-center text-xl font-bold text-text tabular-nums"
       />
       <IconButton
         name={`Increase ${label}`}

@@ -42,7 +42,7 @@ export function LookSheet({
           return (
             <span
               className={clsx(
-                'relative flex size-14 items-center justify-center rounded-hold',
+                'relative flex size-14 items-center justify-center rounded-[inherit]',
                 selected ? 'routine-shape' : 'border-2 border-edge',
               )}
             >
@@ -62,7 +62,7 @@ export function LookSheet({
         {(each, selected) => (
           <span
             data-routine-colour={each}
-            className="flex size-14 items-center justify-center rounded-hold routine-shape"
+            className="flex size-14 items-center justify-center rounded-[inherit] routine-shape"
           >
             {selected && <Check aria-hidden className="size-6" />}
             <span className="sr-only">{colourNames[each]}</span>

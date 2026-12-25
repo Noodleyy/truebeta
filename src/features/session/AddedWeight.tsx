@@ -80,6 +80,7 @@ function AddedWeightSheet({
         <IconButton
           type="submit"
           name="Done"
+          shape="wide"
           Icon={Check}
           variant="primary"
           // Not `disabled`: it stays focusable, so that it can be found and explained.

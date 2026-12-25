@@ -36,6 +36,7 @@
     "hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

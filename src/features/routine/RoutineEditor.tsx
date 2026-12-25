@@ -152,6 +152,7 @@ export function RoutineEditor({
       {error && <Alert>{error}</Alert>}
       <IconButton
         name="Save routine"
+        shape="wide"
         Icon={Check}
         variant="routine"
         onClick={() => void saveRoutine()}

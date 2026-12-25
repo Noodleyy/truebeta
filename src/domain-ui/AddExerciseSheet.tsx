@@ -135,7 +135,13 @@ export function AddExerciseSheet({
           onChange={setMeasureType}
         />
         {error && <Alert>{error}</Alert>}
-        <IconButton type="submit" name="Create exercise" Icon={Plus} variant="primary" />
+        <IconButton
+          type="submit"
+          name="Create exercise"
+          shape="wide"
+          Icon={Plus}
+          variant="primary"
+        />
       </form>
     </Sheet>
   )

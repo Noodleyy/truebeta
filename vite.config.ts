@@ -72,7 +72,7 @@ export default defineConfig(({ mode }) => ({
       includeManifestIcons: false,
       workbox: {
         // The plugin adds its own manifest.webmanifest; the dark one has to be named here.
-        globPatterns: ['**/*.{js,css,html,svg,png}', 'manifest-dark.webmanifest'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'manifest-dark.webmanifest'],
         navigateFallback: 'index.html',
         // The first visit is offline-proof at once, also for chunks that load later.
         clientsClaim: true,

@@ -20,7 +20,7 @@ export function ChoiceGroup<T extends string>({
       {choices.map((choice) => (
         <label
           key={choice.value}
-          className="flex min-h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-edge font-bold has-checked:border-accent has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          className="flex min-h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-hold-wide border-2 border-edge font-bold has-checked:border-accent has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-accent"
         >
           <input
             type="radio"

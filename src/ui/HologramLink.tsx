@@ -11,7 +11,7 @@ export function HologramLink({ to, children }: { to: string; children: ReactNode
   return (
     <Link
       to={to}
-      className="relative flex min-h-24 items-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed border-edge bg-card/50 p-4"
+      className="relative flex min-h-24 items-center gap-3 overflow-hidden rounded-hold-wide border-2 border-dashed border-edge bg-card/50 p-4"
     >
       <span
         aria-hidden

@@ -109,40 +109,42 @@ function ResultsTable({ label, results, measureType }: ResultsProps) {
   const stepped = hasSteps(results)
   const weighted = hasAddedWeight(results)
   return (
-    <Card as="table" className="w-full">
-      <caption className="sr-only">{label}</caption>
-      <thead className="align-bottom text-muted">
-        <tr>
-          <th scope="col" className="px-3 py-2 text-left">
-            Date
-          </th>
-          {stepped && (
+    <Card className="p-2">
+      <table className="w-full">
+        <caption className="sr-only">{label}</caption>
+        <thead className="align-bottom text-muted">
+          <tr>
             <th scope="col" className="px-3 py-2 text-left">
-              Step
+              Date
             </th>
-          )}
-          <th scope="col" className="px-3 py-2 text-right">
-            {measureTypes[measureType].label}
-          </th>
-          {weighted && (
+            {stepped && (
+              <th scope="col" className="px-3 py-2 text-left">
+                Step
+              </th>
+            )}
             <th scope="col" className="px-3 py-2 text-right">
-              Added weight (kg)
+              {measureTypes[measureType].label}
             </th>
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {results.toReversed().map((result) => (
-          <tr key={result.sessionId} className="border-t border-edge">
-            <th scope="row" className="px-3 py-2 text-left font-normal">
-              {sessionDate(result)}
-            </th>
-            {stepped && <td className="px-3 py-2 break-words">{result.step?.name ?? '–'}</td>}
-            <td className="px-3 py-2 text-right font-bold">{result.value}</td>
-            {weighted && <td className="px-3 py-2 text-right">{result.addedWeight ?? 0}</td>}
+            {weighted && (
+              <th scope="col" className="px-3 py-2 text-right">
+                Added weight (kg)
+              </th>
+            )}
           </tr>
-        ))}
-      </tbody>
+        </thead>
+        <tbody>
+          {results.toReversed().map((result) => (
+            <tr key={result.sessionId} className="border-t border-edge">
+              <th scope="row" className="px-3 py-2 text-left font-normal">
+                {sessionDate(result)}
+              </th>
+              {stepped && <td className="px-3 py-2 break-words">{result.step?.name ?? '–'}</td>}
+              <td className="px-3 py-2 text-right font-bold">{result.value}</td>
+              {weighted && <td className="px-3 py-2 text-right">{result.addedWeight ?? 0}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Card>
   )
 }

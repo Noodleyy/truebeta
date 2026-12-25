@@ -1,7 +1,7 @@
 import { clsx } from 'clsx'
 import type { LucideIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
-import { buttonClass, type ButtonVariant } from './buttonClass.ts'
+import { buttonClass, type ButtonShape, type ButtonVariant } from './buttonClass.ts'
 
 /** A button with an icon and a value, such as "10 kg". Its `name` says what the value is. */
 export function Button({
@@ -9,6 +9,7 @@ export function Button({
   Icon,
   variant = 'secondary',
   className,
+  shape,
   type = 'button',
   children,
   ...props
@@ -16,12 +17,18 @@ export function Button({
   name: string
   Icon: LucideIcon
   variant?: ButtonVariant
+  /** Without it, round for an icon alone and wide with a value. */
+  shape?: ButtonShape
 }) {
   return (
     <button
       type={type}
       aria-label={name}
-      className={clsx(buttonClass(variant), 'shrink-0', className)}
+      className={clsx(
+        buttonClass(variant, shape ?? (children ? 'wide' : 'round')),
+        'shrink-0',
+        className,
+      )}
       {...props}
     >
       <Icon aria-hidden className="size-6" />

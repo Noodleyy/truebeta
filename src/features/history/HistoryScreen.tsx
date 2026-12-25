@@ -55,11 +55,11 @@ export function HistoryScreen() {
         </EmptyHint>
       )}
       {sessions !== undefined && sessions.length > 0 && routines && (
-        <Card as="ul" aria-label="Sessions" className="divide-y divide-edge">
+        <ul aria-label="Sessions" className="flex flex-col gap-3">
           {sessions.map((session) => {
             const routine = sessionRoutine(session, routines)
             return (
-              <li key={session.id}>
+              <Card as="li" key={session.id}>
                 <ListLink
                   ref={session.id === restored ? restoredLink : null}
                   to={paths.summary(session.id)}
@@ -71,10 +71,10 @@ export function HistoryScreen() {
                     <span className="text-muted">{sessionDate(session)}</span>
                   </span>
                 </ListLink>
-              </li>
+              </Card>
             )
           })}
-        </Card>
+        </ul>
       )}
     </Screen>
   )

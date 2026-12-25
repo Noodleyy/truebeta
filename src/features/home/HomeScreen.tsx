@@ -61,7 +61,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
       {error && <Alert>{error}</Alert>}
       {current.length > 0 && (
-        <Card as="ul" aria-label="Routines" className="divide-y divide-edge">
+        <ul aria-label="Routines" className="flex flex-col gap-3">
           {current.map((routine) => (
             <RoutineRow
               key={routine.id}
@@ -71,7 +71,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
               onStart={() => void start(routine)}
             />
           ))}
-        </Card>
+        </ul>
       )}
       {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
       {(noRoutines || pickedBackup) && (
@@ -112,7 +112,7 @@ function RoutineRow({
   onStart: () => void
 }) {
   return (
-    <li data-routine-colour={routine.colour} className="flex items-center gap-2 pr-2">
+    <Card as="li" data-routine-colour={routine.colour} className="flex items-center gap-2 pr-2">
       <ListLink to={paths.routine(routine.id)} row className="min-w-0 flex-1">
         <RoutineBadge icon={routine.icon} colour={routine.colour} />
         <span className="flex min-w-0 flex-col">
@@ -130,7 +130,7 @@ function RoutineRow({
         </span>
       </ListLink>
       <IconButton name={`Start ${routine.name}`} Icon={Play} variant="routine" onClick={onStart} />
-    </li>
+    </Card>
   )
 }
 

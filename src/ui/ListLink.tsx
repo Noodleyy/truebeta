@@ -14,7 +14,8 @@ export function ListLink({
   return (
     <Link
       className={clsx(
-        'flex min-h-14 px-4 py-2 -outline-offset-2',
+        // The outline of the card it is in, if any, so that its focus outline follows.
+        'flex min-h-14 rounded-[inherit] px-4 py-2 -outline-offset-2',
         row ? 'items-center gap-3' : 'flex-col items-start justify-center',
         className,
       )}

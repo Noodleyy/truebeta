@@ -44,7 +44,7 @@ export function Sheet({
       onClose={() => {
         if (!ref.current?.open) onClose()
       }}
-      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text backdrop:bg-backdrop"
+      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-hold-sheet bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text backdrop:bg-backdrop"
     >
       <div className="flex flex-col gap-4">
         <header className="flex items-center justify-between gap-2">

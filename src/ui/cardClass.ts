@@ -5,4 +5,4 @@ export type CardTone = 'card' | 'fill'
 
 /** The look of a card, for what `Card` cannot wrap. */
 export const cardClass = (tone: CardTone = 'card', className?: string) =>
-  clsx('rounded-2xl', tone === 'fill' ? 'bg-fill' : 'bg-card', className)
+  clsx('rounded-hold-wide', tone === 'fill' ? 'bg-fill' : 'bg-card', className)

@@ -1,7 +1,7 @@
 import { clsx } from 'clsx'
 import type { ReactNode, Ref } from 'react'
 
-/** A place for a Set, with the hold-like outline of docs/colours.md. */
+/** A place for a Set, with the outline of a hold (docs/ui.md). */
 export function SetButton({
   ref,
   name,

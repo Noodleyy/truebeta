@@ -36,13 +36,16 @@ export function SetList({
           {set ? set.value : index + 1}
         </SetButton>
       ))}
-      <IconButton
-        name="Add set"
-        Icon={Plus}
-        variant="quiet"
-        className="rounded-full border-2 border-dashed border-edge"
-        onClick={onAdd}
-      />
+      {/* In a box of its own, so that its shape stays when a Set comes before it. */}
+      <div>
+        <IconButton
+          name="Add set"
+          Icon={Plus}
+          variant="quiet"
+          className="border-2 border-dashed border-edge"
+          onClick={onAdd}
+        />
+      </div>
     </div>
   )
 }
