@@ -23,6 +23,8 @@ export interface SessionExercise {
   addedWeight?: number
   /** The id of the Progression step, for all its Sets. */
   step?: string
+  /** How hard it felt, a whole number from 1 to 10. Left out without one. */
+  rpe?: number
   /** Left out without one. */
   note?: string
 }
@@ -93,19 +95,22 @@ async function lastSessionExercises(
   )
 }
 
-/** The Sets of last time, per Session exercise. Empty when there is none. */
-export async function lastSets(
+/** What last time holds that the log screen shows. */
+export type LastTime = Pick<SessionExercise, 'sets' | 'rpe'>
+
+/** Last time, per Session exercise. Without one, its Sets are empty. */
+export async function lastTimes(
   current: Pick<Session, 'startedAt' | 'exercises'>,
-): Promise<Map<string, SessionExercise['sets']>> {
+): Promise<Map<string, LastTime>> {
   const last = await lastSessionExercises(current)
-  return new Map(current.exercises.map(({ id }) => [id, last.get(id)?.sets ?? []]))
+  return new Map(current.exercises.map(({ id }) => [id, last.get(id) ?? { sets: [] }]))
 }
 
 /** `undefined` while loading. A Session exercise that is not in it yet is still loading too. */
-export function useLastSets(session: Session) {
+export function useLastTimes(session: Session) {
   // Not the Sets: logging one does not change what was done before.
   const exercises = session.exercises.map((each) => `${each.id}:${each.exerciseId}`).join()
-  return useLiveQuery(() => lastSets(session), [session.id, session.startedAt, exercises])
+  return useLiveQuery(() => lastTimes(session), [session.id, session.startedAt, exercises])
 }
 
 /**
@@ -280,18 +285,27 @@ export function addEmptySet(sessionId: string, sessionExerciseId: string): Promi
   }))
 }
 
+/** With an optional field set, or left out without a value. */
+function withOptional<K extends 'addedWeight' | 'rpe' | 'note'>(
+  exercise: SessionExercise,
+  key: K,
+  value: SessionExercise[K] | undefined,
+): SessionExercise {
+  const changed = { ...exercise }
+  delete changed[key]
+  if (value !== undefined) changed[key] = value
+  return changed
+}
+
 /** Without a weight it is taken off. */
 export function setAddedWeight(
   sessionId: string,
   sessionExerciseId: string,
   addedWeight: number | undefined,
 ): Promise<void> {
-  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => {
-    const changed = { ...exercise }
-    delete changed.addedWeight
-    if (addedWeight !== undefined) changed.addedWeight = addedWeight
-    return changed
-  })
+  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) =>
+    withOptional(exercise, 'addedWeight', addedWeight),
+  )
 }
 
 export function setStep(sessionId: string, sessionExerciseId: string, step: string): Promise<void> {
@@ -300,18 +314,26 @@ export function setStep(sessionId: string, sessionExerciseId: string, step: stri
   }))
 }
 
+/** Without an RPE it is cleared. */
+export function setRpe(
+  sessionId: string,
+  sessionExerciseId: string,
+  rpe: number | undefined,
+): Promise<void> {
+  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) =>
+    withOptional(exercise, 'rpe', rpe),
+  )
+}
+
 /** An empty note is none. */
 export function setExerciseNote(
   sessionId: string,
   sessionExerciseId: string,
   note: string,
 ): Promise<void> {
-  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) => {
-    const changed = { ...exercise }
-    delete changed.note
-    if (note.trim() !== '') changed.note = note
-    return changed
-  })
+  return changeSessionExercise(sessionId, sessionExerciseId, (exercise) =>
+    withOptional(exercise, 'note', note.trim() === '' ? undefined : note),
+  )
 }
 
 export function setSessionNote(id: string, note: string): Promise<void> {

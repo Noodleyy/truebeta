@@ -1,5 +1,6 @@
-// Format version 1 of the Export file (docs/export-format.md). Any change to what is accepted here
-// is a new version with its own schema. Strict: an unknown field is an error.
+// The Export file's format (docs/export-format.md): version 2, and version 1 to upgrade from. Any
+// change to what is accepted here is a new version with its own schema. Strict: an unknown field is
+// an error.
 import * as v from 'valibot'
 
 export const exportFileMarker = 'truebeta-export'
@@ -53,7 +54,7 @@ const routine = v.strictObject({
   archived: v.exactOptional(v.boolean()),
 })
 
-const sessionExercise = v.strictObject({
+const sessionExerciseV1 = v.strictObject({
   id,
   exerciseId: id,
   prescriptionId: v.exactOptional(id),
@@ -63,22 +64,38 @@ const sessionExercise = v.strictObject({
   note: v.exactOptional(v.string()),
 })
 
-const session = v.strictObject({
+const sessionExercise = v.strictObject({
+  ...sessionExerciseV1.entries,
+  rpe: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(10))),
+})
+
+const sessionV1 = v.strictObject({
   ...storedRecord,
   startedAt: time,
   note: v.string(),
   routineId: v.nullable(id),
   prescriptions: v.array(prescription),
+  exercises: v.array(sessionExerciseV1),
+})
+
+const session = v.strictObject({
+  ...sessionV1.entries,
   exercises: v.array(sessionExercise),
 })
 
-export const exportFileSchema = v.strictObject({
+export const exportFileV1Schema = v.strictObject({
   format: v.literal(exportFileMarker),
   formatVersion: v.literal(1),
   exportedAt: time,
   appVersion: v.string(),
   exercises: v.array(exercise),
   routines: v.array(routine),
+  sessions: v.array(sessionV1),
+})
+
+export const exportFileSchema = v.strictObject({
+  ...exportFileV1Schema.entries,
+  formatVersion: v.literal(2),
   sessions: v.array(session),
 })
 

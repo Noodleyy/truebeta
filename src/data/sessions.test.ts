@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { db } from './db.ts'
 import { putAway, restoreSession } from './archive.ts'
 import { createExercise } from './exercises.ts'
-import { deleteSession, lastSets, logSet, startSession } from './sessions.ts'
+import { deleteSession, lastTimes, logSet, startSession } from './sessions.ts'
 import type { Prescription, Routine } from './routines.ts'
 
 const prescription = (exerciseId: string): Prescription => ({
@@ -31,8 +31,8 @@ async function session(day: number, exercises: [exerciseId: string, reps: number
 
 /** The reps of last time, per Exercise of the Session. */
 async function reps(of: Awaited<ReturnType<typeof session>>) {
-  const last = await lastSets(of)
-  return of.exercises.map((each) => last.get(each.id)!.map((set) => set?.value))
+  const last = await lastTimes(of)
+  return of.exercises.map((each) => last.get(each.id)!.sets.map((set) => set?.value))
 }
 
 describe('last time', () => {

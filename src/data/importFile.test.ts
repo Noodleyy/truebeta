@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import sample from '../test/fixtures/export-v1.json' with { type: 'json' }
+import sampleV2 from '../test/fixtures/export-v2.json' with { type: 'json' }
 import { db } from './db.ts'
 import {
   ImportError,
@@ -47,6 +48,23 @@ describe('merging the version 1 sample file', () => {
     await merge()
 
     expect(await everything()).toEqual(sampleRecords)
+  })
+})
+
+describe('merging the version 2 sample file', () => {
+  it('stores the RPE with the rest', async () => {
+    await mergeImportFile(readImportFile(JSON.stringify(sampleV2)))
+
+    expect((await everything()).sessions).toEqual(sampleV2.sessions)
+  })
+
+  it('refuses an RPE outside 1 to 10, and names the record', () => {
+    const file = structuredClone(sampleV2)
+    file.sessions[0]!.exercises[0]!.rpe = 11
+
+    expect(() => readImportFile(JSON.stringify(file))).toThrow(
+      `Session of ${sessionDay} is not valid: check “exercises.0.rpe”.`,
+    )
   })
 })
 
@@ -284,7 +302,7 @@ describe('a file that cannot be imported', () => {
   })
 
   it('asks to update the app when the format is newer', () => {
-    const message = refusalOf((file) => Object.assign(file, { formatVersion: 2, extra: true }))
+    const message = refusalOf((file) => Object.assign(file, { formatVersion: 3, extra: true }))
 
     expect(message).toBe(
       'This backup comes from a newer version of the app. Update the app first, then open it again.',

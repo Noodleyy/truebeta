@@ -8,7 +8,7 @@ import {
   addEmptySet,
   logSet,
   takeBackSet,
-  useLastSets,
+  useLastTimes,
   useSession,
   type Session,
 } from '../../data/sessions.ts'
@@ -100,7 +100,7 @@ function SessionLogger({
   useEffect(() => {
     if (isTakenBack(removed)) undoButton.current?.focus()
   }, [removed])
-  const lastByExercise = useLastSets(session)
+  const lastByExercise = useLastTimes(session)
 
   const exerciseIndex = session.exercises.findIndex(
     (each) => each.id === position.sessionExerciseId,
@@ -137,7 +137,12 @@ function SessionLogger({
   const logged = current.sets[position.set]
   const measureType = logged?.measureType ?? exercise.measureType
   const label = measureTypes[measureType].label
-  const { value: suggested, hint } = suggest(last, position.set, measureType, prescription?.amount)
+  const { value: suggested, hint } = suggest(
+    last.sets,
+    position.set,
+    measureType,
+    prescription?.amount,
+  )
   // Only a suggestion: it is not data until it is confirmed.
   const suggestion = logged?.value ?? suggested
   // Without one yet, the ladder was made after the Session started: it starts at the first step.
@@ -207,6 +212,7 @@ function SessionLogger({
         prescription={prescription}
         exercise={exercise}
         lastTime={hint}
+        lastRpe={last.rpe}
         measureType={measureType}
       />
       {/* Outside the form: its sheets have forms of their own. */}

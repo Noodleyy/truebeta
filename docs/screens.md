@@ -28,7 +28,8 @@ One Exercise fills the screen:
 - Progress through the Session's Exercises, the Exercise name, and small hints: the prescribed range, last time's value for this Set, and the rest.
 - One large number with minus and plus. It can also be typed.
 - The Sets as circles: a logged Set shows its value, an empty one its number. Tapping one selects it for editing; a plus adds a Set.
-- Added weight, Progression step and a note on this Exercise as buttons that open a sheet.
+- Added weight, Progression step, RPE and a note on this Exercise as buttons that open a sheet.
+- RPE is optional: a whole number from 1 to 10. Choosing one closes the sheet, which can also clear it again. The "last time" hint shows last time's RPE beside its value, such as "Last time: 8 reps · RPE 7".
 - One main check button. It logs the Set and moves to the next empty Set, then to the next Exercise, then to the summary.
 - A logged Set that is selected can be taken back with a button beside the check button. Its place stays, empty, and the rest of the Exercise stays as it was. There is no question first: a short message offers to undo it, until a Set is logged or that Exercise is swapped. Removing and taking back share that message, so it holds the last one only.
 - A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early. None of this changes the Routine.
@@ -39,8 +40,8 @@ The large number is a **suggestion**: last time's value for the same Set, otherw
 
 ## Finishing
 
-- A Session still has no status. The summary lists what was logged, offers a note, and its main button only goes Home.
-- A Session without a logged Set and without a note, also none on an Exercise, is discarded when the user leaves it, and never shows up in History.
+- A Session still has no status. The summary lists what was logged, with the RPE, offers a note, and its main button only goes Home.
+- A Session without a logged Set and without a note, also none on an Exercise, is discarded when the user leaves it, and never shows up in History. An RPE alone does not keep it.
 - Deleting a Session can be undone from a short message, instead of asking for confirmation first.
 
 ## History

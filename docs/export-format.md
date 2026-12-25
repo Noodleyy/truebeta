@@ -13,7 +13,7 @@ The shape, with illustrative field names inside the records:
 ```json
 {
   "format": "truebeta-export",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "exportedAt": 1798054200000,
   "appVersion": "0.1.0",
   "exercises": [],
@@ -22,7 +22,8 @@ The shape, with illustrative field names inside the records:
 }
 ```
 
-- The exact fields of version 1 are in its schema, `src/data/exportFormat.ts`. The sample file is `src/test/fixtures/export-v1.json`.
+- The exact fields of each version are in its schema, `src/data/exportFormat.ts`. The sample files are `src/test/fixtures/export-v1.json` and `export-v2.json`.
+- Version 2 added the optional RPE of a Session exercise, a whole number from 1 to 10. A version 1 file has none; a value outside 1 to 10 is refused.
 - `format` is a fixed marker. From the first release on it never changes, even if the app is renamed.
 - There are three kinds of record, each stored whole: an Exercise with its Progression ladder, a Routine with its icon, Routine colour and Prescriptions, and a Session with its Prescriptions, Session exercises and Sets.
 - Every record has `id`, `createdAt`, `updatedAt` and `deletedAt` (ADR 0003). They are required in the file too.

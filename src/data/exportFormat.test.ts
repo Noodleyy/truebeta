@@ -1,8 +1,9 @@
 import * as v from 'valibot'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import sample from '../test/fixtures/export-v1.json' with { type: 'json' }
+import sample from '../test/fixtures/export-v2.json' with { type: 'json' }
+import sampleV1 from '../test/fixtures/export-v1.json' with { type: 'json' }
 import type { Exercise } from './exercises.ts'
-import { exportFileSchema, type ExportFile } from './exportFormat.ts'
+import { exportFileSchema, exportFileV1Schema, type ExportFile } from './exportFormat.ts'
 import type { Routine } from './routines.ts'
 import type { Session } from './sessions.ts'
 
@@ -16,7 +17,7 @@ function accepts(change: (file: typeof sample) => void = () => {}) {
 /** To add what the format does not know. */
 const extra = (record: object) => Object.assign(record, { colourName: 'Orange' })
 
-describe('format version 1', () => {
+describe('format version 2', () => {
   it('describes the records as the app stores them', () => {
     // A field added to a record type fails here: the format then needs a new version.
     expectTypeOf<ExportFile['exercises'][number]>().toEqualTypeOf<Exercise>()
@@ -51,7 +52,7 @@ describe('format version 1', () => {
 
   it.each([
     ['another marker', { format: 'something-else' }],
-    ['another version', { formatVersion: 2 }],
+    ['another version', { formatVersion: 3 }],
     ['a time that is not whole', { exportedAt: 1.5 }],
   ])('refuses %s', (_, changes) => {
     expect(accepts((file) => Object.assign(file, changes))).toBe(false)
@@ -59,5 +60,31 @@ describe('format version 1', () => {
 
   it('accepts a file with empty lists', () => {
     expect(accepts((file) => Object.assign(file, { routines: [], sessions: [] }))).toBe(true)
+  })
+})
+
+describe('RPE', () => {
+  const withRpe = (rpe: number) =>
+    accepts((file) => Object.assign(file.sessions[0]!.exercises[0]!, { rpe }))
+
+  it.each([1, 10])('accepts %i', (rpe) => {
+    expect(withRpe(rpe)).toBe(true)
+  })
+
+  it.each([0, 11, 7.5])('refuses %s', (rpe) => {
+    expect(withRpe(rpe)).toBe(false)
+  })
+})
+
+describe('format version 1', () => {
+  it('accepts the sample file', () => {
+    expect(v.parse(exportFileV1Schema, sampleV1)).toEqual(sampleV1)
+  })
+
+  it('does not know RPE', () => {
+    const file = structuredClone(sampleV1)
+    Object.assign(file.sessions[0]!.exercises[0]!, { rpe: 7 })
+
+    expect(v.safeParse(exportFileV1Schema, file).success).toBe(false)
   })
 })

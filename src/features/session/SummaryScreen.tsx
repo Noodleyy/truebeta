@@ -35,6 +35,7 @@ import {
   sessionRoutine,
   toDateTimeField,
 } from '../../domain-ui/describeSession.ts'
+import { describeRpe } from './describeRpe.ts'
 import { FallingHolds } from './FallingHolds.tsx'
 import type { Finished, FromSummary } from './position.ts'
 import { useSessionId } from './useSessionId.ts'
@@ -145,12 +146,19 @@ function Summary({
           <li key={each.id}>
             <ListLink to={paths.session(session.id)} state={fromSummary(each.id)}>
               <span className="font-bold break-words">{exercise?.name}</span>
-              {done.length > 0 && (
+              {(done.length > 0 || each.rpe !== undefined) && (
                 <span className="text-muted">
                   {[
-                    describeSets(done),
-                    exercise?.ladder?.find((step) => step.id === each.step)?.name,
-                    each.addedWeight !== undefined && `+${describeAddedWeight(each.addedWeight)}`,
+                    // Without a logged Set the step and the weight say nothing that was done.
+                    ...(done.length > 0
+                      ? [
+                          describeSets(done),
+                          exercise?.ladder?.find((step) => step.id === each.step)?.name,
+                          each.addedWeight !== undefined &&
+                            `+${describeAddedWeight(each.addedWeight)}`,
+                        ]
+                      : []),
+                    each.rpe !== undefined && describeRpe(each.rpe),
                   ]
                     .filter(Boolean)
                     .join(' · ')}

@@ -31,6 +31,14 @@ test(
     await page.getByRole('button', { name: 'Done' }).click()
     await expect(page.getByRole('button', { name: 'Added weight, 3 kg' })).toBeVisible()
 
+    await page.getByRole('button', { name: 'RPE, none' }).click()
+    await expectSheet('RPE')
+    await page.getByRole('button', { name: '7', exact: true }).click()
+    await page.getByRole('button', { name: 'RPE, 7' }).click()
+    // With the chosen number and the button to clear it.
+    await expectSheet('RPE')
+    await page.getByRole('button', { name: 'Close' }).click()
+
     await page.getByRole('textbox', { name: 'Reps' }).fill('7')
     await page.getByRole('button', { name: 'Log set' }).click()
     await expect(page.getByRole('button', { name: 'Set 1, 7 reps' })).toBeVisible()
@@ -57,7 +65,7 @@ test(
     await page.getByRole('link', { name: /Pull day/ }).click()
     await expectScreen('Pull day')
     await expect(page.getByRole('list', { name: 'Logged', exact: true })).toContainText(
-      '7 · 5 · 5 reps · +3 kg',
+      '7 · 5 · 5 reps · +3 kg · RPE 7',
     )
     await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Felt strong')
   },

@@ -2,7 +2,12 @@
 import * as v from 'valibot'
 import { rememberMergedChange, rememberOpenedBackup } from './backupNotice.ts'
 import { db } from './db.ts'
-import { exportFileMarker, exportFileSchema, type ExportFile } from './exportFormat.ts'
+import {
+  exportFileMarker,
+  exportFileSchema,
+  exportFileV1Schema,
+  type ExportFile,
+} from './exportFormat.ts'
 import { formatDay } from './formatDay.ts'
 import { isLive } from './live.ts'
 import type { StoredRecord } from './records.ts'
@@ -24,7 +29,10 @@ interface OlderVersion {
 }
 
 // The first one is version 1. A new format version adds the one it replaces here (ADR 0006).
-const olderVersions: OlderVersion[] = []
+const olderVersions: OlderVersion[] = [
+  // Version 2 added the optional RPE: a version 1 file has nothing to fill in.
+  { schema: exportFileV1Schema, upgrade: (file) => ({ ...file, formatVersion: 2 }) },
+]
 
 const isObject = (value: unknown): value is Unchecked =>
   typeof value === 'object' && value !== null && !Array.isArray(value)

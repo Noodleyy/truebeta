@@ -69,7 +69,7 @@ describe('saving a backup', () => {
     expect(downloads[0]!.name).toBe('truebeta-2026-03-05-0907.json')
     expect(JSON.parse(await downloads[0]!.blob.text())).toEqual({
       format: 'truebeta-export',
-      formatVersion: 1,
+      formatVersion: 2,
       exportedAt: new Date(2026, 2, 5, 9, 7).getTime(),
       appVersion: packageJson.version,
       exercises: [],
