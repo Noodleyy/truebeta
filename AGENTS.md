@@ -2,7 +2,7 @@
 
 ## Development stage
 
-The app is still in development and nobody uses it: there is no data worth keeping. A change may drop or break stored data and old export files, with no migration or backward compatibility. This lasts until real data is entered; remove this section then.
+The app is still in development and nobody uses it: there is no data worth keeping. A change may drop or break stored data and old export files, with no migration or backward compatibility. This lasts until real data is entered. Then remove this section, and add a database migration and a new export `formatVersion` to the hard-to-reverse changes under *Shipping after `/implement`*.
 
 ## Agent skills
 
@@ -48,11 +48,15 @@ Origin, routing, CSP coding rules, the host, and how releases go live: see `docs
 
 ## Shipping after `/implement`
 
-After the code review, commit, push and open the PR without asking. This replaces the skill's "commit to the current branch". Those four actions (branch, commit, push, open PR) are the whole permission: merging, force-pushing and marking a draft ready stay with the user.
+After the code review, commit, push and open the PR without asking. This replaces the skill's "commit to the current branch". Those four actions (branch, commit, push, open PR) are the whole permission: force-pushing and marking a draft ready stay with the user, and so does merging, except in `/ship-spec`.
 
 - **Branch**: one branch and one PR per ticket, `<type>/<issue#>-<slug>` off `origin/main`. A ticket that depends on an unmerged PR branches off that PR's branch and targets it. Follow-up work on the current branch's ticket goes to its existing PR.
 - **Stop before pushing and report** only when: the diff holds a secret or personal data; the pre-push hook fails (fix the cause, keep the hook on); the push needs force; or unrelated working-tree changes can't be kept out of the commit.
 - **Open as draft, reason at the top of the body**, when:
   - the work is unfinished: an unmet acceptance criterion, a failing test the hook doesn't run (Playwright), an unresolved review finding, or a choice the ticket left open that the user has to confirm;
-  - the change is hard to reverse: a database migration, a new export `formatVersion`, a change to the release or deploy workflow or to CSP/security headers, or a new production dependency. Put the reason under "Merge Danger" too.
+  - the change is hard to reverse: a change to the release or deploy workflow or to CSP/security headers, or a new production dependency. Put the reason under "Merge Danger" too.
 - **After opening**: wait for CI (the private repo can't block a merge on red). On red, push a fix, at most twice. Still red: convert the PR to draft and report why.
+
+### Merging in `/ship-spec`
+
+`/ship-spec <spec issue>` ships all tickets of a spec with subagents (`.claude/skills/ship-spec/`). Only its orchestrator may merge, and only a ticket PR into `main` that is not a draft, has green CI and has no open review finding. Drafts and the release PR are always the user's to merge: the release PR is what puts a version live.
