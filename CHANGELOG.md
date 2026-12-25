@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/Noodleyy/truebeta/compare/v0.1.0...v0.2.0) (2026-12-25)
+
+
+### Features
+
+* give the app the hold shape and the Nunito font ([#121](https://github.com/Noodleyy/truebeta/issues/121)) ([4b8d009](https://github.com/Noodleyy/truebeta/commit/4b8d00969a47dd0abde285262d2de91fdfc2bc44))
+* let the athlete choose a Palette and light or dark ([#122](https://github.com/Noodleyy/truebeta/issues/122)) ([1b88dc4](https://github.com/Noodleyy/truebeta/commit/1b88dc49cfbe38ec5b519a171deee5203ed7f527)), refs [#105](https://github.com/Noodleyy/truebeta/issues/105)
+* match the system bars of the installed app to light and dark ([#118](https://github.com/Noodleyy/truebeta/issues/118)) ([5f8a0da](https://github.com/Noodleyy/truebeta/commit/5f8a0daa4e858a4e4d123aa795612f61b23f1e53))
+* RPE per Session exercise ([#117](https://github.com/Noodleyy/truebeta/issues/117)) ([e4af11b](https://github.com/Noodleyy/truebeta/commit/e4af11bfd08200cde4b9d1dbbcea6930a79ab381))
+* show the version at the bottom of Settings ([#116](https://github.com/Noodleyy/truebeta/issues/116)) ([026b16a](https://github.com/Noodleyy/truebeta/commit/026b16aaa1e4d82938fd814eda3ce309b267f5cb))
+* start a Rest timer after a Set and keep the screen on ([#123](https://github.com/Noodleyy/truebeta/issues/123)) ([56e2949](https://github.com/Noodleyy/truebeta/commit/56e294945e6608d5eebaab871e468976ed055cd9))
+* time a hold with the Hold timer ([#124](https://github.com/Noodleyy/truebeta/issues/124)) ([27fde8d](https://github.com/Noodleyy/truebeta/commit/27fde8d8bf315481d62124a63c642fb2f0f8d80c))
+
 ## 0.1.0 (2026-12-24)
 
 
