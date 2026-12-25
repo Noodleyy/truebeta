@@ -1,9 +1,10 @@
-# Keeps the release PR up to date (docs/ci.md). Merging that PR makes the release.
+# Run by hand to open or update the release PR; merging that PR makes the release (docs/ci.md).
 name: release-please
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,6 +22,9 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         id: release
+        with:
+          # A push only publishes a merged release PR; it never opens or updates one.
+          skip-github-pull-request: ${{ github.event_name == 'push' }}
 
   # Only a release goes live (docs/deployment.md). Called from here because a release made with
   # GITHUB_TOKEN starts no workflow of its own.

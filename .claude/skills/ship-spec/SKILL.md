@@ -66,4 +66,4 @@ Send a push notification if that tool exists. Then give one list, in the user's 
 - **Merged** in this run.
 - **How to go on**: `/ship-spec <spec>` again after those answers.
 
-When every ticket is closed, close the spec issue and say that the release PR is ready for the user to merge.
+When every ticket is closed, close the spec issue and say that the user can open the release PR when they want a release (`docs/ci.md`).

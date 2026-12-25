@@ -26,7 +26,10 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 
 ## Release workflow (`release-please.yml`)
 
-- Runs on push to `main` with the pinned `googleapis/release-please-action` and the default `GITHUB_TOKEN` (no PAT, no GitHub App). Settings come from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta/issues/3).
+- The release PR is opened or updated only when someone starts the workflow by hand: `gh workflow run release-please.yml`, or *Run workflow* in the Actions tab. Run it again before merging if `main` has moved since, or the changelog misses those commits.
+- To pick the version yourself, put a `Release-As: x.y.z` line in the body of a commit on `main`. Otherwise release-please derives it from the commit prefixes.
+- A push to `main` opens no PR; it only publishes the release once a release PR is merged.
+- Uses the pinned `googleapis/release-please-action` and the default `GITHUB_TOKEN` (no PAT, no GitHub App). Settings come from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta/issues/3).
 - Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
 - `initial-version` in `release-please-config.json` makes the first release PR propose 0.1.0; without it release-please proposes 1.0.0.
 - PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so release PRs get no CI. Accepted: they only touch the changelog, manifest and version.
