@@ -1,13 +1,6 @@
 import { clsx } from 'clsx'
-import { ChartLine, History, House, type LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router'
-import { paths } from '../domain-ui/routes.ts'
-
-const tabs: { to: string; name: string; Icon: LucideIcon }[] = [
-  { to: paths.home(), name: 'Home', Icon: House },
-  { to: paths.history(), name: 'History', Icon: History },
-  { to: paths.progress(), name: 'Progress', Icon: ChartLine },
-]
+import { sections } from './sections.ts'
 
 export function TabBar() {
   return (
@@ -16,7 +9,7 @@ export function TabBar() {
       className="sticky bottom-0 border-t border-edge bg-card pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex">
-        {tabs.map(({ to, name, Icon }) => (
+        {sections.map(({ to, name, Icon }) => (
           <li key={to} className="flex-1">
             <NavLink
               to={to}

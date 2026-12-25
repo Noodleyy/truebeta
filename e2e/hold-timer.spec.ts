@@ -1,12 +1,12 @@
 import { expect, expectNoAxeViolations, test, goOnWithoutInstalling } from './fixtures.ts'
 
-test('a hold is timed to its target and logged', async ({ page, expectSheet, browserName }) => {
+test('a hold is timed to its target and logged', async ({ page, expectSheet }) => {
   // Many axe scans, each in light and dark.
   test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
   await page.goto('/routines/new')
-  await goOnWithoutInstalling(page, browserName)
+  await goOnWithoutInstalling(page)
   await page.getByRole('textbox', { name: 'Name' }).fill('Core')
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Plank')

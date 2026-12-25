@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.ts'
+import { sessionRow } from './layout.ts'
 
 test('a past Session is corrected, moved, deleted and brought back', async ({
   page,
@@ -21,7 +22,7 @@ test('a past Session is corrected, moved, deleted and brought back', async ({
   await expect(page.getByRole('button', { name: /^Set 1, 5/ })).toBeVisible()
 
   await page.getByRole('link', { name: 'History' }).click()
-  await page.getByRole('link', { name: /Pull day/ }).click()
+  await sessionRow(page, 'Pull day').click()
   await expectScreen('Pull day')
   await page.getByRole('link', { name: /^Pull-up/ }).click()
   await expectScreen('Pull-up')
@@ -45,14 +46,14 @@ test('a past Session is corrected, moved, deleted and brought back', async ({
   await page.getByLabel('Date and time').fill('2026-03-04T18:30')
   await page.getByRole('link', { name: 'History' }).click()
   await expectScreen('History')
-  await expect(page.getByRole('link', { name: /Pull day/ })).toContainText('Wed, 4 Mar 2026')
-  await page.getByRole('link', { name: /Pull day/ }).click()
+  await expect(sessionRow(page, 'Pull day')).toContainText('Wed, 4 Mar 2026')
+  await sessionRow(page, 'Pull day').click()
 
   await page.getByRole('button', { name: 'Delete session' }).press('Enter')
   await expectScreen('History')
   await expect(page.getByRole('status')).toHaveText('Pull day deleted')
   await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
-  await expect(page.getByRole('link', { name: /Pull day/ })).toBeHidden()
+  await expect(sessionRow(page, 'Pull day')).toBeHidden()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('link', { name: /Pull day/ })).toBeFocused()
+  await expect(sessionRow(page, 'Pull day')).toBeFocused()
 })

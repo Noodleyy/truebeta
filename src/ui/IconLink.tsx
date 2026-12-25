@@ -9,6 +9,7 @@ export function IconLink({
   Icon,
   variant = 'quiet',
   state,
+  wordOnDesktop = false,
 }: {
   to: string
   name: string
@@ -16,15 +17,22 @@ export function IconLink({
   variant?: ButtonVariant
   /** For the screen it leads to. */
   state?: unknown
+  /** Shows the name beside the icon from 1024 px. */
+  wordOnDesktop?: boolean
 }) {
   return (
     <Link
       to={to}
       state={state}
       aria-label={name}
-      className={clsx(buttonClass(variant), 'size-12 shrink-0')}
+      className={clsx(
+        buttonClass(variant),
+        'size-12 shrink-0',
+        wordOnDesktop && 'lg:w-auto lg:rounded-hold-wide lg:pr-4 lg:pl-3',
+      )}
     >
       <Icon aria-hidden className="size-6" />
+      {wordOnDesktop && <span className="hidden lg:inline">{name}</span>}
     </Link>
   )
 }

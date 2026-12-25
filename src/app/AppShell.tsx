@@ -4,12 +4,19 @@ import { discardIfEmpty } from '../data/sessions.ts'
 import { useIosFirstVisit } from '../data/install.ts'
 import { paths } from '../domain-ui/routes.ts'
 import { IosInstallScreen } from '../features/install/IosInstallScreen.tsx'
+import { Sidebar } from './Sidebar.tsx'
 import { TabBar } from './TabBar.tsx'
+import { useDesktop } from '../ui/useDesktop.ts'
+import { clsx } from 'clsx'
 
-/** One column, centred on wide screens, with the tabs at the bottom. */
+/**
+ * One centred column with the tabs at the bottom. From 1024 px a sidebar and a wide surface in one
+ * centred block.
+ */
 export function AppShell() {
   useDiscardOnLeaving()
   const { asking, skip } = useIosFirstVisit()
+  const desktop = useDesktop()
   const ref = useRef<HTMLDivElement>(null)
   const [skippedNow, setSkippedNow] = useState(false)
 
@@ -24,7 +31,12 @@ export function AppShell() {
   return (
     <div
       ref={ref}
-      className="mx-auto flex min-h-dvh max-w-md flex-col bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+      // The install screen of a first visit stays the phone column at any width.
+      data-frame={asking ? undefined : true}
+      className={clsx(
+        'mx-auto flex min-h-dvh max-w-md flex-col bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
+        !asking && 'lg:max-w-[82rem] lg:flex-row lg:gap-5 lg:bg-transparent lg:p-5',
+      )}
     >
       {asking ? (
         <IosInstallScreen
@@ -35,8 +47,10 @@ export function AppShell() {
         />
       ) : (
         <>
+          {/* Each keeps its place, so that crossing 1024 px leaves the screen mounted. */}
+          {desktop && <Sidebar />}
           <Outlet />
-          <TabBar />
+          {!desktop && <TabBar />}
         </>
       )}
     </div>

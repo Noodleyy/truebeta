@@ -233,6 +233,15 @@
   border-radius: 2.5rem 1.25rem 0 0 / 2rem 2.75rem 0 0;
 }
 
+/* The large surfaces of the desktop layout: the sidebar and the dialogs, and the content. */
+@utility rounded-hold-panel {
+  border-radius: 2.5rem 1.25rem 2rem 1.5rem / 2rem 2.5rem 1.5rem 2.25rem;
+}
+
+@utility rounded-hold-surface {
+  border-radius: 1.5rem 2.75rem 1.75rem 2.25rem / 2.25rem 1.75rem 2.5rem 1.5rem;
+}
+
 /* The mode is the `color-scheme`, which also colours the browser's form controls. */
 @layer theme {
   :root {

@@ -13,8 +13,8 @@ How checks, dependency updates and vulnerability handling work in this repo. Dec
 Runs on `pull_request` and on push to `main`, on Linux runners only.
 
 1. **checks**: `npm ci`, `npm audit signatures`, `npm audit --omit=dev --audit-level=high`, `tsc --noEmit`, ESLint, Prettier check, Knip, Vitest with coverage, `vite build`.
-2. **e2e** (after checks): `npx playwright install --with-deps` for the browsers of the job, then Playwright against the production build in the four projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
-   - The tests are split by browser over 3 parallel jobs: Firefox desktop, Firefox narrow, and Chrome with the short Safari smoke test. In one job they took 12 of the 15 minutes allowed. A new Playwright project must be added to the matrix, or CI does not run it.
+2. **e2e** (after checks): `npx playwright install --with-deps` for the browsers of the job, then Playwright against the production build in the six projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
+   - The tests are split by browser over 3 parallel jobs: Firefox desktop, Firefox narrow, and Chrome and Safari (Mobile Chrome in full, the smoke tests of the other three). In one job they took 12 of the 15 minutes allowed. A new Playwright project must be added to the matrix, or CI does not run it.
    - Before the install, the job removes the Azure Ubuntu mirror from `/etc/apt/apt-mirrors.txt`: it is sometimes slow enough to make the install take 9 minutes. Without it the install takes 1 to 1.5 minutes.
    - Each job stops after 15 minutes (`timeout-minutes`). When one gets slow, split it further with Playwright's `--shard`.
    - Playwright runs with its default of 1 worker on this 2-core runner: 2 workers made Firefox tests flaky and were not reliably faster.

@@ -29,6 +29,8 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 | `rounded-hold` | Percentages | Round and small things: Sets, days, Routine icons, small square icon buttons |
 | `rounded-hold-wide` | Four fixed corners | Cards, fields, messages, and buttons with a word or stretched wide (`shape="wide"`) |
 | `rounded-hold-sheet` | The top only | Sheets |
+| `rounded-hold-panel` | Four fixed corners, wider | The sidebar, and sheets from 1024 px |
+| `rounded-hold-surface` | Four fixed corners, wider | The content surface from 1024 px |
 
 - The first two have three variants, given out by position (`nth-of-type`, and for `rounded-hold` the row of a list), never at random, so a shape stays the same while in use. An element that gets a sibling of its own tag before it while in use needs a box of its own. A button that gets a value, such as the Added weight, becomes wide with it.
 - Something inside a shaped element takes `rounded-[inherit]`, such as a row link, so that its focus outline follows.
@@ -38,7 +40,9 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 ## Layout
 
 - Mobile first: base styles target the phone, and `min-width` breakpoints widen from there.
-- On desktop, content sits in one centred column with a maximum width.
+- Desktop layout starts at 1024 px, Tailwind's `lg` (64rem). Below it the app is one centred column; what it shows from there: see `docs/screens.md`.
+- What is only widths, columns or hover is CSS (`lg:`). React asks `useDesktop` (`src/ui/useDesktop.ts`) only where the content differs, and never swaps a screen on it: crossing 1024 px keeps the screen mounted.
+- Desktop styles of a screen also need the frame around it (`in-data-frame:`), which the iOS install screen does not have.
 - Touch targets are at least 44×44 CSS px.
 - Use `rem` for type and spacing, so the user's font-size setting is respected.
 - Use `env(safe-area-inset-*)` so content clears notches and system bars in the installed PWA.
@@ -55,7 +59,7 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 
 ## Icons
 
-`lucide-react`, imported icon by icon so the build only contains the icons we use. Decorative icons get `aria-hidden`. Icons carry the interface: actions and tabs have no visible word (`docs/screens.md`). Every icon-only control therefore needs an accessible name.
+`lucide-react`, imported icon by icon so the build only contains the icons we use. Decorative icons get `aria-hidden`. Icons carry the interface: actions and tabs have no visible word, except where `docs/screens.md` gives one to the desktop layout. Every icon-only control therefore needs an accessible name.
 
 ## Charts
 

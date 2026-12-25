@@ -9,6 +9,9 @@ const pathHash = createHash('sha256')
 const port = 20_000 + (pathHash.readUInt32BE() % 10_000)
 const baseURL = `http://127.0.0.1:${port}`
 
+// What only the desktop layout has. The projects of a phone width skip them.
+const desktopSpecs = /desktop-.*\.spec\.ts/
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -30,9 +33,12 @@ export default defineConfig({
       name: 'firefox-narrow',
       use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 } },
       grepInvert: /@offline/,
+      testIgnore: desktopSpecs,
     },
-    { name: 'mobile-chrome', use: devices['Pixel 7'] },
-    // Smoke test only (docs/testing.md).
-    { name: 'mobile-safari', use: devices['iPhone 15'], grep: /@smoke/ },
+    { name: 'mobile-chrome', use: devices['Pixel 7'], testIgnore: desktopSpecs },
+    // Smoke tests only (docs/testing.md).
+    { name: 'mobile-safari', use: devices['iPhone 15'], grep: /@smoke/, testIgnore: desktopSpecs },
+    { name: 'desktop-chrome', use: devices['Desktop Chrome'], grep: /@smoke/ },
+    { name: 'desktop-safari', use: devices['Desktop Safari'], grep: /@smoke/ },
   ],
 })

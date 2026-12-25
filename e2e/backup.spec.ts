@@ -38,7 +38,7 @@ test('a backup is opened from Settings, previewed and merged', async ({
   await (await choosing).setFiles('src/test/fixtures/export-v1.json')
 
   await expectSheet('Open backup')
-  await expect(page.getByRole('listitem').first()).toHaveText('5 new')
+  await expect(page.getByRole('main').getByRole('listitem').first()).toHaveText('5 new')
   await page.getByRole('button', { name: 'Merge' }).click()
 
   await expect(page.getByText('Backup merged')).toBeVisible()

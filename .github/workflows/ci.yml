@@ -60,7 +60,9 @@ jobs:
           - name: Chrome and Safari
             id: chrome-safari
             browsers: chromium webkit
-            projects: --project=mobile-chrome --project=mobile-safari
+            projects: >-
+              --project=mobile-chrome --project=mobile-safari
+              --project=desktop-chrome --project=desktop-safari
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

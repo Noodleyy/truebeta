@@ -2,10 +2,8 @@ import { clsx } from 'clsx'
 import { Check, SkipForward, Timer, X } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { stopRestTimer, useRestClock, type RestTimer } from '../../data/restTimer.ts'
+import { clock } from '../../ui/clock.ts'
 import { Button } from '../../ui/Button.tsx'
-
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
 /** The Rest timer, large in the middle of the logging screen (docs/screens.md). */
 export function RestTimerRing({

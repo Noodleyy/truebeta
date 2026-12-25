@@ -1,14 +1,15 @@
 import { expect, test, goOnWithoutInstalling } from './fixtures.ts'
+import { continueSession, sessionRow } from './layout.ts'
 
 test(
   'a Routine is started, logged and found in History',
   { tag: '@smoke' },
-  async ({ page, expectScreen, expectSheet, browserName }) => {
+  async ({ page, expectScreen, expectSheet }) => {
     // Many axe scans, each in light and dark.
     test.slow()
 
     await page.goto('/routines/new')
-    await goOnWithoutInstalling(page, browserName)
+    await goOnWithoutInstalling(page)
     await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
@@ -51,7 +52,7 @@ test(
 
     await page.getByRole('link', { name: 'Home' }).click()
     await expectScreen('Home')
-    await page.getByRole('link', { name: 'Continue' }).click()
+    await continueSession(page, 'Pull day')
 
     for (const set of [2, 3]) {
       await page.getByRole('button', { name: 'Log set' }).click()
@@ -65,7 +66,7 @@ test(
 
     await page.getByRole('link', { name: 'History' }).click()
     await expectScreen('History')
-    await page.getByRole('link', { name: /Pull day/ }).click()
+    await sessionRow(page, 'Pull day').click()
     await expectScreen('Pull day')
     await expect(page.getByRole('list', { name: 'Logged', exact: true })).toContainText(
       '7 · 5 · 5 reps · +3 kg · RPE 7',

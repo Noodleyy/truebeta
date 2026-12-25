@@ -2,9 +2,9 @@ import { expect, goOnWithoutInstalling, test } from './fixtures.ts'
 
 const day = 24 * 60 * 60 * 1000
 
-test('the backup notice saves a backup, and goes', async ({ page, browserName, expectScreen }) => {
+test('the backup notice saves a backup, and goes', async ({ page, expectScreen }) => {
   await page.goto('/')
-  await goOnWithoutInstalling(page, browserName)
+  await goOnWithoutInstalling(page)
   await page.getByRole('link', { name: 'New routine' }).click()
   await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
   await page.getByRole('button', { name: 'Save routine' }).click()

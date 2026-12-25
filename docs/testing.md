@@ -21,7 +21,18 @@ How this repo tests. Decided in [Testing stack and coverage rules](https://githu
 | Firefox desktop | Desktop Firefox | Full suite |
 | Firefox narrow | Firefox at 390×844 (no touch: Playwright cannot emulate mobile Firefox) | Full suite |
 | Mobile Chrome | Chromium, Pixel emulation | Full suite plus offline/PWA tests |
-| Mobile Safari | WebKit, iPhone emulation | Smoke test only: start a Routine, log a Session, see it in the history |
+| Mobile Safari | WebKit, iPhone emulation | Smoke tests only: the tabs, and start a Routine, log a Session, see it in the history |
+| Desktop Chrome | Desktop Chrome | The same smoke tests, in the desktop layout |
+| Desktop Safari | Desktop Safari | The same smoke tests, in the desktop layout |
+
+## Two layouts
+
+From 1024 px the app has the desktop layout (`docs/screens.md`), so Firefox desktop, Desktop Chrome and Desktop Safari get it and the other three projects the mobile one.
+
+- There is one set of specs for both. The steps that differ per layout are helpers in `e2e/layout.ts`.
+- What only the desktop layout has goes in `e2e/desktop-*.spec.ts`, which the mobile projects skip. CSS (widths, columns, hover) is tested there alone.
+- `e2e/desktop-boundary.spec.ts` crosses 1024 px and back with things typed, open and running. A change that adds such state adds its case.
+- In component tests jsdom is a phone; `renderApp(path, { desktop: true })` asks for the desktop layout, and returns `resize` to cross 1024 px.
 
 Offline/PWA tests (precache, opening offline, data surviving a reload) run only in Chromium, the only Playwright browser with full service worker support. Playwright's WebKit is not real iOS Safari: the 7-day storage limit, Home Screen install and `persist()` cannot be tested there. Manual testing on a real iOS device is parked: there is no device to test on.
 

@@ -4,7 +4,7 @@ import { useBusy } from './useBusy.ts'
 import { IconButton } from './Button.tsx'
 
 /**
- * A bottom sheet, open for as long as it is rendered. Closing it returns focus to the control that
+ * A bottom sheet, from 1024 px a dialog in the middle of the window. Open for as long as it is rendered. Closing it returns focus to the control that
  * opened it (docs/screens.md).
  */
 export function Sheet({
@@ -44,7 +44,7 @@ export function Sheet({
       onClose={() => {
         if (!ref.current?.open) onClose()
       }}
-      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-hold-sheet bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text backdrop:bg-backdrop"
+      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-hold-sheet bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text backdrop:bg-backdrop lg:m-auto lg:max-h-[calc(100dvh-4rem)] lg:max-w-lg lg:rounded-hold-panel lg:p-6 lg:has-data-floating:mb-28 lg:has-data-floating:max-h-[calc(100dvh-9rem)]"
     >
       <div className="flex flex-col gap-4">
         <header className="flex items-center justify-between gap-2">

@@ -1,0 +1,146 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
+import { mainNav } from './layout.ts'
+
+// Crossing 1024 px keeps the screen mounted: nothing typed, open or running is lost. One width on
+// each side of it, in Firefox desktop (docs/testing.md).
+
+/** The links of the sidebar or the tabs, also behind an open dialog. */
+const navLinks = (page: Page) =>
+  page
+    .getByRole('navigation', { name: 'Main', includeHidden: true })
+    .getByRole('link', { includeHidden: true })
+
+async function narrow(page: Page) {
+  await page.setViewportSize({ width: 1023, height: 800 })
+  await expect(navLinks(page).filter({ hasText: 'Settings' })).toHaveCount(0)
+}
+
+async function wide(page: Page) {
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await expect(navLinks(page).filter({ hasText: 'Settings' })).toHaveCount(1)
+}
+
+/** There and back, with what has to be there on both sides. */
+async function cross(page: Page, stillThere: () => Promise<void>) {
+  await narrow(page)
+  await stillThere()
+  await wide(page)
+  await stillThere()
+}
+
+async function addExercise(page: Page, name: string, measure: 'Reps' | 'Seconds') {
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
+  await page.getByRole('radio', { name: measure }).check({ force: true })
+  await page.getByRole('button', { name: 'Create exercise' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto('/routines/new')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})
+
+test('1023 px has the tabs and 1024 px the sidebar', async ({ page }) => {
+  await narrow(page)
+  await expect(mainNav(page).getByRole('link', { name: 'Settings' })).toHaveCount(0)
+
+  await wide(page)
+  await expect(mainNav(page).getByRole('link', { name: 'Settings' })).toBeVisible()
+})
+
+test('a half-typed Routine name and an open dialog survive', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Name' }).fill('Pull d')
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-')
+
+  await cross(page, async () => {
+    await expect(page.getByRole('dialog', { name: 'Add exercise' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'New exercise' })).toHaveValue('Pull-')
+  })
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Pull d')
+})
+
+test('an open Prescription survives', async ({ page }) => {
+  await addExercise(page, 'Pull-up', 'Reps')
+  await page.getByRole('button', { name: /^Pull-up/ }).click()
+  await page.getByRole('textbox', { name: 'Tempo' }).fill('30')
+
+  await cross(page, async () => {
+    await expect(page.getByRole('textbox', { name: 'Tempo' })).toHaveValue('30')
+  })
+})
+
+test('a running Hold timer survives', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Name' }).fill('Core')
+  await addExercise(page, 'Plank', 'Seconds')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('button', { name: /^Start (?!hold)(?!empty)/ }).click()
+  await page.getByRole('button', { name: 'Start hold timer' }).click()
+  const timer = page.getByRole('dialog', { name: 'Hold timer' })
+  await expect(timer).toContainText('of 10 seconds', { timeout: 15_000 })
+
+  await cross(page, async () => {
+    await expect(timer).toContainText(/Hold|Target reached/)
+    await expect(timer).not.toContainText('Get ready')
+  })
+})
+
+test('a running Rest timer survives, and the Session card follows the layout', async ({ page }) => {
+  await addExercise(page, 'Pull-up', 'Reps')
+  await page.getByRole('button', { name: /^Pull-up/ }).click()
+  await page.getByRole('textbox', { name: 'Rest from' }).fill('600')
+  await page.getByRole('textbox', { name: 'Rest to' }).fill('600')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('button', { name: 'Start Pull day' }).click()
+  await page.getByRole('button', { name: 'Log set' }).click()
+
+  const timer = page.getByRole('timer', { name: 'Rest timer' })
+  const card = mainNav(page).getByRole('link', { name: /^Pull day/ })
+  await expect(card).toContainText(/Rest \d+:\d\d/)
+  await cross(page, async () => {
+    await expect(timer).toContainText(/(10:00|9:\d\d)/)
+  })
+
+  // On Home the card of the sidebar takes the place of the Continue card, and the other way round.
+  await mainNav(page).getByRole('link', { name: 'Home' }).click()
+  const resume = page.getByRole('link', { name: 'Continue' })
+  await expect(card).toBeVisible()
+  await expect(resume).toHaveCount(0)
+  await narrow(page)
+  await expect(resume).toBeVisible()
+  await wide(page)
+  await expect(resume).toHaveCount(0)
+  await expect(card).toContainText(/Rest \d+:\d\d/)
+})
+
+test('the summary right after finishing and an Undo message survive', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await addExercise(page, 'Pull-up', 'Reps')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('button', { name: /^Start (?!hold)(?!empty)/ }).click()
+  await page.getByRole('button', { name: 'Log set' }).click()
+  await page.getByRole('button', { name: /^Set 1, / }).click()
+  await page.getByRole('button', { name: 'Take back set 1' }).click()
+  await cross(page, async () => {
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+  })
+  await page.getByRole('button', { name: 'Undo' }).click()
+
+  await page.getByRole('button', { name: 'All exercises' }).click()
+  await page.getByRole('link', { name: 'Finish' }).click()
+  const holds = page.getByTestId('falling-holds')
+  await expect(holds).toBeAttached()
+
+  // Only just after finishing: the app forgets it on leaving the summary.
+  await cross(page, async () => {
+    await expect(holds).toBeAttached()
+  })
+})

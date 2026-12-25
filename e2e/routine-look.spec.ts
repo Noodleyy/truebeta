@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.ts'
+import { sessionRow } from './layout.ts'
 
 test('a Routine gets an icon and a colour, which follow it through the app', async ({
   page,
@@ -38,7 +39,7 @@ test('a Routine gets an icon and a colour, which follow it through the app', asy
   await expectScreen('Home')
   await page.getByRole('link', { name: 'History' }).click()
   await expectScreen('History')
-  await page.getByRole('link', { name: /Pull day/ }).click()
+  await sessionRow(page, 'Pull day').click()
   await expectScreen('Pull day')
 })
 

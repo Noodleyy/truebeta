@@ -1,15 +1,16 @@
 import { securityHeaders } from '../security-headers.ts'
 import { expect, test, goOnWithoutInstalling } from './fixtures.ts'
+import { isDesktop, surfaceElement, tabsToHistory } from './layout.ts'
 
 test(
   'the three tabs open their screens, and a reload keeps the screen',
   { tag: '@smoke' },
-  async ({ page, expectScreen, hasTouch, browserName }) => {
+  async ({ page, expectScreen, hasTouch }) => {
     // Many axe scans, each in light and dark: close to the default timeout in Firefox.
     test.slow()
 
     await page.goto('/')
-    await goOnWithoutInstalling(page, browserName)
+    await goOnWithoutInstalling(page)
     await expectScreen('Home')
 
     for (const name of ['History', 'Progress', 'Home']) {
@@ -28,12 +29,11 @@ test('a deep link opens its screen', async ({ page, expectScreen }) => {
   await expectScreen('Progress')
 })
 
-test('the tabs work with the keyboard', async ({ page, expectScreen }) => {
+test('the tabs or the sidebar work with the keyboard', async ({ page, expectScreen }) => {
   await page.goto('/progress')
   await expectScreen('Progress')
 
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
+  for (let tab = tabsToHistory(page); tab > 0; tab--) await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'History' })).toBeFocused()
   await page.keyboard.press('Enter')
 
@@ -69,23 +69,29 @@ for (const [colorScheme, surface] of [
     await page.emulateMedia({ colorScheme })
     await page.goto('/')
 
-    await expect(page.locator('#root > div')).toHaveCSS('background-color', surface)
+    await expect(surfaceElement(page)).toHaveCSS('background-color', surface)
     await expectScreen('Home')
   })
 }
 
-test('on a desktop the app is one centred column', async ({ page, expectScreen }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
+test('between a phone and 1024 px the app is one centred column', async ({
+  page,
+  expectScreen,
+}) => {
+  await page.setViewportSize({ width: 900, height: 800 })
   await page.goto('/')
   await expectScreen('Home')
 
   const box = await page.locator('#root > div').boundingBox()
 
   expect(box?.width).toBe(448)
-  expect(box?.x).toBe((1280 - 448) / 2)
+  expect(box?.x).toBe((900 - 448) / 2)
 })
 
-test('the active tab keeps its mark when colours are forced', async ({ page, expectScreen }) => {
+test('the current place keeps its mark when colours are forced', async ({ page, expectScreen }) => {
+  // The sidebar has its own mark (desktop-frame.spec.ts).
+  test.skip(isDesktop(page))
+
   await page.goto('/history')
   await expectScreen('History')
   await page.emulateMedia({ forcedColors: 'active' })

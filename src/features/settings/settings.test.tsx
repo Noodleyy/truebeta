@@ -49,8 +49,8 @@ describe('Settings', () => {
     renderApp('/settings')
     await heading('Settings')
 
-    const version = screen.getByText(`TrueBeta ${packageJson.version}`)
-    expect(screen.getByRole('main').lastElementChild).toBe(version)
+    const end = `TrueBeta ${packageJson.version}`
+    expect(screen.getByRole('main').textContent?.endsWith(end)).toBe(true)
   })
 
   it('says that the storage is protected, with nothing to ask', async () => {

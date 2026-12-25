@@ -4,9 +4,9 @@ import { test as base, expect, type Page } from '@playwright/test'
 export { expect }
 
 /** An iPhone's first visit asks to install before anything else (docs/first-run-install-update.md). */
-export async function goOnWithoutInstalling(page: Page, browserName: string) {
-  // Of the projects, only Mobile Safari is WebKit, and it emulates an iPhone.
-  if (browserName !== 'webkit') return
+export async function goOnWithoutInstalling(page: Page) {
+  // Of the projects, only Mobile Safari emulates an iPhone.
+  if (!(await page.evaluate(() => navigator.userAgent.includes('iPhone')))) return
   await page.getByRole('button', { name: 'Continue without installing' }).click()
 }
 

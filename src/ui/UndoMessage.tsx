@@ -21,10 +21,15 @@ export function UndoMessage({
   return (
     <>
       <div
+        // Floats from 1024 px, and the screen then makes room below what it holds.
+        data-floating={message === undefined ? undefined : true}
         className={
           message === undefined
             ? 'sr-only'
-            : cardClass('card', 'flex items-center justify-between gap-2 p-2 pl-4')
+            : cardClass(
+                'card',
+                'flex items-center justify-between gap-2 p-2 pl-4 lg:fixed lg:bottom-5 lg:left-1/2 lg:z-10 lg:w-max lg:max-w-[min(32rem,calc(100vw-2.5rem))] lg:min-w-80 lg:-translate-x-1/2 lg:bg-text lg:text-surface lg:shadow-lg',
+              )
         }
       >
         {/* Always there, so that a screen reader hears it change. */}
@@ -36,6 +41,8 @@ export function UndoMessage({
             ref={undoRef}
             name="Undo"
             Icon={Undo2}
+            // On the inverted colours of the floating message, also the focus outline.
+            className="lg:bg-transparent lg:text-inherit lg:focus-visible:outline-surface"
             // Says what it undoes to a screen reader that lands on it.
             aria-describedby={messageId}
             onClick={() => void save(onUndo)}

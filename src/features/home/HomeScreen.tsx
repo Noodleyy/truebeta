@@ -3,7 +3,7 @@ import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-reac
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useExportFile } from '../../data/exportFile.ts'
-import { useRoutines, useRoutinesById, type Routine } from '../../data/routines.ts'
+import { useRoutines, type Routine } from '../../data/routines.ts'
 import { startEmptySession, startSession, useSessions, type Session } from '../../data/sessions.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -17,12 +17,9 @@ import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
 import { ArchivedGroup } from '../../domain-ui/ArchivedGroup.tsx'
 import { HomeCard } from './HomeCard.tsx'
 import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
-import {
-  isSameDay,
-  sessionDate,
-  sessionName,
-  sessionRoutine,
-} from '../../domain-ui/describeSession.ts'
+import { sessionDate } from '../../domain-ui/describeSession.ts'
+import { useTodaysSession } from '../../domain-ui/useTodaysSession.ts'
+import { useDesktop } from '../../ui/useDesktop.ts'
 import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { WeekRow } from './WeekRow.tsx'
@@ -41,6 +38,8 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   // A backup brings Routines with it, and what became of it still has to be said.
   const [pickedBackup, setPickedBackup] = useState(false)
   useApplyUpdate()
+  // There the sidebar has Settings and today's Session.
+  const desktop = useDesktop()
 
   const open = (started: () => Promise<Session>) =>
     save(async () => {
@@ -53,11 +52,11 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   return (
     <Screen
       title="Home"
-      action={<IconLink to={paths.settings()} name="Settings" Icon={Settings} />}
+      action={!desktop && <IconLink to={paths.settings()} name="Settings" Icon={Settings} />}
     >
       <PutAwayMessage />
       <WeekRow />
-      <Continue />
+      {!desktop && <Continue />}
       <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
       {error && <Alert>{error}</Alert>}
       {current.length > 0 && (
@@ -136,17 +135,16 @@ function RoutineRow({
 
 /** Back to the Session that was started last, if that was today. */
 function Continue() {
-  const latest = useSessions()?.[0]
-  const routines = useRoutinesById()
-  if (!latest || !routines || !isSameDay(latest.startedAt, new Date())) return null
+  const session = useTodaysSession()
+  if (!session) return null
   return (
     <Card
-      data-routine-colour={sessionRoutine(latest, routines)?.colour}
+      data-routine-colour={session.colour}
       className="flex items-center justify-between gap-2 p-2 pl-4"
     >
-      <span className="font-bold break-words">{sessionName(latest, routines)}</span>
+      <span className="font-bold break-words">{session.name}</span>
       <IconLink
-        to={paths.session(latest.id)}
+        to={paths.session(session.id)}
         name="Continue"
         Icon={StepForward}
         variant="routine"

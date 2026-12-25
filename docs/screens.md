@@ -5,13 +5,28 @@ The v0.1 screens and how they behave. Decided in [Mobile-first screens and loggi
 ## Principles
 
 - **Simple enough for anyone, without technical knowledge.** One thing at a time, one obvious main button per screen. Details sit behind a button.
-- **Icons first, little text.** Actions and tabs show an icon without a visible word.
+- **Icons first, little text.** Actions and tabs show an icon without a visible word. The [desktop layout](#desktop-layout) has room for more words.
 - Every icon-only control has an accessible name (`docs/ui.md`), so those names still need translating if the app ever gets a second language.
 - Text stays where an icon cannot carry the meaning: names, values with their unit, screen and sheet titles, form labels, and the backup choices.
 
 ## Navigation
 
 Three tabs: **Home**, **History** and **Progress**. Settings opens from Home. Smaller choices open in a bottom sheet (`<dialog>`), and closing it returns focus to the control that opened it.
+
+That is the mobile layout. From 1024 px there is the [desktop layout](#desktop-layout).
+
+## Desktop layout
+
+Decided in [the desktop frame](https://github.com/Noodleyy/truebeta/issues/127). The screens and their URLs are the same; this is the frame around them. Only the width counts. Crossing 1024 px keeps the screen mounted, so nothing typed, open or running is lost.
+
+- A **sidebar** that stays in view, on every screen, logging included. From the top: logo and name, Home, History, Progress; at the bottom Settings, and below it today's Session card. The current item is filled. A Routine and logging mark Home, a summary marks History. It replaces the tabs and the Settings button on Home.
+- **Today's Session card**, in the Routine colour, leads to the Session and says "Continue", or "Rest 1:30" while its Rest timer runs, to the same bound as the ring, with "You can go" after the lower one. It is there under the same condition as Continue on Home, which it replaces.
+- The content is one large surface beside it. A single column in it is at most 42rem, centred. Sidebar and content are one centred block of at most 82rem.
+- Every sheet is a dialog in the middle of the window that scrolls inside when it is taller than the window.
+- The back button shows an arrow and "Back".
+- A message with Undo floats at the bottom centre of the window, in inverted colours, without a timer. Errors stay where they are.
+- A "Skip to content" link shows when it has the focus. Tab goes through sidebar, header and content.
+- The first-visit install screen on iOS keeps the mobile layout, without the sidebar.
 
 ## Home
 
@@ -47,7 +62,7 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107
 - With a range, both ends are written out ("min 1:30", "max 2:00"), the one being counted to in bold, with a line in the ring at the minimum. It counts down to the minimum, then shows "You can go" and counts down to the maximum. A single rest value ends there ("rest 1:30").
 - It ends quietly with **Rest done**, which stays until it is closed or a Set is logged. A screen reader hears that, also on another screen, and not the seconds.
 - Taking back the Set that started it stops it, and undoing brings it back.
-- It shows on the logging screen of its Session only, and keeps running elsewhere, also over a reload. Only its start is kept, on the device: nothing goes into the database or the Export file, and the time is worked out from the clock.
+- It shows on the logging screen of its Session only (on desktop the sidebar card shows the time left on every screen), and keeps running elsewhere, also over a reload. Only its start is kept, on the device: nothing goes into the database or the Export file, and the time is worked out from the clock.
 - While it counts, the screen stays on, on every screen of the app, unless its Session is deleted. A device that refuses that has the same timer.
 
 ## Hold timer
