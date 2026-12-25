@@ -32,7 +32,7 @@ export function AddExerciseSheet({
   exercises: Exercise[]
   /** When it fails, the sheet says so. */
   onPick: (exercise: Exercise) => void | Promise<void>
-  onClose: () => void
+  onClose?: (() => void) | undefined
   fallbackFocus?: RefObject<HTMLElement | null>
   /**
    * With it, Exercises can be archived and deleted here. It holds the ids that an unsaved draft

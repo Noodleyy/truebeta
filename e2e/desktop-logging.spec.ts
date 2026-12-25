@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { createExercise } from './layout.ts'
 
 // Logging on desktop: what only a browser can tell, and the keyboard (docs/screens.md).
 
@@ -15,8 +16,7 @@ async function start(page: Page, measure: 'Reps' | 'Seconds', ...names: string[]
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
     await page.getByRole('radio', { name: measure }).check({ force: true })
-    await page.getByRole('button', { name: 'Create exercise' }).click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await createExercise(page)
   }
   await page.getByRole('button', { name: 'Save routine' }).click()
   await page.getByRole('button', { name: 'Start Pull day' }).click()

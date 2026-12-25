@@ -1,4 +1,5 @@
 import { expect, expectNoAxeViolations, test, goOnWithoutInstalling } from './fixtures.ts'
+import { createExercise } from './layout.ts'
 
 test('a hold is timed to its target and logged', async ({ page, expectSheet }) => {
   // Many axe scans, each in light and dark.
@@ -11,8 +12,7 @@ test('a hold is timed to its target and logged', async ({ page, expectSheet }) =
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Plank')
   await page.getByRole('radio', { name: 'Seconds' }).check({ force: true })
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await createExercise(page)
   await page.getByRole('button', { name: 'Save routine' }).click()
   await page.getByRole('button', { name: 'Start Core' }).click()
 

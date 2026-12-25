@@ -25,7 +25,7 @@ export function LadderSheet({
   exercise: Exercise
   /** Ids that a draft holds, which is not stored yet. */
   draftStepIds: Set<string>
-  onClose: () => void
+  onClose?: (() => void) | undefined
 }) {
   const ladder = exercise.ladder ?? []
   const used = useUsedSteps(exercise.id)

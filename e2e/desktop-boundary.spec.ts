@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { mainNav, openExercises } from './layout.ts'
+import { createExercise, mainNav, openExercises } from './layout.ts'
 
 // Crossing 1024 px keeps the screen mounted: nothing typed, open or running is lost. One width on
 // each side of it, in Firefox desktop (docs/testing.md).
@@ -33,8 +33,7 @@ async function addExercise(page: Page, name: string, measure: 'Reps' | 'Seconds'
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
   await page.getByRole('radio', { name: measure }).check({ force: true })
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await createExercise(page)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -51,32 +50,59 @@ test('1023 px has the tabs and 1024 px the sidebar', async ({ page }) => {
   await expect(mainNav(page).getByRole('link', { name: 'Settings' })).toBeVisible()
 })
 
-test('a half-typed Routine name and an open dialog survive', async ({ page }) => {
-  await page.getByRole('textbox', { name: 'Name' }).fill('Pull d')
-  await page.getByRole('button', { name: 'Add exercise' }).click()
+test('a half-typed Routine name and the choice of an Exercise survive', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull d')
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-')
 
-  await cross(page, async () => {
-    await expect(page.getByRole('dialog', { name: 'Add exercise' })).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'New exercise' })).toHaveValue('Pull-')
-  })
-
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Pull d')
+  // A part of the panel on one side, a dialog on the other.
+  await narrow(page)
+  await expect(page.getByRole('dialog', { name: 'Add exercise' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'New exercise' })).toHaveValue('Pull-')
+  await wide(page)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: 'New exercise' })).toHaveValue('Pull-')
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Pull d')
 })
 
-test('an open Prescription survives', async ({ page }) => {
+test('an open Prescription survives, from either side', async ({ page }) => {
   await addExercise(page, 'Pull-up', 'Reps')
-  await page.getByRole('button', { name: /^Pull-up/ }).click()
-  await page.getByRole('textbox', { name: 'Tempo' }).fill('30')
+  const tempo = page.getByRole('textbox', { name: 'Tempo' })
+  const step = page.getByRole('textbox', { name: 'New step' })
+  await tempo.fill('30')
+  await step.fill('Kne')
 
   await cross(page, async () => {
-    await expect(page.getByRole('textbox', { name: 'Tempo' })).toHaveValue('30')
+    await expect(tempo).toHaveValue('30')
+    await expect(step).toHaveValue('Kne')
+  })
+
+  // Opened on the narrow side, and still open on the way back from it.
+  await narrow(page)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: /^Pull-up/ }).click()
+  await tempo.fill('301')
+  await wide(page)
+  await expect(tempo).toHaveValue('301')
+  await narrow(page)
+  await expect(page.getByRole('dialog', { name: 'Pull-up' })).toBeVisible()
+})
+
+test('an open dialog survives', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
+  await addExercise(page, 'Pull-up', 'Reps')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('button', { name: 'Start Pull day' }).click()
+  await page.getByRole('button', { name: 'RPE' }).click()
+
+  await cross(page, async () => {
+    await expect(page.getByRole('dialog', { name: 'RPE' })).toBeVisible()
   })
 })
 
 test('a running Hold timer survives', async ({ page }) => {
-  await page.getByRole('textbox', { name: 'Name' }).fill('Core')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Core')
   await addExercise(page, 'Plank', 'Seconds')
   await page.getByRole('button', { name: 'Save routine' }).click()
   await page.getByRole('button', { name: /^Start (?!hold)(?!empty)/ }).click()
@@ -95,8 +121,7 @@ test('a running Rest timer survives, and the Session card follows the layout', a
   await page.getByRole('button', { name: /^Pull-up/ }).click()
   await page.getByRole('textbox', { name: 'Rest from' }).fill('600')
   await page.getByRole('textbox', { name: 'Rest to' }).fill('600')
-  await page.getByRole('button', { name: 'Done' }).click()
-  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
   await page.getByRole('button', { name: 'Save routine' }).click()
   await page.getByRole('button', { name: 'Start Pull day' }).click()
   await page.getByRole('button', { name: 'Log set' }).click()
@@ -122,7 +147,7 @@ test('a running Rest timer survives, and the Session card follows the layout', a
 
 test('the summary right after finishing and an Undo message survive', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
   await addExercise(page, 'Pull-up', 'Reps')
   await page.getByRole('button', { name: 'Save routine' }).click()
   await page.getByRole('button', { name: /^Start (?!hold)(?!empty)/ }).click()

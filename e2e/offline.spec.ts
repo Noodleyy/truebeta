@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { securityHeaders } from '../security-headers.ts'
 import { expect, test } from './fixtures.ts'
+import { createExercise } from './layout.ts'
 
 // Only in Chromium (docs/testing.md).
 const offline = { tag: '@offline' }
@@ -40,8 +41,7 @@ test(
     await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-    await page.getByRole('button', { name: 'Create exercise' }).click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await createExercise(page)
     await page.getByRole('button', { name: 'Save routine' }).click()
     await page.getByRole('button', { name: 'Start Pull day' }).click()
     await page.getByRole('button', { name: 'Log set' }).click()

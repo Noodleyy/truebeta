@@ -1,4 +1,11 @@
 import { expect, test } from './fixtures.ts'
+import {
+  closeLadder,
+  createExercise,
+  expectEditing,
+  finishPrescription,
+  openLadder,
+} from './layout.ts'
 
 test('a Progression ladder is made, put in order and logged', async ({
   page,
@@ -13,11 +20,11 @@ test('a Progression ladder is made, put in order and logged', async ({
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Front lever')
   await page.getByRole('radio', { name: 'Seconds' }).check()
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await createExercise(page)
   await page.getByRole('button', { name: /^Front lever/ }).click()
-  await page.getByRole('button', { name: 'Progression steps' }).click()
-  await expectSheet('Progression steps')
+  await openLadder(page)
+  const expectLadder = () => expectEditing(page, 'Progression steps', { expectScreen, expectSheet })
+  await expectLadder()
 
   const steps = page.getByRole('grid', { name: 'Steps' }).getByRole('row')
   for (const name of ['Tuck', 'Straddle', 'Full']) {
@@ -25,7 +32,7 @@ test('a Progression ladder is made, put in order and logged', async ({
     await page.getByRole('button', { name: 'Add step' }).click()
     await expect(page.getByRole('row', { name })).toBeVisible()
   }
-  await expectSheet('Progression steps')
+  await expectLadder()
 
   // With the keyboard: pick up Full and drop it before the first step.
   await page.getByRole('button', { name: 'Drag Full' }).press('Enter')
@@ -44,13 +51,10 @@ test('a Progression ladder is made, put in order and logged', async ({
     .dragTo(last, { targetPosition: { x: box.width / 2, y: box.height - 4 } })
   await expect(steps).toHaveText(['Tuck', 'Straddle', 'Full'])
 
-  await page
-    .getByRole('dialog', { name: 'Progression steps' })
-    .getByRole('button', { name: 'Close' })
-    .click()
+  await closeLadder(page)
   await page.getByRole('combobox', { name: 'Progression step from' }).selectOption('Straddle')
-  await expectSheet('Front lever')
-  await page.getByRole('button', { name: 'Done' }).click()
+  await expectEditing(page, 'Front lever', { expectScreen, expectSheet })
+  await finishPrescription(page)
   await page.getByRole('button', { name: 'Save routine' }).click()
 
   await page.getByRole('button', { name: 'Start Levers' }).click()

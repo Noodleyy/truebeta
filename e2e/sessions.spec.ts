@@ -1,5 +1,11 @@
 import { expect, test, goOnWithoutInstalling } from './fixtures.ts'
-import { continueSession, sessionRow } from './layout.ts'
+import {
+  continueSession,
+  createExercise,
+  expectEditing,
+  finishPrescription,
+  sessionRow,
+} from './layout.ts'
 
 test(
   'a Routine is started, logged and found in History',
@@ -13,14 +19,13 @@ test(
     await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-    await page.getByRole('button', { name: 'Create exercise' }).click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await createExercise(page)
     await page.getByRole('button', { name: /^Pull-up/ }).click()
-    await expectSheet('Pull-up')
+    await expectEditing(page, 'Pull-up', { expectScreen, expectSheet })
     await page.getByRole('textbox', { name: 'Added weight from' }).fill('2,5')
     await page.getByRole('button', { name: 'Increase rest from' }).click()
     await page.getByRole('textbox', { name: 'Tempo' }).fill('3010')
-    await page.getByRole('button', { name: 'Done' }).click()
+    await finishPrescription(page)
     await page.getByRole('button', { name: 'Save routine' }).click()
 
     await page.getByRole('button', { name: 'Start Pull day' }).click()
