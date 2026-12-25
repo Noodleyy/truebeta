@@ -22,6 +22,7 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
   },
+  // CI runs these in separate jobs: add a new project to the matrix in ci.yml too.
   projects: [
     // Offline tests run only in Chromium (docs/testing.md).
     { name: 'firefox-desktop', use: devices['Desktop Firefox'], grepInvert: /@offline/ },
