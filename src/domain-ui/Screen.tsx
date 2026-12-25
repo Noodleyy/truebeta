@@ -30,15 +30,18 @@ export const mainClass =
 /** The room around a single column in that surface, with room below for a floating message. */
 export const surfacePadding = 'lg:in-data-frame:p-8 lg:has-data-floating:pb-28!'
 
-/** A single column in the desktop frame. No box of its own below 1024 px. */
-export const columnClass =
-  'contents lg:in-data-frame:mx-auto lg:in-data-frame:flex lg:in-data-frame:w-full lg:in-data-frame:max-w-2xl lg:in-data-frame:flex-1 lg:in-data-frame:flex-col lg:in-data-frame:gap-4'
+const columnBase =
+  'contents lg:in-data-frame:mx-auto lg:in-data-frame:flex lg:in-data-frame:w-full lg:in-data-frame:flex-1 lg:in-data-frame:flex-col lg:in-data-frame:gap-4'
+
+/** A single column in the desktop frame, of at most 42rem. No box of its own below 1024 px. */
+export const columnClass = `${columnBase} lg:in-data-frame:max-w-2xl`
 
 export function Screen({
   title,
   back,
   action,
   colour,
+  aside,
   children,
 }: {
   title: string
@@ -48,6 +51,11 @@ export function Screen({
   action?: ReactNode
   /** The Routine colour of the screen's Routine, if it has one. */
   colour?: RoutineColour | undefined
+  /**
+   * A second column of 20rem from 1024 px. A screen that has one passes `false` below that, so
+   * that its content stays mounted across it.
+   */
+  aside?: ReactNode
   children?: ReactNode
 }) {
   const part = useContext(PartContext)
@@ -66,7 +74,16 @@ export function Screen({
         <Heading className="min-w-0 flex-1 text-2xl font-bold break-words">{title}</Heading>
         {action}
       </header>
-      {children}
+      {aside === undefined ? (
+        children
+      ) : (
+        <div className="contents lg:in-data-frame:grid lg:in-data-frame:flex-1 lg:in-data-frame:grid-cols-[minmax(0,1fr)_20rem] lg:in-data-frame:gap-6">
+          <div className="contents lg:in-data-frame:flex lg:in-data-frame:min-w-0 lg:in-data-frame:flex-col lg:in-data-frame:gap-4">
+            {children}
+          </div>
+          {aside}
+        </div>
+      )}
     </>
   )
   // The `<main>` is then around the parts.
@@ -79,7 +96,14 @@ export function Screen({
   }
   return (
     <main data-routine-colour={colour} className={clsx(mainClass, surfacePadding)}>
-      <div className={columnClass}>{content}</div>
+      <div
+        // With an aside, the column of 42rem has it and the gap beside it.
+        className={
+          aside === undefined ? columnClass : clsx(columnBase, 'lg:in-data-frame:max-w-[63.5rem]')
+        }
+      >
+        {content}
+      </div>
     </main>
   )
 }

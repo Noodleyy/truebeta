@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { mainNav } from './layout.ts'
+import { mainNav, openExercises } from './layout.ts'
 
 // Crossing 1024 px keeps the screen mounted: nothing typed, open or running is lost. One width on
 // each side of it, in Firefox desktop (docs/testing.md).
@@ -159,7 +159,7 @@ test('the summary right after finishing and an Undo message survive', async ({ p
   })
   await page.getByRole('button', { name: 'Undo' }).click()
 
-  await page.getByRole('button', { name: 'All exercises' }).click()
+  await openExercises(page)
   await page.getByRole('link', { name: 'Finish' }).click()
   const holds = page.getByTestId('falling-holds')
   await expect(holds).toBeAttached()
@@ -170,4 +170,28 @@ test('the summary right after finishing and an Undo message survive', async ({ p
     await expect(holds).toBeAttached()
     await expect(page.getByRole('list', { name: 'Sessions' })).toHaveCount(0)
   })
+})
+
+test('a typed number and the open list of Exercises survive on the logging screen', async ({
+  page,
+}) => {
+  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await addExercise(page, 'Pull-up', 'Reps')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('button', { name: 'Start Pull day' }).click()
+  const number = page.getByRole('textbox', { name: 'Reps' })
+  await number.fill('12')
+
+  const aside = page.getByRole('region', { name: 'Exercises' })
+  await narrow(page)
+  await expect(aside).toHaveCount(0)
+  await expect(number).toHaveValue('12')
+  await page.getByRole('button', { name: 'All exercises' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Exercises' })
+  await wide(page)
+  await expect(sheet).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(aside).toBeVisible()
+  await expect(number).toHaveValue('12')
 })

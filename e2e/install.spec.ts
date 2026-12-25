@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { openExercises } from './layout.ts'
 
 /** A Session with one logged Set, and back on Home. */
 async function finishASession(page: Page) {
@@ -13,7 +14,7 @@ async function finishASession(page: Page) {
   await page.getByRole('button', { name: 'Start Pull day' }).click()
   await page.getByRole('button', { name: 'Log set' }).click()
   await expect(page.getByRole('button', { name: /^Set 1, 5/ })).toBeVisible()
-  await page.getByRole('button', { name: 'All exercises' }).click()
+  await openExercises(page)
   await page.getByRole('link', { name: 'Finish' }).click()
   await page.getByRole('link', { name: 'Done' }).click()
 }

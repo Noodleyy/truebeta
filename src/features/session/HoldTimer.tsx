@@ -68,7 +68,10 @@ export function HoldTimer({
       <p
         className={clsx(
           'leading-none font-extrabold tabular-nums',
-          reached ? 'text-6xl' : 'text-[length:min(50vw,40dvh,13rem)]',
+          reached
+            ? 'text-6xl'
+            : // From 1024 px readable from across the room.
+              'text-[length:min(50vw,40dvh,13rem)] lg:text-[length:min(40vw,55dvh)]',
         )}
       >
         {reached ? `${view.seconds} s` : view.seconds}

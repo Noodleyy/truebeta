@@ -66,6 +66,29 @@ One Exercise fills the screen:
 
 The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/truebeta/issues/9), where the field was shown empty.
 
+### Desktop
+
+Decided in [logging on desktop](https://github.com/Noodleyy/truebeta/issues/129) and [mouse, keyboard and focus](https://github.com/Noodleyy/truebeta/issues/131).
+
+- The logging screen is as above, with all Exercises of the Session beside it in 20rem: their logged count, the current one marked, a click to jump, swap and remove on each, and "Add exercise" and "Finish" below, with their words. It replaces the list button and its sheet. Adding and swapping open the choice list as a dialog. A Session without Exercises is as on a phone.
+- Choosing an Exercise there, also by adding or swapping, moves the focus to the check button. Removing moves it to Undo, or to the check button when there is nothing to undo.
+- The summary right after finishing stands alone in the single column.
+
+### Keyboard
+
+On the logging screen, at any width:
+
+| Key | Does |
+| --- | --- |
+| ↑ / ↓ | The number 1 up or down |
+| ← / → | The previous or next Set |
+| Enter | Logs the Set |
+
+- They work with the focus nowhere (also on the content after "Skip to content"), on the number field, on the check button or on a Set. On anything else a key does what it always does.
+- In the number field ← and → move the text cursor. Enter on the selected Set logs it, on another Set it selects that one.
+- Off while a sheet or the Hold timer is open, and with Ctrl, Alt or Cmd. Held down, ↑ and ↓ keep counting and Enter logs once.
+- Beside the Exercises, a quiet line below "Finish" reads "↑↓ number · ←→ set · Enter log", only when a mouse is used.
+
 ## Rest timer
 
 Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107).
@@ -85,7 +108,7 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107
 - An Exercise with Hold time as its Measure type has a button to start it, below the number, and beside it while the Rest timer shows. The number can still be typed.
 - The large number is the **target**: it can be changed before the start. Without a number that can be logged it does not start.
 - One tap starts **5 seconds** to take position, over the whole screen. A tap cancels, which changes nothing, also not a running rest.
-- Then it counts up in large digits, and a running Rest timer ends.
+- Then it counts up in large digits, from 1024 px large enough to read across a room, and a running Rest timer ends.
 - At the target the whole screen takes the Routine colour, with a large check mark and the running time below it. It flashes once, not with reduced motion. A screen reader hears "Target reached", and not the seconds.
 - A tap anywhere stops it, as does Escape. Stopped before the target, the measured time is filled in (whole seconds, at least 1). After it, the target is filled in, and a button offers the measured time.
 - It never logs: only the check button does.

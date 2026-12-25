@@ -1,5 +1,5 @@
 import { Flag, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Exercise } from '../../data/exercises.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
 import { addSessionExercise } from '../../data/sessions.ts'
@@ -8,6 +8,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Screen } from '../../domain-ui/Screen.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
+import { useDesktop } from '../../ui/useDesktop.ts'
 import { RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { useFromSummary } from './useFromSummary.ts'
 
@@ -31,11 +32,19 @@ export function ChooseFirst({
   const [choosing, setChoosing] = useState(!removed)
   const addButton = useRef<HTMLButtonElement>(null)
   const { back } = useFromSummary(sessionId)
+  // From 1024 px the last one is removed beside the logging screen, which leaves with its button.
+  const desktop = useDesktop()
+  const undoButton = useRef<HTMLButtonElement>(null)
+  const [undoNext] = useState(desktop && removed !== undefined)
+  useEffect(() => {
+    if (undoNext) undoButton.current?.focus()
+  }, [undoNext])
   return (
     <Screen title={name} back={back} colour={colour}>
       <RemovedMessage
         sessionId={sessionId}
         removed={removed}
+        undoRef={undoButton}
         onUndone={() => onRemoved(undefined)}
       />
       <div className="flex justify-center gap-4">

@@ -30,3 +30,14 @@ export async function continueSession(page: Page, name: string) {
 
 /** The heading level of a summary or of charts: on desktop they stand beside their list. */
 export const besideListLevel = (page: Page) => (isDesktop(page) ? 2 : 1)
+
+/** Brings the Exercises of the Session up. On desktop they are beside the logging screen. */
+export async function openExercises(page: Page, by: 'click' | 'keyboard' = 'click') {
+  if (isDesktop(page)) return
+  const button = page.getByRole('button', { name: 'All exercises' })
+  await (by === 'click' ? button.click() : button.press('Enter'))
+}
+
+/** Where the focus is after a change to the Exercises of a Session. */
+export const afterExerciseChange = (page: Page) =>
+  page.getByRole('button', { name: isDesktop(page) ? 'Log set' : 'All exercises' })
