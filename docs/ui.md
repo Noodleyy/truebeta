@@ -33,6 +33,7 @@ The system font stack, with no font files. This is a placeholder: a different (s
 - **Native HTML first**: `<dialog>` with `showModal()` for dialogs, the Popover API for menus, and native `<select>`, inputs and `<details>`. The browser provides focus handling and semantics.
 - **React Aria Components** is the one component library. Use it when a widget would otherwise need a lot of hand-written keyboard, focus or ARIA code. Do not add a second component library alongside it. Style it with Tailwind's `data-*` variants.
 - Thin wrappers around both live in `src/ui/`. Screens use the wrappers, not the raw elements or library components.
+- A card is `src/ui/Card.tsx` (`cardClass` where the component cannot wrap), never classes written out on a screen.
 - **Reordering** (for example the Exercises of a Routine) uses React Aria `GridList` with `useDragAndDrop` and a visible drag handle (Lucide `grip-vertical`), so scrolling and dragging do not clash on touch. React Aria provides the keyboard and screen reader alternative, so there are no separate up/down buttons.
 - Before any new UI library ships, check it against the CSP: it must not inject `<style>` elements. The Playwright CSP test proves this.
 

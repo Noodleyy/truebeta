@@ -28,7 +28,7 @@ base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
 - No inline `<script>` or `<style>` elements, no `eval`.
 - No CDNs or third-party scripts, styles or fonts: fonts are self-hosted or the system font.
 - No runtime CSS-in-JS that injects `<style>` tags (styled-components, Emotion, and so MUI). CSS compiled to static files (CSS Modules, Tailwind, plain CSS) is fine.
-- React Aria adds a `<style>` element on its first press unless an element with its id exists. `index.html` holds that id and `src/index.css` the rule; check both when upgrading `react-aria-components`.
+- React Aria adds a `<style>` element on its first press unless an element with its id exists. `index.html` holds that id and `src/app/index.css` the rule; check both when upgrading `react-aria-components`.
 - React `style={{…}}` props are allowed: they are set through CSSOM, which the CSP does not cover.
 - Chart libraries: SVG-based ones are fine as long as they inject no `<style>` elements.
 - `img-src data:` is there because Vite inlines small assets as data URIs.

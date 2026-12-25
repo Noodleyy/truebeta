@@ -18,6 +18,10 @@ Uses the default five labels: `needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Code structure
+
+Feature folders in five layers with one-way imports, checked by ESLint. Read `docs/adr/0007-feature-folders-with-one-way-imports.md` before adding or moving a file. Tests of one feature sit beside it; tests that cross features sit in `src/app/`, and shared test helpers in `src/test/`.
+
 ## Testing
 
 Test tools, Playwright projects, coverage rules and testing standards: see `docs/testing.md`.

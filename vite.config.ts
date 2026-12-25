@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       // Never 'autoUpdate': that takes over during a Session (docs/first-run-install-update.md).
       registerType: 'prompt',
-      // src/main.tsx registers it from the app's own bundle, as the CSP asks (ADR 0005).
+      // src/app/main.tsx registers it from the app's own bundle, as the CSP asks (ADR 0005).
       injectRegister: false,
       // `globPatterns` already has the icons.
       includeManifestIcons: false,
@@ -72,8 +72,8 @@ export default defineConfig(({ mode }) => ({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
-        'src/main.tsx',
-        'src/routes.ts',
+        'src/app/main.tsx',
+        'src/domain-ui/routes.ts',
         'src/**/*.d.ts',
         'src/**/*.test.{ts,tsx}',
         'src/test/**',

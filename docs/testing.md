@@ -31,7 +31,7 @@ Offline/PWA tests (precache, opening offline, data surviving a reload) run only 
 
 - One **global** threshold of 80% for statements, branches, functions and lines. No per-file thresholds and no automatic ratchet.
 - Only Vitest tests count; end-to-end tests do not.
-- Excluded: `src/main.tsx`, `src/routes.ts`, `*.d.ts` and type-only files, test files and test utilities, config files, generated code. Screen components are **not** excluded: component tests cover them.
+- Excluded: `src/app/main.tsx`, `src/domain-ui/routes.ts`, `*.d.ts` and type-only files, test files and test utilities, config files, generated code. Screen components are **not** excluded: component tests cover them.
 - A `/* v8 ignore */` comment needs a reason on the same line, and review checks it.
 
 ## Writing meaningful tests

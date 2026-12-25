@@ -1,4 +1,3 @@
-import { clsx } from 'clsx'
 import { GripVertical } from 'lucide-react'
 import type { ReactNode } from 'react'
 import {
@@ -9,6 +8,7 @@ import {
   useDragAndDrop,
 } from 'react-aria-components'
 import { buttonClass } from './buttonClass.ts'
+import { cardClass, type CardTone } from './cardClass.ts'
 
 /**
  * A list to put in order, by dragging its handle or with the keyboard (docs/ui.md). React Aria
@@ -20,7 +20,7 @@ export function ReorderList<T extends { id: string; name: string }>({
   onMove,
   actions,
   children,
-  className = 'bg-fill',
+  tone = 'fill',
 }: {
   label: string
   items: T[]
@@ -29,7 +29,7 @@ export function ReorderList<T extends { id: string; name: string }>({
   actions?: (item: T) => ReactNode
   /** What a row shows. Without it, the name. */
   children?: (item: T) => ReactNode
-  className?: string
+  tone?: CardTone
 }) {
   const { dragAndDropHooks } = useDragAndDrop({
     getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
@@ -51,7 +51,7 @@ export function ReorderList<T extends { id: string; name: string }>({
       // A new function each render would not redraw the rows: React Aria caches them per item.
       dependencies={[actions, children]}
       dragAndDropHooks={dragAndDropHooks}
-      className={clsx('divide-y divide-edge rounded-2xl', className)}
+      className={cardClass(tone, 'divide-y divide-edge')}
     >
       {(item) => (
         <GridListItem

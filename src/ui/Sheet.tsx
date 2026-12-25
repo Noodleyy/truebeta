@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
-import { useBusy } from '../update/useBusy.ts'
+import { useBusy } from './useBusy.ts'
 import { IconButton } from './Button.tsx'
 
 /**
