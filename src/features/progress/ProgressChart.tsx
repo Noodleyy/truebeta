@@ -121,6 +121,8 @@ export default function ProgressChart({
             // A single day has no width of its own, so it gets a day on both sides.
             domain={oneDay ? [first - dayMs, last + dayMs] : [first, last]}
             ticks={oneDay ? [first] : [first, last]}
+            // By default the first label is dropped: it would stick out on the left.
+            interval="preserveStartEnd"
             tickFormatter={(time: number) => axisDate.format(time)}
           />
           <YAxis

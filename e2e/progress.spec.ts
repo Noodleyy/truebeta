@@ -46,6 +46,8 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
   await page.getByRole('link', { name: /Pull-up/ }).click()
   await expect(dots).toHaveCount(1)
   expect(chartLibrary).not.toEqual([])
+  // A single day is named once.
+  await expect(chart.getByText(/^\d{1,2} \w{3,4} \d{4}$/)).toHaveCount(1)
   const [frame, dot] = [(await chart.boundingBox())!, (await dots.boundingBox())!]
   expect(dot.x).toBeGreaterThan(frame.x + frame.width / 4)
   expect(dot.x).toBeLessThan(frame.x + (frame.width * 3) / 4)
@@ -164,6 +166,16 @@ test('Added weight and Progression steps are told apart in Progress', async ({
     }
   }
   await expectScreen('Front lever')
+
+  // The time axis names both ends of the period, also on the narrowest phone. Reloaded, so that
+  // the charts are drawn at that width from the start.
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.reload()
+  for (const name of ['best Set', 'Added weight']) {
+    const chart = page.getByRole('figure', { name: `Front lever, ${name} per Session` })
+    await expect(chart.getByText('8 Mar 2026', { exact: true })).toBeVisible()
+    await expect(chart.getByText('19 Apr 2026', { exact: true })).toBeVisible()
+  }
 
   await page.getByRole('button', { name: 'Show table' }).click()
   await expect(page.getByRole('row')).toHaveCount(8)
