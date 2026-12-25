@@ -1,3 +1,4 @@
+import { clsx } from 'clsx'
 import type { Exercise, MeasureType } from '../../data/exercises.ts'
 import type { Prescription } from '../../data/routines.ts'
 import { describeDose, describeRestAndTempo } from '../../domain-ui/dose.ts'
@@ -11,16 +12,24 @@ export function PlannedDose({
   lastTime,
   lastRpe,
   measureType,
+  compact,
 }: {
   prescription: Prescription | undefined
   exercise: Exercise
   lastTime: number | undefined
   lastRpe: number | undefined
   measureType: MeasureType
+  /** On one line, to give the Rest timer room. */
+  compact: boolean
 }) {
   const restAndTempo = prescription && describeRestAndTempo(prescription)
   return (
-    <div className="text-center text-muted">
+    <div
+      className={clsx(
+        'text-center text-muted',
+        compact && 'flex flex-wrap justify-center gap-x-3 text-sm',
+      )}
+    >
       {prescription && <p>{describeDose(prescription, exercise)}</p>}
       {restAndTempo && <p>{restAndTempo}</p>}
       {lastTime !== undefined && (

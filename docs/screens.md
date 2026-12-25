@@ -25,7 +25,7 @@ Three tabs: **Home**, **History** and **Progress**. Settings opens from Home. Sm
 
 One Exercise fills the screen:
 
-- Progress through the Session's Exercises, the Exercise name, and small hints: the prescribed range, last time's value for this Set, and the rest.
+- Progress through the Session's Exercises as round holds, the Exercise name, and small hints: the prescribed range, last time's value for this Set, and the rest.
 - One large number with minus and plus. It can also be typed.
 - The Sets as circles: a logged Set shows its value, an empty one its number. Tapping one selects it for editing; a plus adds a Set.
 - Added weight, Progression step, RPE and a note on this Exercise as buttons that open a sheet.
@@ -37,6 +37,18 @@ One Exercise fills the screen:
 - A Session without Exercises, such as an empty one, opens with choosing an Exercise.
 
 The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/truebeta/issues/9), where the field was shown empty.
+
+## Rest timer
+
+Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107).
+
+- Logging an empty Set starts the rest of its Prescription, also when the next Set is of another Exercise. Logging during a rest starts it again, and a Set without a rest stops it. The last empty Set of the Session starts none. Correcting a logged Set changes nothing.
+- It shows **large, in the middle** of the logging screen: a ring in the hold shape that fills as the rest passes, the time left inside it and **Skip rest** below it. It lies over nothing: the number, the Sets and the check button stay usable below it. Meanwhile the number is smaller, the dose, rest and "Last time" share one line, and the Added weight and note buttons are hidden.
+- With a range, both ends are written out ("min 1:30", "max 2:00"), the one being counted to in bold, with a line in the ring at the minimum. It counts down to the minimum, then shows "You can go" and counts down to the maximum. A single rest value ends there ("rest 1:30").
+- It ends quietly with **Rest done**, which stays until it is closed or a Set is logged. A screen reader hears that, also on another screen, and not the seconds.
+- Taking back the Set that started it stops it, and undoing brings it back.
+- It shows on the logging screen of its Session only, and keeps running elsewhere, also over a reload. Only its start is kept, on the device: nothing goes into the database or the Export file, and the time is worked out from the clock.
+- While it counts, the screen stays on, on every screen of the app, unless its Session is deleted. A device that refuses that has the same timer.
 
 ## Finishing
 

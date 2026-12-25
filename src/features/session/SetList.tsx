@@ -4,6 +4,7 @@ import type { SessionExercise } from '../../data/sessions.ts'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { IconButton } from '../../ui/Button.tsx'
 import { SetButton } from './SetButton.tsx'
+import { trioColour } from './trioColour.ts'
 
 /** The Sets of the Exercise on screen, and a way to add one. */
 export function SetList({
@@ -25,6 +26,7 @@ export function SetList({
       {sets.map((set, index) => (
         <SetButton
           key={index}
+          colour={trioColour(index)}
           ref={index === selected ? selectedRef : undefined}
           name={`Set ${index + 1}, ${
             set ? `${set.value} ${measureTypes[set.measureType].label.toLowerCase()}` : 'empty'

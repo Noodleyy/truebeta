@@ -42,8 +42,11 @@ test(
     await page.getByRole('textbox', { name: 'Reps' }).fill('7')
     await page.getByRole('button', { name: 'Log set' }).click()
     await expect(page.getByRole('button', { name: 'Set 1, 7 reps' })).toBeVisible()
+    await expect(page.getByRole('timer', { name: 'Rest timer' })).toContainText('rest 0:15')
     await page.reload()
+    // Scanned with the Rest timer on screen.
     await expectScreen('Pull-up')
+    await expect(page.getByRole('timer', { name: 'Rest timer' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Set 1, 7 reps' })).toBeVisible()
 
     await page.getByRole('link', { name: 'Home' }).click()

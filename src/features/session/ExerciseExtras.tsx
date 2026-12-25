@@ -11,20 +11,25 @@ export function ExerciseExtras({
   current,
   exercise,
   step,
+  resting,
 }: {
   sessionId: string
   current: SessionExercise
   exercise: Exercise
   /** The Progression step the next Set is done on. */
   step: string | undefined
+  /** While the Rest timer shows, Added weight and the note give it room. */
+  resting: boolean
 }) {
   return (
     <div className="flex flex-wrap justify-center gap-2">
+      {/* Hidden while resting, not left out: the others keep their place, and so their shape. */}
       <AddedWeight
         key={current.id}
         sessionId={sessionId}
         sessionExerciseId={current.id}
         value={current.addedWeight}
+        hidden={resting}
       />
       {exercise.ladder && exercise.ladder.length > 0 && (
         <StepPicker
@@ -46,6 +51,7 @@ export function ExerciseExtras({
         sessionId={sessionId}
         sessionExerciseId={current.id}
         value={current.note ?? ''}
+        hidden={resting}
       />
     </div>
   )

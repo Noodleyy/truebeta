@@ -70,6 +70,17 @@
   --color-routine-6-fill: light-dark(#f5a3cf, #f9b4d9);
   --color-routine-6-on: light-dark(#38062a, #38062a);
   --color-routine-6-line: light-dark(#b03a82, #f9b4d9);
+
+  /* The three colours that the Sets, the progress holds and the Rest timer take in turn. */
+  --color-trio-1-fill: var(--color-routine-1-fill);
+  --color-trio-1-on: var(--color-routine-1-on);
+  --color-trio-1-line: var(--color-routine-1-line);
+  --color-trio-2-fill: var(--color-routine-2-fill);
+  --color-trio-2-on: var(--color-routine-2-on);
+  --color-trio-2-line: var(--color-routine-2-line);
+  --color-trio-3-fill: var(--color-routine-3-fill);
+  --color-trio-3-on: var(--color-routine-3-on);
+  --color-trio-3-line: var(--color-routine-3-line);
 }
 
 /*
@@ -80,6 +91,9 @@
   --color-routine: var(--routine-fill, var(--color-accent));
   --color-on-routine: var(--routine-on, var(--color-on-accent));
   --color-routine-line: var(--routine-line, var(--color-accent));
+  --color-trio: var(--trio-fill);
+  --color-on-trio: var(--trio-on);
+  --color-trio-line: var(--trio-line);
 }
 
 /* A hold that drops through the whole screen, once, when a Session is finished. */
@@ -133,6 +147,36 @@
   border: 2px solid var(--routine-line, var(--color-accent));
   background-color: var(--routine-fill, var(--color-accent));
   color: var(--routine-on, var(--color-on-accent));
+}
+
+/*
+ * The ring of the Rest timer. `--passed` of it shows in full colour, the rest is faded: less so
+ * after `--minimum`, where a line in `--mark` stands.
+ */
+@utility rest-ring {
+  background-image:
+    conic-gradient(
+      transparent calc(var(--minimum) - 0.5%),
+      var(--mark) 0 calc(var(--minimum) + 0.5%),
+      transparent 0
+    ),
+    conic-gradient(
+      transparent var(--passed),
+      color-mix(in srgb, var(--color-surface) 62%, transparent) 0 var(--minimum),
+      color-mix(in srgb, var(--color-surface) 25%, transparent) 0
+    ),
+    conic-gradient(var(--color-trio-1-fill), var(--color-trio-2-fill), var(--color-trio-3-fill));
+}
+
+/* The face inside the ring: faint, so that what lies on it keeps its contrast. */
+@utility rest-face {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-trio-1-fill) 20%, transparent),
+    color-mix(in srgb, var(--color-trio-2-fill) 18%, transparent),
+    color-mix(in srgb, var(--color-trio-3-fill) 22%, transparent)
+  );
 }
 
 /*
@@ -221,6 +265,17 @@
     --color-routine-6-fill: light-dark(#c5dba4, #c5dba4);
     --color-routine-6-on: light-dark(#23263a, #23263a);
     --color-routine-6-line: light-dark(#567327, #c5dba4);
+
+    /* The counterparts of coral, pink and purple: peach, pink and lavender. */
+    --color-trio-1-fill: var(--color-routine-5-fill);
+    --color-trio-1-on: var(--color-routine-5-on);
+    --color-trio-1-line: var(--color-routine-5-line);
+    --color-trio-2-fill: var(--color-routine-3-fill);
+    --color-trio-2-on: var(--color-routine-3-on);
+    --color-trio-2-line: var(--color-routine-3-line);
+    --color-trio-3-fill: var(--color-routine-1-fill);
+    --color-trio-3-on: var(--color-routine-1-on);
+    --color-trio-3-line: var(--color-routine-1-line);
   }
 }
 
@@ -259,6 +314,24 @@
     --routine-fill: var(--color-routine-6-fill);
     --routine-on: var(--color-routine-6-on);
     --routine-line: var(--color-routine-6-line);
+  }
+
+  [data-trio='1'] {
+    --trio-fill: var(--color-trio-1-fill);
+    --trio-on: var(--color-trio-1-on);
+    --trio-line: var(--color-trio-1-line);
+  }
+
+  [data-trio='2'] {
+    --trio-fill: var(--color-trio-2-fill);
+    --trio-on: var(--color-trio-2-on);
+    --trio-line: var(--color-trio-2-line);
+  }
+
+  [data-trio='3'] {
+    --trio-fill: var(--color-trio-3-fill);
+    --trio-on: var(--color-trio-3-on);
+    --trio-line: var(--color-trio-3-line);
   }
 
   body {

@@ -14,6 +14,7 @@ import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
 import { AppShell } from './AppShell.tsx'
 import { useAppearanceOnPage } from './appearance.ts'
+import { RunningTimer } from './RunningTimer.tsx'
 import { useCheckForUpdates } from './useCheckForUpdates.ts'
 import { InstallCard } from '../features/install/InstallCard.tsx'
 import { InstallSetting } from '../features/install/InstallSetting.tsx'
@@ -44,5 +45,10 @@ export function App() {
   useEffect(requestPersistenceAtStart, [])
   useCheckForUpdates()
   useAppearanceOnPage()
-  return <RouterProvider router={router} />
+  return (
+    <>
+      <RunningTimer />
+      <RouterProvider router={router} />
+    </>
+  )
 }

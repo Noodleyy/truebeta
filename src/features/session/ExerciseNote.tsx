@@ -12,11 +12,13 @@ export function ExerciseNote({
   sessionId,
   sessionExerciseId,
   value,
+  hidden,
 }: {
   sessionId: string
   sessionExerciseId: string
   /** Empty without one. */
   value: string
+  hidden: boolean
 }) {
   const [open, setOpen] = useState(false)
   return (
@@ -25,6 +27,7 @@ export function ExerciseNote({
         name={`Exercise note, ${value || 'none'}`}
         Icon={NotebookPen}
         className="min-w-0 shrink px-4"
+        hidden={hidden}
         onClick={() => setOpen(true)}
       >
         {value && <span className="max-w-40 truncate">{value}</span>}

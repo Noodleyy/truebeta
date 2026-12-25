@@ -16,7 +16,8 @@ The choice shows at once. It is kept on this device only: it is not in the datab
 In a bouldering gym, one route has one colour of holds. Here a **Routine has one colour**, and that colour follows it through the app. Everything around it stays quiet.
 
 - **Home, History**: the Routine's icon sits on its Routine colour, and so does its play button. A trained day in the week row takes the colour of the Routine done that day.
-- **Routine, Session and summary screens**: the main button, the progress bar, the logged Sets and the ring around the selected Set use the Routine colour.
+- **Routine, Session and summary screens**: the main button uses the Routine colour.
+- **While logging**, the Sets, the progress through the Exercises and the ring of the Rest timer use the [three timer colours](#the-three-colours-of-sets-progress-and-rest-timer) instead, in turn.
 - **Everything else**, including the tabs, the progress charts and a Session without a Routine, uses `accent`.
 - Shapes have a slightly irregular, hold-like outline (`border-radius` only): see *Hold shape* in `docs/ui.md`.
 - Finishing a Session drops a few coloured climbing holds over the summary. Not shown with `prefers-reduced-motion`.
@@ -31,11 +32,26 @@ In a bouldering gym, one route has one colour of holds. Here a **Routine has one
 
 ## Rules
 
-- Each Routine colour has three values: `fill` for surfaces, `on` for text and icons on that fill, and `line` for thin parts next to the background (rings, the progress bar, borders of filled shapes). A light fill does not reach 3:1 against the background by itself, so give a filled shape that carries state a `line` border.
+- Each Routine colour has three values: `fill` for surfaces, `on` for text and icons on that fill, and `line` for thin parts next to the background (rings, borders of filled shapes). A light fill does not reach 3:1 against the background by itself, so give a filled shape that carries state a `line` border.
 - Colour never carries meaning alone: a logged Set also shows its value, a trained day a check mark, a Routine its icon and name.
 - WCAG 2.2 AA: 4.5:1 for text, 3:1 for control borders, `accent` and `line`. The values below were checked for this in light and dark. Check again when a value changes.
 - Both Palettes ship, with the same tokens. In `src/app/index.css` each value is `light-dark(light, dark)`: the mode is the `color-scheme` of the page, and the Palette an attribute on `<html>`.
 - `surface` is also in `src/app/surfaces.ts`, for the system bars, and in `public/appearance.js`, for the first paint. A test keeps them equal.
+
+## The three colours of Sets, progress and Rest timer
+
+Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107). They do not follow the Routine: a Palette names three colours, coral, pink and purple in Sunset and their counterparts in Pastel, and they repeat in that order. The check button keeps the Routine colour.
+
+| Token | Sunset | Pastel |
+| --- | --- | --- |
+| `trio-1` | Routine colour 1 (coral) | Routine colour 5 (peach) |
+| `trio-2` | Routine colour 2 (pink) | Routine colour 3 (pink) |
+| `trio-3` | Routine colour 3 (purple) | Routine colour 1 (lavender) |
+
+- A token has the `fill`, `on` and `line` of its Routine colour, so the contrast rules above cover both Palettes, in light and dark.
+- An empty Set has a faint tint of the colour (20%) under `text`, and a `line` border. A logged one is filled.
+- Progress: the Exercise on screen has a ring, earlier ones are filled, later ones are paler.
+- The ring of the Rest timer blends the three `fill` colours. It only illustrates the time, which is written inside it, so it needs no contrast of its own.
 
 ## Palette: Sunset
 

@@ -1,7 +1,9 @@
 import { Check, Eraser } from 'lucide-react'
+import { clsx } from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
+import { restAfter, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -24,6 +26,7 @@ import { ChooseFirst } from './ChooseFirst.tsx'
 import { ExerciseExtras } from './ExerciseExtras.tsx'
 import { ExercisesButton } from './ExercisesButton.tsx'
 import { PlannedDose } from './PlannedDose.tsx'
+import { RestTimerRing } from './RestTimerRing.tsx'
 import { finishedState, nextEmpty } from './position.ts'
 import { isTakenBack, RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { SessionProgress } from './SessionProgress.tsx'
@@ -96,6 +99,11 @@ function SessionLogger({
   const [draft, setDraft] = useState<{ place: string; text: string }>()
   const { error, save } = useSave()
   const undoButton = useRef<HTMLButtonElement>(null)
+  const logButton = useRef<HTMLButtonElement>(null)
+  const timer = useRestTimer()
+  // Shown in the Session whose Set started it.
+  const rest = timer?.sessionId === session.id ? timer : undefined
+  const resting = rest !== undefined
   // The button that took the Set back is gone: the way to undo it is next.
   useEffect(() => {
     if (isTakenBack(removed)) undoButton.current?.focus()
@@ -152,7 +160,6 @@ function SessionLogger({
   const value = toValue(text)
   const changeDraft = (next: string) => setDraft({ place, text: next })
 
-  // The Rest timer starts when a Set is logged here, and stops when `takeBack` removes it.
   const confirm = async () => {
     if (value === undefined) return
     const set = { measureType, value }
@@ -168,6 +175,12 @@ function SessionLogger({
         each.id === current.id ? { ...each, sets } : each,
       )
       const next = nextEmpty(after, position)
+      // A correction neither starts nor changes a rest. After the last Set there is none.
+      if (!logged)
+        restAfter(
+          { sessionId: session.id, sessionExerciseId: current.id, set: position.set },
+          next ? prescription?.rest : undefined,
+        )
       if (next) setPosition(next)
       else await navigate(paths.summary(session.id), { state: finishedState(from) })
     })
@@ -184,6 +197,7 @@ function SessionLogger({
         name: exercise.name,
         index: position.set,
         set: logged,
+        rest: takeRestTimerOf(session.id, current.id, position.set),
       })
     })
 
@@ -214,9 +228,17 @@ function SessionLogger({
         lastTime={hint}
         lastRpe={last.rpe}
         measureType={measureType}
+        compact={resting}
       />
+      <RestTimerRing timer={rest} onClose={() => logButton.current?.focus()} />
       {/* Outside the form: its sheets have forms of their own. */}
-      <ExerciseExtras sessionId={session.id} current={current} exercise={exercise} step={step} />
+      <ExerciseExtras
+        sessionId={session.id}
+        current={current}
+        exercise={exercise}
+        step={step}
+        resting={resting}
+      />
 
       <form
         className="flex flex-1 flex-col items-center justify-between gap-4"
@@ -232,6 +254,7 @@ function SessionLogger({
           value={value}
           suggestion={suggestion}
           onChange={changeDraft}
+          compact={resting}
         />
         {value === undefined && <Alert>Enter a whole number, at least 1.</Alert>}
 
@@ -256,12 +279,13 @@ function SessionLogger({
           {/* Alone in its box, so that its shape stays when the button beside it comes and goes. */}
           <div className="flex flex-1">
             <IconButton
+              ref={logButton}
               type="submit"
               name="Log set"
               Icon={Check}
               variant="routine"
               shape="wide"
-              className="min-h-16 flex-1"
+              className={clsx('flex-1', !resting && 'min-h-16')}
               // Not `disabled`: it stays focusable, so that it can be found and explained.
               aria-disabled={value === undefined}
             />

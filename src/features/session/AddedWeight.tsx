@@ -14,10 +14,12 @@ export function AddedWeight({
   sessionId,
   sessionExerciseId,
   value,
+  hidden,
 }: {
   sessionId: string
   sessionExerciseId: string
   value: number | undefined
+  hidden: boolean
 }) {
   const [open, setOpen] = useState(false)
   const shown = value === undefined ? 'none' : describeAddedWeight(value)
@@ -27,6 +29,7 @@ export function AddedWeight({
         name={`Added weight, ${shown}`}
         Icon={Weight}
         className="px-4"
+        hidden={hidden}
         onClick={() => setOpen(true)}
       >
         {value !== undefined && describeAddedWeight(value)}

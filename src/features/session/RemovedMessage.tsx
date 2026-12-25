@@ -1,4 +1,5 @@
 import type { Ref } from 'react'
+import { restoreRestTimer, type RestTimer } from '../../data/restTimer.ts'
 import {
   logSet,
   restoreSessionExercise,
@@ -21,6 +22,8 @@ interface TakenBackSet {
   name: string
   index: number
   set: LoggedSet
+  /** The Rest timer this Set started, if it was still there. */
+  rest: RestTimer | undefined
 }
 
 export type Removed = RemovedExercise | TakenBackSet
@@ -62,6 +65,7 @@ async function restore(sessionId: string, removed: Removed): Promise<Position> {
   if (isTakenBack(removed)) {
     const { sessionExerciseId, index, set } = removed
     await logSet(sessionId, sessionExerciseId, index, set)
+    if (removed.rest) restoreRestTimer(removed.rest)
     return { sessionExerciseId, set: index }
   }
   await restoreSessionExercise(sessionId, removed.exercise, removed.index)

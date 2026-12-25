@@ -38,6 +38,17 @@ it('has the same colours for the bars before the app runs', () => {
   }
 })
 
+/** `share` of one colour over another, as `color-mix` in sRGB does. */
+function mix(one: string, other: string, share: number) {
+  const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16)
+  const channels = [1, 3, 5].map((at) =>
+    Math.round(channel(one, at) * share + channel(other, at) * (1 - share))
+      .toString(16)
+      .padStart(2, '0'),
+  )
+  return `#${channels.join('')}`
+}
+
 describe.each([
   ['sunset', 'light'],
   ['sunset', 'dark'],
@@ -65,6 +76,17 @@ describe.each([
     }
     expect(contrast(of('text'), of('fill'))).toBeGreaterThanOrEqual(4.5)
     expect(contrast(of('on-accent'), of('accent'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each([1, 2, 3])('timer colour %i has readable text on an empty Set', (number) => {
+    const block = palette === 'sunset' ? sunset : pastel
+    const routine = new RegExp(
+      `--color-trio-${number}-fill: var\\(--color-routine-(\\d)-fill\\);`,
+    ).exec(block)?.[1]
+    // An empty Set has 20% of the colour over the screen, under `text` (docs/colours.md).
+    const tint = mix(of(`routine-${routine}-fill`), of('surface'), 0.2)
+
+    expect(contrast(of('text'), tint)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('gives the system bars the colour of the screen', () => {

@@ -12,6 +12,7 @@ export function ValueEntry({
   value,
   suggestion,
   onChange,
+  compact,
 }: {
   /** The label of the Measure type. */
   label: string
@@ -21,6 +22,8 @@ export function ValueEntry({
   /** Where minus and plus start from when it is not. */
   suggestion: number
   onChange: (text: string) => void
+  /** Smaller, while the Rest timer is the focus. */
+  compact: boolean
 }) {
   return (
     <>
@@ -33,6 +36,7 @@ export function ValueEntry({
         <NumberField
           label={label}
           value={text}
+          compact={compact}
           onChange={(event) => onChange(event.target.value)}
         />
         <IconButton
@@ -42,9 +46,11 @@ export function ValueEntry({
         />
       </div>
       {/* The field's own name says it to a screen reader. */}
-      <p aria-hidden className="-mt-3 text-muted">
-        {label.toLowerCase()}
-      </p>
+      {!compact && (
+        <p aria-hidden className="-mt-3 text-muted">
+          {label.toLowerCase()}
+        </p>
+      )}
     </>
   )
 }

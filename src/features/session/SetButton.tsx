@@ -4,6 +4,7 @@ import type { ReactNode, Ref } from 'react'
 /** A place for a Set, with the outline of a hold (docs/ui.md). */
 export function SetButton({
   ref,
+  colour,
   name,
   logged,
   selected,
@@ -11,6 +12,8 @@ export function SetButton({
   children,
 }: {
   ref?: Ref<HTMLButtonElement> | undefined
+  /** Which of the three Palette colours, in turn. */
+  colour: 1 | 2 | 3
   name: string
   logged: boolean
   selected: boolean
@@ -23,11 +26,13 @@ export function SetButton({
       type="button"
       aria-label={name}
       aria-current={selected}
+      data-trio={colour}
       onClick={onClick}
       className={clsx(
         'size-12 cursor-pointer rounded-hold border-2 font-bold tabular-nums',
-        logged ? 'border-routine-line bg-routine text-on-routine' : 'border-edge text-muted',
-        selected && 'ring-2 ring-routine-line ring-offset-4 ring-offset-surface',
+        'border-trio-line',
+        logged ? 'bg-trio text-on-trio' : 'bg-trio/20 text-text',
+        selected && 'ring-2 ring-trio-line ring-offset-4 ring-offset-surface',
       )}
     >
       {children}
