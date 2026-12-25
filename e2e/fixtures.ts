@@ -38,11 +38,12 @@ export async function expectNoAxeViolations(page: Page) {
 /**
  * Every test imports `test` from here: it fails on any CSP violation.
  * `expectScreen` waits for a screen and scans it with axe in light and dark, in both Palettes;
- * use it for every screen a test visits (docs/testing.md), and `expectSheet` for every bottom sheet.
+ * use it for every screen a test visits (docs/testing.md), with the level of its heading where that is
+ * not 1, and `expectSheet` for every bottom sheet.
  */
 export const test = base.extend<{
   cspViolations: string[]
-  expectScreen: (title: string) => Promise<void>
+  expectScreen: (title: string, level?: number) => Promise<void>
   expectSheet: (title: string) => Promise<void>
 }>({
   cspViolations: [
@@ -70,8 +71,8 @@ export const test = base.extend<{
     { auto: true },
   ],
   expectScreen: async ({ page }, use) => {
-    await use(async (title) => {
-      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+    await use(async (title, level = 1) => {
+      await expect(page.getByRole('heading', { level, name: title })).toBeVisible()
       await expectNoAxeViolations(page)
     })
   },

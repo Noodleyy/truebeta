@@ -1,5 +1,5 @@
 import { useExercises } from '../../data/exercises.ts'
-import { stepRuns, useProgress } from '../../data/progress.ts'
+import { notArchived, stepRuns, useProgress } from '../../data/progress.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { EmptyHint } from '../../ui/EmptyHint.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
@@ -11,14 +11,14 @@ import { TrendLine } from './TrendLine.tsx'
 import { Card } from '../../ui/Card.tsx'
 
 export function ProgressScreen({
-  marked,
+  markedId,
 }: {
   /** The Exercise that stands beside the list, from 1024 px. */
-  marked?: string | undefined
+  markedId?: string | undefined
 }) {
   const progress = useProgress()
   const exercises = useExercises()
-  const current = progress?.filter(({ exercise }) => !exercise.archived) ?? []
+  const current = notArchived(progress ?? [])
   // Also one that was never logged: this is the only place to bring it back.
   const archived = (exercises ?? [])
     .filter((exercise) => exercise.archived)
@@ -47,7 +47,7 @@ export function ProgressScreen({
             <Card as="li" key={exercise.id}>
               <ListLink
                 to={paths.exerciseProgress(exercise.id)}
-                aria-current={exercise.id === marked ? 'true' : undefined}
+                aria-current={exercise.id === markedId ? 'true' : undefined}
               >
                 <span className="flex w-full items-center justify-between gap-4">
                   <span className="flex min-w-0 flex-col">
@@ -65,7 +65,7 @@ export function ProgressScreen({
           ))}
         </ul>
       )}
-      <ArchivedGroup kind="exercise" items={archived} />
+      <ArchivedGroup kind="exercise" items={archived} markedId={markedId} />
     </Screen>
   )
 }

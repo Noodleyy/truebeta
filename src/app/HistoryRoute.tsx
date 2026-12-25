@@ -25,7 +25,7 @@ export function HistoryRoute() {
       urlId={id}
       ids={ids}
       splits={!alone && ids.length > 0}
-      list={(marked) => <HistoryScreen marked={marked} />}
+      list={(markedId) => <HistoryScreen markedId={markedId} />}
       // Another Session is another summary, with fields of its own.
       detail={(shown) => <SummaryScreen key={shown} id={shown} />}
     />

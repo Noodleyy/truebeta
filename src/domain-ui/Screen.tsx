@@ -6,17 +6,16 @@ import { IconLink } from '../ui/IconLink.tsx'
 
 /** For a screen that is a part of another, such as the summary beside History (docs/screens.md). */
 export interface Part {
-  /** Of its heading: 2 for what stands beside the list of the same `<main>`. */
+  /** Of its heading: 2 for what stands beside the list in the same `<main>`, else 1. */
   level: 1 | 2
   /** Whether it names the document: only the part that the URL is for. */
   titled: boolean
-  /** Beside the list there is nothing to go back to, and no "Done". */
-  besideList: boolean
 }
 
 export const PartContext = createContext<Part | undefined>(undefined)
 
-export const useBesideList = () => useContext(PartContext)?.besideList === true
+/** Only what stands beside a list has level 2. There is nothing to go back to there, and no "Done". */
+export const useBesideList = () => useContext(PartContext)?.level === 2
 
 /** A heading one below that of the screen. */
 export function Subheading({ className, children }: { className: string; children: ReactNode }) {
@@ -61,7 +60,7 @@ export function Screen({
   const content = (
     <>
       <header className="flex items-center gap-2">
-        {back !== undefined && !part?.besideList && (
+        {back !== undefined && part?.level !== 2 && (
           <IconLink to={back} name="Back" Icon={ArrowLeft} wordOnDesktop />
         )}
         <Heading className="min-w-0 flex-1 text-2xl font-bold break-words">{title}</Heading>

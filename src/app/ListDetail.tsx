@@ -1,13 +1,7 @@
 import { clsx } from 'clsx'
 import { useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
-import {
-  columnClass,
-  mainClass,
-  PartContext,
-  surfacePadding,
-  type Part,
-} from '../domain-ui/Screen.tsx'
+import { columnClass, mainClass, PartContext, surfacePadding } from '../domain-ui/Screen.tsx'
 import { useDesktop } from '../ui/useDesktop.ts'
 
 /**
@@ -23,7 +17,7 @@ export function ListDetail({
   splits,
 }: {
   /** With the id of the item beside it, whose row it marks. */
-  list: (marked: string | undefined) => ReactNode
+  list: (markedId: string | undefined) => ReactNode
   detail: (id: string) => ReactNode
   /** The item that the URL names. Without one, a phone shows the list alone. */
   urlId: string | undefined
@@ -33,13 +27,14 @@ export function ListDetail({
   splits: boolean
 }) {
   const desktop = useDesktop()
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
   const split = desktop && splits
 
-  // The item the athlete started on stays, also when another one becomes the first.
-  const [held, setHeld] = useState<string>()
-  if (urlId !== undefined && held !== undefined) setHeld(undefined)
-  const shownId = urlId ?? (held !== undefined && ids.includes(held) ? held : ids[0])
+  // The item the athlete started on stays, also when another one becomes the first. Not after a
+  // navigation, such as choosing History anew.
+  const [held, setHeld] = useState<{ id: string; key: string }>()
+  const heldId = held?.key === key && ids.includes(held.id) ? held.id : undefined
+  const shownId = urlId ?? heldId ?? ids[0]
 
   // What stood side by side stays mounted below 1024 px, out of sight, until the athlete moves on.
   const [splitAt, setSplitAt] = useState<string>()
@@ -48,12 +43,9 @@ export function ListDetail({
 
   const listShown = split || urlId === undefined
   const detailShown = split || urlId !== undefined
-  const part = (level: Part['level'], titled: boolean): Part => ({
-    level,
-    titled,
-    besideList: split && level === 2,
-  })
-  const hold = () => setHeld(shownId)
+  const hold = () => {
+    if (shownId !== undefined) setHeld({ id: shownId, key })
+  }
 
   return (
     <main
@@ -75,7 +67,7 @@ export function ListDetail({
               : columnClass
           }
         >
-          <PartContext value={part(1, listShown && (split ? urlId === undefined : true))}>
+          <PartContext value={{ level: 1, titled: listShown && (!split || urlId === undefined) }}>
             {list(split ? shownId : undefined)}
           </PartContext>
         </div>
@@ -93,7 +85,7 @@ export function ListDetail({
           onPointerDown={hold}
         >
           <div className={split ? 'mx-auto flex w-full max-w-2xl flex-1 flex-col' : 'contents'}>
-            <PartContext value={part(split ? 2 : 1, urlId !== undefined)}>
+            <PartContext value={{ level: split ? 2 : 1, titled: urlId !== undefined }}>
               {detail(shownId)}
             </PartContext>
           </div>

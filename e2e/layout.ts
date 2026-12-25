@@ -27,3 +27,6 @@ export async function continueSession(page: Page, name: string) {
       : page.getByRole('link', { name: 'Continue' })
   ).click()
 }
+
+/** The heading level of a summary or of charts: on desktop they stand beside their list. */
+export const besideListLevel = (page: Page) => (isDesktop(page) ? 2 : 1)

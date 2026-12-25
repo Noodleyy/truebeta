@@ -32,8 +32,8 @@ Decided in [the desktop frame](https://github.com/Noodleyy/truebeta/issues/127).
 
 Decided in [Home, History and Progress](https://github.com/Noodleyy/truebeta/issues/128).
 
-- One surface with a line between the list on the left (34%, at least 17rem, at most 22rem) and the summary or the charts on the right. The list stays in view and scrolls by itself, and the row of what is shown is marked.
-- The URLs are the same. `/history` shows the newest Session and `/progress` the first Exercise that is not Archived. A Session that is being edited stays, also when another becomes the newest.
+- One surface with a line between the list on the left (34%, at least 17rem, at most 22rem) and the summary or the charts on the right. The list stays in view and scrolls by itself, and the row of what is shown is marked, in the Archived group too, which then opens.
+- The URLs are the same. `/history` shows the newest Session and `/progress` the first Exercise that is not Archived. A Session that is being edited stays, also when another becomes the newest, until the athlete navigates.
 - No "Done" and no "Back" beside the list. Choosing a row keeps the focus on it.
 - After deleting a Session the newest one shows, with the Undo message at the bottom of the window.
 - The charts are 22rem tall instead of 16rem.

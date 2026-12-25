@@ -24,6 +24,9 @@ async function logSessions(page: Page, count: number) {
 }
 
 const sessions = (page: Page) => page.getByRole('list', { name: 'Sessions' })
+/** The two sides of the surface, which have no role of their own. */
+const listSide = (page: Page) => page.locator('main > div').first()
+const contentSide = (page: Page) => page.locator('main > div').nth(1)
 
 for (const [window, width] of [
   [1024, 272],
@@ -41,10 +44,7 @@ for (const [window, width] of [
 
     const content = await box(page.getByRole('main'))
     // The list and then the summary, with the line on the left of the latter.
-    const [list, summary] = [
-      await box(page.locator('main > div').first()),
-      await box(page.locator('main > div').nth(1)),
-    ]
+    const [list, summary] = [await box(listSide(page)), await box(contentSide(page))]
     // 34%, at least 17rem and at most 22rem.
     expect(Math.abs(list.width - Math.min(352, Math.max(272, content.width * 0.34)))).toBeLessThan(
       1,
@@ -52,7 +52,7 @@ for (const [window, width] of [
     expect(Math.abs(list.width - width)).toBeLessThan(10)
     expect(summary.x).toBeCloseTo(list.x + list.width, 0)
     expect(summary.height).toBe(content.height)
-    await expect(page.locator('main > div').nth(1)).toHaveCSS('border-left-width', '1px')
+    await expect(contentSide(page)).toHaveCSS('border-left-width', '1px')
   })
 }
 
@@ -78,7 +78,7 @@ test('the list stays in view and scrolls by itself, the chosen row marked', asyn
   await expectScreen('History')
 
   // The list is where it was, however far the page scrolls.
-  const list = page.locator('main > div').first()
+  const list = listSide(page)
   await page.mouse.move(900, 300)
   await page.mouse.wheel(0, 5000)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50)

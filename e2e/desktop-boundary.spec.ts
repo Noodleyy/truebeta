@@ -137,6 +137,8 @@ test('a note beside History and the table beside Progress survive', async ({ pag
   })
 
   await mainNav(page).getByRole('link', { name: 'Progress' }).click()
+  // Chosen, so that the phone layout shows it too.
+  await page.getByRole('list', { name: 'Exercises' }).getByRole('link').click()
   await page.getByRole('button', { name: 'Show table' }).click()
   await cross(page, async () => {
     await expect(page.getByRole('table')).toBeVisible()

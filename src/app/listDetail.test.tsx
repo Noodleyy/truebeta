@@ -72,9 +72,9 @@ describe('History beside the summary', () => {
     await user.click(row('Sessions', 'Pull day'))
 
     await heading('Pull day', 2)
-    expect(window.location.pathname).toMatch(/^\/sessions\/.+\/summary$/)
-    expect(marked('Sessions')).toEqual([expect.stringContaining('Pull day')])
-    expect(document.activeElement).toBe(row('Sessions', 'Pull day'))
+    await waitFor(() => expect(window.location.pathname).toMatch(/^\/sessions\/.+\/summary$/))
+    await waitFor(() => expect(marked('Sessions')).toEqual([expect.stringContaining('Pull day')]))
+    await waitFor(() => expect(document.activeElement).toBe(row('Sessions', 'Pull day')))
     await waitFor(() => expect(document.title).toBe('Pull day – TrueBeta'))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('History')
     expect(screen.queryByRole('link', { name: 'Done' })).toBeNull()
@@ -88,12 +88,25 @@ describe('History beside the summary', () => {
     await click(user, 'Delete session')
 
     await heading('Pull day', 2)
-    expect(window.location.pathname).toBe('/history')
-    const undo = screen.getByRole('button', { name: 'Undo', description: 'Core deleted' })
+    await waitFor(() => expect(window.location.pathname).toBe('/history'))
+    const undo = await screen.findByRole('button', { name: 'Undo', description: 'Core deleted' })
     await waitFor(() => expect(document.activeElement).toBe(undo))
     await user.click(undo)
     await waitFor(() => expect(rows('Sessions')).toHaveLength(2))
     await waitFor(() => expect(document.activeElement).toBe(row('Sessions', 'Core')))
+  })
+
+  it('shows the newest again when History is chosen anew', async () => {
+    const { user } = await history()
+    const field = screen.getByLabelText('Date and time')
+    await user.clear(field)
+    await user.type(field, '2001-02-03T10:00')
+    await waitFor(() => expect(rows('Sessions')[1]!.textContent).toContain('2001'))
+
+    await goTo(user, 'History')
+
+    await heading('Pull day', 2)
+    await waitFor(() => expect(marked('Sessions')).toEqual([expect.stringContaining('Pull day')]))
   })
 
   it('stays with a Session that is being edited, when another becomes the newest', async () => {
@@ -225,6 +238,21 @@ describe('Progress beside the charts', () => {
     expect(screen.getByRole('table')).toBe(table)
   })
 
+  it('opens the Archived group for an Archived one, with its row marked', async () => {
+    const { user } = await progress()
+    await click(user, 'Archive exercise')
+    await heading('Pull-up', 2)
+    await user.click(await screen.findByText('Archived'))
+
+    const archived = screen.getByRole('list', { name: 'Archived exercises' })
+    await user.click(within(archived).getByRole('link', { name: 'Plank' }))
+
+    await heading('Plank', 2)
+    const link = within(screen.getByRole('list', { name: 'Archived exercises' })).getByRole('link')
+    await waitFor(() => expect(link.getAttribute('aria-current')).toBe('true'))
+    expect(link.closest('details')!.open).toBe(true)
+  })
+
   it('moves on to the next Exercise after archiving the one shown', async () => {
     const { user } = await progress()
 
@@ -232,7 +260,7 @@ describe('Progress beside the charts', () => {
 
     await heading('Pull-up', 2)
     expect(await screen.findByRole('button', { name: 'Undo' })).toBeDefined()
-    expect(screen.getByText('Archived')).toBeDefined()
+    expect(await screen.findByText('Archived')).toBeDefined()
   })
 
   it('has only the hint without anything logged', async () => {

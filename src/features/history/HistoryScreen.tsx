@@ -12,10 +12,10 @@ import { useDeletedSession } from '../../domain-ui/useDeletedSession.ts'
 import { Card } from '../../ui/Card.tsx'
 
 export function HistoryScreen({
-  marked,
+  markedId,
 }: {
   /** The Session that stands beside the list, from 1024 px. */
-  marked?: string | undefined
+  markedId?: string | undefined
 }) {
   const sessions = useSessions()
   const routines = useRoutinesById()
@@ -69,7 +69,7 @@ export function HistoryScreen({
                   ref={session.id === restored ? restoredLink : null}
                   to={paths.summary(session.id)}
                   row
-                  aria-current={session.id === marked ? 'true' : undefined}
+                  aria-current={session.id === markedId ? 'true' : undefined}
                 >
                   <RoutineBadge icon={routine?.icon} colour={routine?.colour} />
                   <span className="flex min-w-0 flex-col">
