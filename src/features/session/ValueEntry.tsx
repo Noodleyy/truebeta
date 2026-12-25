@@ -1,10 +1,11 @@
-import { Minus, Plus } from 'lucide-react'
-import { IconButton } from '../../ui/Button.tsx'
+import { Check, Minus, Plus, Timer } from 'lucide-react'
+import type { Ref } from 'react'
+import { Button, IconButton } from '../../ui/Button.tsx'
 import { NumberField } from '../../ui/NumberField.tsx'
 
 /**
- * The number of the Set on screen, typed or changed with minus and plus. The Hold timer belongs
- * here: it fills in this number.
+ * The number of the Set on screen, typed or changed with minus and plus. For Hold time, the button
+ * of the Hold timer, which counts to this number and fills it in.
  */
 export function ValueEntry({
   label,
@@ -13,6 +14,8 @@ export function ValueEntry({
   suggestion,
   onChange,
   compact,
+  holdTimer,
+  holdButtonRef,
 }: {
   /** The label of the Measure type. */
   label: string
@@ -24,7 +27,30 @@ export function ValueEntry({
   onChange: (text: string) => void
   /** Smaller, while the Rest timer is the focus. */
   compact: boolean
+  /** Only with Hold time as the Measure type. */
+  holdTimer:
+    | {
+        onStart: () => void
+        /** The time that was measured past the target, until it is used. */
+        measured: number | undefined
+        onUseMeasured: () => void
+      }
+    | undefined
+  holdButtonRef: Ref<HTMLButtonElement>
 }) {
+  const start = holdTimer && (
+    <IconButton
+      ref={holdButtonRef}
+      name="Start hold timer"
+      Icon={Timer}
+      shape="wide"
+      className="border-2 border-routine-line px-4"
+      onClick={holdTimer.onStart}
+      // Not `disabled`, like the check button: there is nothing to count to.
+      aria-disabled={value === undefined}
+    />
+  )
+  const measured = holdTimer?.measured
   return (
     <>
       <div className="flex items-center justify-center gap-2">
@@ -44,12 +70,30 @@ export function ValueEntry({
           Icon={Plus}
           onClick={() => onChange(String((value ?? suggestion) + 1))}
         />
+        {/* Beside the number while resting, so that the check button stays in view. */}
+        {compact && start}
       </div>
       {/* The field's own name says it to a screen reader. */}
       {!compact && (
         <p aria-hidden className="-mt-3 text-muted">
           {label.toLowerCase()}
         </p>
+      )}
+      {((!compact && start) || measured !== undefined) && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {!compact && start}
+          {measured !== undefined && (
+            <Button
+              name={`Measured ${measured} s`}
+              Icon={Check}
+              shape="wide"
+              className="border-2 border-dashed border-routine-line px-4"
+              onClick={holdTimer?.onUseMeasured}
+            >
+              Measured {measured} s
+            </Button>
+          )}
+        </div>
       )}
     </>
   )

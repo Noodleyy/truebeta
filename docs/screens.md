@@ -50,6 +50,19 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107
 - It shows on the logging screen of its Session only, and keeps running elsewhere, also over a reload. Only its start is kept, on the device: nothing goes into the database or the Export file, and the time is worked out from the clock.
 - While it counts, the screen stays on, on every screen of the app, unless its Session is deleted. A device that refuses that has the same timer.
 
+## Hold timer
+
+Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107).
+
+- An Exercise with Hold time as its Measure type has a button to start it, below the number, and beside it while the Rest timer shows. The number can still be typed.
+- The large number is the **target**: it can be changed before the start. Without a number that can be logged it does not start.
+- One tap starts **5 seconds** to take position, over the whole screen. A tap cancels, which changes nothing, also not a running rest.
+- Then it counts up in large digits, and a running Rest timer ends.
+- At the target the whole screen takes the Routine colour, with a large check mark and the running time below it. It flashes once, not with reduced motion. A screen reader hears "Target reached", and not the seconds.
+- A tap anywhere stops it, as does Escape. Stopped before the target, the measured time is filled in (whole seconds, at least 1). After it, the target is filled in, and a button offers the measured time.
+- It never logs: only the check button does.
+- While it runs, the screen stays on. It is not kept over a reload.
+
 ## Finishing
 
 - A Session still has no status. The summary lists what was logged, with the RPE, offers a note, and its main button only goes Home.

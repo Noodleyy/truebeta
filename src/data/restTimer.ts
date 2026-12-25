@@ -1,7 +1,8 @@
 // The Rest timer is device-only state: it never goes into the database or the Export file
 // (docs/screens.md). Only its start is kept, and the rest is worked out from the clock.
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import type { Range } from './routines.ts'
+import { useNow } from './useNow.ts'
 
 export interface RestTimer {
   /** The Set that started it. */
@@ -88,24 +89,8 @@ function restAt({ startedAt, rest }: RestTimer, now: number) {
   } as const
 }
 
-/** Follows the clock while there is a timer, also after the phone was locked. */
+/** Follows the clock while there is a timer. */
 export function useRestClock(timer: RestTimer | undefined) {
-  const [now, setNow] = useState(() => Date.now())
-  const startedAt = timer?.startedAt
-
-  useEffect(() => {
-    if (startedAt === undefined) return
-    const look = () => setNow(Date.now())
-    // At once, for a timer that is brought back.
-    const first = setTimeout(look)
-    const every = setInterval(look, 250)
-    document.addEventListener('visibilitychange', look)
-    return () => {
-      clearTimeout(first)
-      clearInterval(every)
-      document.removeEventListener('visibilitychange', look)
-    }
-  }, [startedAt])
-
+  const now = useNow(timer?.startedAt)
   return timer && restAt(timer, now)
 }

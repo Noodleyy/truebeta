@@ -25,6 +25,7 @@ import { useSave } from '../../ui/useSave.ts'
 import { ChooseFirst } from './ChooseFirst.tsx'
 import { ExerciseExtras } from './ExerciseExtras.tsx'
 import { ExercisesButton } from './ExercisesButton.tsx'
+import { HoldTimer } from './HoldTimer.tsx'
 import { PlannedDose } from './PlannedDose.tsx'
 import { RestTimerRing } from './RestTimerRing.tsx'
 import { finishedState, nextEmpty } from './position.ts'
@@ -33,6 +34,7 @@ import { SessionProgress } from './SessionProgress.tsx'
 import { SetList } from './SetList.tsx'
 import { suggest } from './suggestion.ts'
 import { useFromSummary } from './useFromSummary.ts'
+import { useHoldTimer } from './useHoldTimer.ts'
 import { useLogPosition } from './useLogPosition.ts'
 import { useSessionId } from './useSessionId.ts'
 import { ValueEntry } from './ValueEntry.tsx'
@@ -96,10 +98,12 @@ function SessionLogger({
   const { from, back } = useFromSummary(session.id)
   const { position, setPosition, selectedSet, focusSetAt } = useLogPosition(session, from)
   // A changed number, until it is confirmed. It belongs to one place only.
-  const [draft, setDraft] = useState<{ place: string; text: string }>()
+  // With it, the time the Hold timer measured past its target, until it is used.
+  const [draft, setDraft] = useState<{ place: string; text: string; measured?: number }>()
   const { error, save } = useSave()
   const undoButton = useRef<HTMLButtonElement>(null)
-  const logButton = useRef<HTMLButtonElement>(null)
+  const holdTimer = useHoldTimer()
+  const { hold, logButton } = holdTimer
   const timer = useRestTimer()
   // Shown in the Session whose Set started it.
   const rest = timer?.sessionId === session.id ? timer : undefined
@@ -158,7 +162,29 @@ function SessionLogger({
   const place = `${current.id}:${position.set}`
   const text = draft?.place === place ? draft.text : String(suggestion)
   const value = toValue(text)
-  const changeDraft = (next: string) => setDraft({ place, text: next })
+  const measured = draft?.place === place ? draft.measured : undefined
+  // Typing leaves the offer of the measured time where it is.
+  const changeDraft = (next: string) =>
+    setDraft({ place, text: next, ...(measured !== undefined && { measured }) })
+
+  const startHold = () => {
+    if (value === undefined) return
+    // The number on screen stays as it is, also the offer beside it: cancelling changes nothing.
+    changeDraft(text)
+    holdTimer.start(place, value)
+  }
+
+  const stopHold = (held: number | undefined) => {
+    if (!hold) return
+    holdTimer.close(held !== undefined)
+    if (held === undefined) return
+    // Past the target, the walk to the phone does not count, unless the athlete says so.
+    setDraft({
+      place: hold.place,
+      text: String(Math.min(held, hold.target)),
+      ...(held > hold.target && { measured: held }),
+    })
+  }
 
   const confirm = async () => {
     if (value === undefined) return
@@ -255,6 +281,19 @@ function SessionLogger({
           suggestion={suggestion}
           onChange={changeDraft}
           compact={resting}
+          holdButtonRef={holdTimer.startButton}
+          holdTimer={
+            measureType === 'seconds'
+              ? {
+                  onStart: startHold,
+                  measured,
+                  onUseMeasured: () => {
+                    setDraft({ place, text: String(measured) })
+                    logButton.current?.focus()
+                  },
+                }
+              : undefined
+          }
         />
         {value === undefined && <Alert>Enter a whole number, at least 1.</Alert>}
 
@@ -292,6 +331,7 @@ function SessionLogger({
           </div>
         </div>
       </form>
+      {hold && <HoldTimer startedAt={hold.startedAt} target={hold.target} onStop={stopHold} />}
     </Screen>
   )
 }

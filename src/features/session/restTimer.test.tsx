@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeWakeLock } from '../../test/fakeWakeLock.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { addNewExercise, saveRoutine, startRoutine } from '../../test/routineSteps.ts'
 import { storedSessions } from '../../test/storedSessions.ts'
@@ -236,35 +237,6 @@ describe('the Rest timer', () => {
 })
 
 describe('the screen', () => {
-  /** A browser that hands out wake locks and releases them when the app is hidden. */
-  function fakeWakeLock() {
-    class Lock extends EventTarget {
-      released = false
-      release() {
-        this.released = true
-        held.delete(this)
-        this.dispatchEvent(new Event('release'))
-        return Promise.resolve()
-      }
-    }
-    const held = new Set<Lock>()
-    const request = vi.fn(() => {
-      const lock = new Lock()
-      held.add(lock)
-      return Promise.resolve(lock)
-    })
-    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
-    const setVisibility = async (state: DocumentVisibilityState) => {
-      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
-      if (state === 'hidden') for (const lock of [...held]) await lock.release()
-      await act(async () => {
-        document.dispatchEvent(new Event('visibilitychange'))
-        await Promise.resolve()
-      })
-    }
-    return { held, request, setVisibility }
-  }
-
   afterEach(() => void Reflect.deleteProperty(navigator, 'wakeLock'))
 
   it('is not kept on for a Session that was deleted', async () => {
