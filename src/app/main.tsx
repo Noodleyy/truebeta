@@ -6,6 +6,7 @@ import './index.css'
 import { followAppearance } from './appearance.ts'
 import { reloadOnNewVersion } from './reloadOnNewVersion.ts'
 import { followMotionLevel } from '../ui/motion.ts'
+import { followLists } from '../ui/motionLists.ts'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root element')
@@ -14,6 +15,7 @@ if (!root) throw new Error('index.html has no #root element')
 // only once.
 followAppearance()
 followMotionLevel()
+followLists()
 
 createRoot(root).render(
   <StrictMode>

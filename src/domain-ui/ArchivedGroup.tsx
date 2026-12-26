@@ -24,7 +24,11 @@ export function ArchivedGroup({
   if (items.length === 0) return null
   return (
     <Disclosure summary="Archived">
-      <ul aria-label={`Archived ${kind}s`} className="divide-y divide-edge border-t border-edge">
+      <ul
+        data-motion-list
+        aria-label={`Archived ${kind}s`}
+        className="divide-y divide-edge border-t border-edge"
+      >
         {items.map(({ id, name, to }) => (
           <li key={id} className="flex items-center gap-2 pr-2">
             {to === undefined ? (

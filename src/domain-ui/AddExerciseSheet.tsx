@@ -101,7 +101,13 @@ export function AddExerciseSheet({
         />
       )}
       {offered.length > 0 && (
-        <Card as="ul" aria-label="Your exercises" className="divide-y divide-edge" tone="fill">
+        <Card
+          as="ul"
+          data-motion-list
+          aria-label="Your exercises"
+          className="divide-y divide-edge"
+          tone="fill"
+        >
           {offered.map((exercise) => (
             <li key={exercise.id} className="flex items-center pr-1">
               <ListRow

@@ -96,7 +96,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
     >
       {error && <Alert>{error}</Alert>}
       {current.length > 0 && (
-        <ul aria-label="Routines" className="flex flex-col gap-3">
+        <ul data-motion-list aria-label="Routines" className="flex flex-col gap-3">
           {current.map((routine) => (
             <RoutineRow
               key={routine.id}
