@@ -36,7 +36,7 @@ To try it on an Android phone, see `docs/development.md`.
 npm test               # Vitest
 npm run coverage       # Vitest with the 80% coverage gate
 npx playwright install firefox chromium webkit   # once
-npm run e2e            # Playwright against the production build
+npm run e2e            # Playwright against the production build; the full suite runs in CI
 npm run check          # what the pre-push hook runs: types, ESLint, Prettier, Knip, coverage
 ```
 
