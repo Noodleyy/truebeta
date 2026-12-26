@@ -55,7 +55,7 @@ export function ValueEntry({
   const measured = holdTimer?.measured
   return (
     <>
-      <div className="flex items-center justify-center gap-2">
+      <div data-log="value" className="flex items-center justify-center gap-2">
         <IconButton
           name={`Decrease ${label.toLowerCase()}`}
           Icon={Minus}
@@ -78,12 +78,12 @@ export function ValueEntry({
       </div>
       {/* The field's own name says it to a screen reader. */}
       {!compact && (
-        <p aria-hidden className="-mt-3 text-muted">
+        <p aria-hidden data-log="unit" className="-mt-3 text-muted">
           {label.toLowerCase()}
         </p>
       )}
       {((!compact && start) || measured !== undefined) && (
-        <div className="flex flex-wrap justify-center gap-2">
+        <div data-log="hold" className="flex flex-wrap justify-center gap-2">
           {!compact && start}
           {measured !== undefined && (
             <Button

@@ -19,7 +19,7 @@ export function RestTimerRing({
   return (
     <>
       {timer && view && (
-        <div className="flex flex-col items-center gap-2">
+        <div data-log="ring" className="flex flex-col items-center gap-2">
           <Ring timer={timer} view={view} />
           <Button
             name={done ? 'Close rest timer' : 'Skip rest'}

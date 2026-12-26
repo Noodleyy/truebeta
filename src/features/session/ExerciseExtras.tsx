@@ -22,7 +22,7 @@ export function ExerciseExtras({
   resting: boolean
 }) {
   return (
-    <div className="flex flex-wrap justify-center gap-2">
+    <div data-log="extras" className="flex flex-wrap justify-center gap-2">
       {/* Hidden while resting, not left out: the others keep their place, and so their shape. */}
       <AddedWeight
         key={current.id}
