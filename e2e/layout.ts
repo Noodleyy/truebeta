@@ -28,6 +28,9 @@ export async function continueSession(page: Page, name: string) {
   ).click()
 }
 
+/** The heading level of a summary or of charts: on desktop they stand beside their list. */
+export const besideListLevel = (page: Page) => (isDesktop(page) ? 2 : 1)
+
 /** A Prescription has "Done" on a phone. In the desktop panel a change is in the draft at once. */
 export async function finishPrescription(page: Page) {
   if (!isDesktop(page)) await page.getByRole('button', { name: 'Done' }).click()

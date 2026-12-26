@@ -145,6 +145,31 @@ test('a running Rest timer survives, and the Session card follows the layout', a
   await expect(card).toContainText(/Rest \d+:\d\d/)
 })
 
+test('a note beside History and the table beside Progress survive', async ({ page }) => {
+  await addExercise(page, 'Pull-up', 'Reps')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('button', { name: 'Start Pull day' }).click()
+  await page.getByRole('button', { name: 'Log set' }).click()
+
+  await mainNav(page).getByRole('link', { name: 'History' }).click()
+  await page.getByRole('list', { name: 'Sessions' }).getByRole('link').click()
+  const note = page.getByRole('textbox', { name: 'Note' })
+  await note.pressSequentially('Strong')
+  await cross(page, async () => {
+    await expect(note).toHaveValue('Strong')
+    await expect(note).toBeFocused()
+  })
+
+  await mainNav(page).getByRole('link', { name: 'Progress' }).click()
+  // Chosen, so that the phone layout shows it too.
+  await page.getByRole('list', { name: 'Exercises' }).getByRole('link').click()
+  await page.getByRole('button', { name: 'Show table' }).click()
+  await cross(page, async () => {
+    await expect(page.getByRole('table')).toBeVisible()
+  })
+})
+
 test('the summary right after finishing and an Undo message survive', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
@@ -164,9 +189,11 @@ test('the summary right after finishing and an Undo message survive', async ({ p
   const holds = page.getByTestId('falling-holds')
   await expect(holds).toBeAttached()
 
-  // Only just after finishing: the app forgets it on leaving the summary.
+  // Only just after finishing: the app forgets it on leaving the summary. It stands alone, without
+  // the list of History, on both sides.
   await cross(page, async () => {
     await expect(holds).toBeAttached()
+    await expect(page.getByRole('list', { name: 'Sessions' })).toHaveCount(0)
   })
 })
 
@@ -213,4 +240,42 @@ test('the focused button keeps the focus, with a tooltip only where it has no wo
   await wide(page)
   await expect(back).toBeFocused()
   await expect(page.getByRole('tooltip')).toBeHidden()
+})
+
+test("Home's open backup survives, as its columns become one", async ({ page }) => {
+  await page.goto('/')
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Open backup' }).click()
+  await (await choosing).setFiles('src/test/fixtures/export-v1.json')
+  const preview = page.getByRole('dialog', { name: 'Open backup' })
+  await page.getByRole('radio', { name: 'Replace' }).check()
+
+  await cross(page, async () => {
+    await expect(preview).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Replace' })).toBeChecked()
+  })
+})
+
+test('an open backup on Settings survives, and About moves beside it and back', async ({
+  page,
+}) => {
+  await page.goto('/settings')
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Open backup' }).click()
+  await (await choosing).setFiles('src/test/fixtures/export-v1.json')
+  const sheet = page.getByRole('dialog', { name: 'Open backup' })
+  await sheet.getByRole('radio', { name: 'Replace' }).check()
+
+  await cross(page, async () => {
+    await expect(sheet.getByRole('radio', { name: 'Replace' })).toBeChecked()
+  })
+
+  await page.keyboard.press('Escape')
+  const about = page.getByRole('region', { name: 'About this app' })
+  const link = page.getByRole('link', { name: 'About this app' })
+  await expect(about).toBeVisible()
+  await expect(link).toHaveCount(0)
+  await narrow(page)
+  await expect(link).toBeVisible()
+  await expect(about).toHaveCount(0)
 })

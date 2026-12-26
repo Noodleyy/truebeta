@@ -68,8 +68,8 @@ test('the skip link shows with the focus, and Tab goes sidebar, header, content'
   page,
   expectScreen,
 }) => {
-  await page.goto('/settings')
-  await expectScreen('Settings')
+  await page.goto('/settings/about')
+  await expectScreen('About this app')
   const skip = page.getByRole('link', { name: 'Skip to content' })
   expect((await box(skip)).width).toBeLessThan(2)
 
@@ -85,14 +85,14 @@ test('the skip link shows with the focus, and Tab goes sidebar, header, content'
   await skip.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
-  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page).toHaveURL(/\/settings\/about$/)
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Back' })).toBeFocused()
 })
 
 test('the back button shows its word', async ({ page, expectScreen }) => {
-  await page.goto('/settings')
-  await expectScreen('Settings')
+  await page.goto('/settings/about')
+  await expectScreen('About this app')
 
   const back = page.getByRole('link', { name: 'Back' })
   await expect(back.getByText('Back')).toBeVisible()

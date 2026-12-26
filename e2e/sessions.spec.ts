@@ -1,5 +1,6 @@
 import { expect, test, goOnWithoutInstalling } from './fixtures.ts'
 import {
+  besideListLevel,
   continueSession,
   createExercise,
   expectEditing,
@@ -72,7 +73,7 @@ test(
     await page.getByRole('link', { name: 'History' }).click()
     await expectScreen('History')
     await sessionRow(page, 'Pull day').click()
-    await expectScreen('Pull day')
+    await expectScreen('Pull day', besideListLevel(page))
     await expect(page.getByRole('list', { name: 'Logged', exact: true })).toContainText(
       '7 · 5 · 5 reps · +3 kg · RPE 7',
     )

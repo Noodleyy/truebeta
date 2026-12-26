@@ -65,6 +65,10 @@ function progressOf(exercise: Exercise, oldestFirst: Session[]): ExerciseProgres
   return [{ exercise, results, best }]
 }
 
+/** Those of the list itself: Archived ones are in a group of their own. */
+export const notArchived = (progress: ExerciseProgress[]) =>
+  progress.filter(({ exercise }) => !exercise.archived)
+
 export const hasSteps = (results: SessionResult[]) => results.some((result) => result.step)
 
 export const hasAddedWeight = (results: SessionResult[]) =>

@@ -38,7 +38,7 @@ describe('a button that shows only an icon', () => {
   })
 
   it('shows none when its word stands beside the icon', async () => {
-    const { user, resize } = renderApp('/settings', { desktop: true })
+    const { user, resize } = renderApp('/routines/new', { desktop: true })
     const back = await screen.findByRole('link', { name: 'Back' })
 
     while (document.activeElement !== back) await user.tab()
