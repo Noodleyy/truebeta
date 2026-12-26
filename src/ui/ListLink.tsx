@@ -13,6 +13,7 @@ export function ListLink({
 }) {
   return (
     <Link
+      data-press-row
       className={clsx(
         // The outline of the card it is in, if any, so that its focus outline follows.
         'flex min-h-14 rounded-[inherit] px-4 py-2 -outline-offset-2',
