@@ -108,4 +108,25 @@ describe('the scroll position', () => {
 
     await waitFor(() => expect(window.scrollY).toBe(500))
   })
+
+  it('keeps the old place when it is left again before the list has loaded', async () => {
+    const page = stubScrolling()
+    const { user } = renderApp('/')
+    await heading('Home')
+    page.to(500)
+    await follow(user, 'Settings')
+    await heading('Settings')
+
+    page.grow(100)
+    await follow(user, 'Back')
+    await heading('Home')
+    // As Android's back gesture or the browser's buttons: nothing on the screen is touched.
+    window.history.forward()
+    await heading('Settings')
+    page.grow(Infinity)
+    window.history.back()
+    await heading('Home')
+
+    await waitFor(() => expect(window.scrollY).toBe(500))
+  })
 })

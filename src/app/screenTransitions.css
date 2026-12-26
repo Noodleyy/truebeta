@@ -32,6 +32,12 @@
   }
 }
 
+/* The screen on top, which comes or goes, casts a shadow on the other. */
+:root[data-motion='full'][data-move='forward']::view-transition-new(root),
+:root[data-motion='full'][data-move='back']::view-transition-old(root) {
+  box-shadow: 0 0 2rem var(--color-backdrop);
+}
+
 /* A screen that is opened slides over the old one. Going back reverses that. */
 :root[data-motion='full']:is([data-move='forward'], [data-move='back']) {
   &::view-transition-old(root),
@@ -47,7 +53,6 @@
 
     &::view-transition-new(root) {
       animation-name: screen-from-right;
-      box-shadow: 0 0 2rem rgb(0 0 0 / 35%);
     }
   }
 
@@ -55,7 +60,6 @@
     /* The one that leaves lies on top. */
     &::view-transition-old(root) {
       animation-name: screen-to-right;
-      box-shadow: 0 0 2rem rgb(0 0 0 / 35%);
       z-index: 1;
     }
 

@@ -1,5 +1,5 @@
 import { paths } from '../domain-ui/routes.ts'
-import type { Press } from '../domain-ui/screenHistory.ts'
+import type { Press } from '../ui/screenHistory.ts'
 import { sectionOf, sections } from './sections.ts'
 
 // Which way a navigation goes (docs/screens.md). Pure, apart from the browser.

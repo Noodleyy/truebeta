@@ -1,16 +1,18 @@
 import { NavigationType, type createBrowserRouter } from 'react-router'
-import { arriveAt, forgetScreens, historyIndex } from '../domain-ui/screenHistory.ts'
+import { arriveAt, forgetScreens, historyIndex } from '../ui/screenHistory.ts'
 import { duringScreenChange, motionLevel, pageSettled, setMove } from '../ui/motion.ts'
 import { screenMove, type ScreenMove } from './screenMove.ts'
+import { changePlace, forgetPlaces } from './scrollPositions.ts'
 import './screenTransitions.css'
 
 // Every navigation to another path, from a link, from code or from the browser, gets a View
 // Transition and a new scroll position here (docs/ui.md, "Motion").
 
 type Router = ReturnType<typeof createBrowserRouter>
+type ViewTransitionOptions = Parameters<Parameters<Router['subscribe']>[0]>[1]['viewTransitionOpts']
 
 /** The navigation that the router is about to show as a View Transition. */
-let next: { move: ScreenMove; animate: boolean } | undefined
+let pendingMove: { move: ScreenMove; animate: boolean } | undefined
 
 /** Whether the browser has animated the last step through the history itself. */
 let browserAnimated = false
@@ -21,49 +23,46 @@ window.addEventListener('popstate', (event) => {
 
 export function connectScreenTransitions(router: Router) {
   forgetScreens()
+  forgetPlaces()
   window.history.scrollRestoration = 'manual'
-  const scrolls = new Map<number, number>()
-  let { pathname } = router.state.location
+  let shown = router.state.location
   let index = historyIndex()
-  arriveAt(pathname)
-  let viewTransition: Parameters<Parameters<Router['subscribe']>[0]>[1]['viewTransitionOpts']
+  arriveAt(shown.pathname)
 
-  const subscribe = router.subscribe.bind(router)
-  // Subscribed before RouterProvider, so this runs first for every change.
-  subscribe((state) => {
-    viewTransition = undefined
-    if (state.navigation.state !== 'idle') return
+  /** Records a change of the router, and returns the transition to ask of RouterProvider for it. */
+  const arrive = (state: Router['state']): ViewTransitionOptions => {
+    if (state.navigation.state !== 'idle') return undefined
     const { location, historyAction } = state
     const nextIndex = historyIndex()
     const popped = historyAction === NavigationType.Pop
     const move = screenMove({
-      from: pathname,
+      from: shown.pathname,
       to: location.pathname,
       ...(popped && { delta: nextIndex - index }),
       pressed: arriveAt(location.pathname),
     })
-    if (move) {
-      // The old screen is still in the page.
-      scrolls.set(index, window.scrollY)
-      scrollWhenShown(popped ? (scrolls.get(nextIndex) ?? 0) : 0)
-      // Without View Transitions the router would warn, and there is nothing to do.
-      if (typeof document.startViewTransition === 'function') {
-        next = { move, animate: !(popped && browserAnimated) && motionLevel() !== 'off' }
-        viewTransition = { currentLocation: router.state.location, nextLocation: location }
-      }
-    }
-    pathname = location.pathname
+    const currentLocation = shown
+    const leftIndex = index
+    shown = location
     index = nextIndex
-  })
-  // The router animates only what was asked to at the call, and what it has seen before. Each
-  // subscriber gets options of its own, so they are added on the way to the others.
+    if (!move) return undefined
+    // The old screen is still in the page.
+    changePlace(leftIndex, popped ? nextIndex : undefined)
+    // Without View Transitions the router would warn, and there is nothing to do.
+    if (typeof document.startViewTransition !== 'function') return undefined
+    pendingMove = { move, animate: !(popped && browserAnimated) && motionLevel() !== 'off' }
+    return { currentLocation, nextLocation: location }
+  }
+
+  // Around the listener of RouterProvider, so that a router which nothing shows does none of this,
+  // such as the second one that React makes in Strict Mode. The router itself asks for a transition
+  // only where it was asked for at the call, and each subscriber gets options of its own.
+  const subscribe = router.subscribe.bind(router)
   router.subscribe = (listener) =>
-    subscribe((state, options) =>
-      listener(
-        state,
-        viewTransition ? { ...options, viewTransitionOpts: viewTransition } : options,
-      ),
-    )
+    subscribe((state, options) => {
+      const viewTransitionOpts = arrive(state)
+      listener(state, viewTransitionOpts ? { ...options, viewTransitionOpts } : options)
+    })
   wrapViewTransitions()
 }
 
@@ -80,8 +79,8 @@ function wrapViewTransitions() {
   const start = document.startViewTransition.bind(document)
 
   document.startViewTransition = (update) => {
-    const change = next
-    next = undefined
+    const change = pendingMove
+    pendingMove = undefined
     if (!change || typeof update !== 'function') return start(update)
     // The new picture is held, and the change counts as running, until the screen has its data.
     const show = async () => {
@@ -109,40 +108,4 @@ function wrapViewTransitions() {
       .catch(ignore)
     return transition
   }
-}
-
-/** Where the screen that is coming is to be scrolled to. */
-let wanted: number | undefined
-let stopScrolling: (() => void) | undefined
-
-function scrollWhenShown(top: number) {
-  stopScrolling?.()
-  wanted = top
-}
-
-/**
- * Called when the new screen is in the page. Its list may still be loading, so this keeps trying for
- * a moment, until the athlete touches the screen.
- */
-export function scrollShownScreen() {
-  const top = wanted
-  wanted = undefined
-  if (top === undefined) return
-  const until = performance.now() + 1000
-  const events = ['pointerdown', 'wheel', 'keydown']
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const stop = () => {
-    clearTimeout(timer)
-    for (const event of events) window.removeEventListener(event, stop, true)
-  }
-  const attempt = () => {
-    if (window.scrollY !== top) window.scrollTo(0, top)
-    // A browser may round to a part of a pixel.
-    if (Math.abs(window.scrollY - top) >= 1 && performance.now() < until)
-      timer = setTimeout(attempt, 16)
-    else stop()
-  }
-  for (const event of events) window.addEventListener(event, stop, true)
-  stopScrolling = stop
-  attempt()
 }

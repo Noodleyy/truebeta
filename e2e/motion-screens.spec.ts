@@ -47,7 +47,13 @@ async function moveNumber(page: Page, count: number) {
   const last = (await moves(page)).at(-1)
   // So that the next navigation does not cut it short.
   await page.evaluate(() =>
-    Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
+    Promise.allSettled(
+      document
+        .getAnimations()
+        // The sheen on an empty Home never ends.
+        .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished),
+    ),
   )
   return last
 }
@@ -91,7 +97,7 @@ test('forward, back and the tabs each move their own way, and back keeps the pla
 }) => {
   const desktop = isDesktop(page)
   // So low that Home scrolls.
-  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 360 })
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 240 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await watchTransitions(page)
   await openHome(page)
@@ -107,6 +113,8 @@ test('forward, back and the tabs each move their own way, and back keeps the pla
     }
   }
 
+  // Home is as tall as it gets once it has read the database.
+  await expect(newRoutine(page)).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   const place = await page.evaluate(() => window.scrollY)
   expect(place).toBeGreaterThan(0)
@@ -187,7 +195,12 @@ test('a tap during a transition does not reach what lies underneath', async ({ p
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
   await expect(page).toHaveURL(/\/history$/)
 
-  await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()))
+  await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity)
+      .forEach((animation) => animation.finish()),
+  )
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.move))
     .toBeUndefined()

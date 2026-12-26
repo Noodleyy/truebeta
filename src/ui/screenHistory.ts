@@ -15,7 +15,14 @@ let goingBack = false
 /** The place of the current screen in the history, which the router counts. */
 export const historyIndex = () => (window.history.state as { idx?: number } | null)?.idx ?? 0
 
-export const notePress = (press: Press) => void (pressed = press)
+/** A click that goes there in this tab, not such as one that opens a new one. */
+const isPlain = (event: MouseEvent) =>
+  event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+
+/** For a click that leaves the screen. */
+export function notePress(press: Press, event: MouseEvent) {
+  if (isPlain(event)) pressed = press
+}
 
 /** For a new router, which starts without a past. */
 export function forgetScreens() {
@@ -37,13 +44,11 @@ export function arriveAt(path: string) {
  * The click of the Back button that leads to `to`: really back when the screen before is that one.
  * Otherwise the link does its work.
  */
-export function useBackButton(to: string) {
+export function useBackButton(to: string | undefined) {
   const navigate = useNavigate()
   return (event: MouseEvent) => {
-    // Such as a click that opens it in a new tab.
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-      return
-    notePress('back')
+    if (!isPlain(event)) return
+    notePress('back', event)
     if (screens.get(historyIndex() - 1) !== to) return
     event.preventDefault()
     // A second click before the first has arrived would go back twice.

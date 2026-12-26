@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { NavLink } from 'react-router'
-import { notePress } from '../domain-ui/screenHistory.ts'
+import { notePress } from '../ui/screenHistory.ts'
 import { Tooltipped } from '../ui/Tooltipped.tsx'
 import { sections } from './sections.ts'
 
@@ -19,7 +19,7 @@ export function TabBar() {
               <NavLink
                 to={to}
                 aria-label={name}
-                onClick={() => notePress('tab')}
+                onClick={(event) => notePress('tab', event)}
                 className="flex min-h-14 flex-col items-center justify-center gap-1 text-muted -outline-offset-2 aria-[current=page]:text-accent"
               >
                 {({ isActive }) => (
