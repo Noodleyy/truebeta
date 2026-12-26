@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import type { ReactNode, Ref } from 'react'
+import { useState, type ReactNode, type Ref } from 'react'
 import { shortcutTarget } from './shortcutTarget.ts'
 
 /** A place for a Set, with the outline of a hold (docs/ui.md). */
@@ -21,6 +21,13 @@ export function SetButton({
   onClick: () => void
   children: ReactNode
 }) {
+  // It pops when it becomes logged while on screen, not when it appears logged.
+  const [was, setWas] = useState(logged)
+  const [pops, setPops] = useState(false)
+  if (was !== logged) {
+    setWas(logged)
+    setPops(logged)
+  }
   return (
     <button
       ref={ref}
@@ -30,7 +37,10 @@ export function SetButton({
       aria-current={selected}
       data-trio={colour}
       onClick={onClick}
+      // Once, also when the level of movement changes later.
+      onAnimationEnd={() => setPops(false)}
       className={clsx(
+        pops && 'motion-full:animate-pop',
         'size-12 cursor-pointer rounded-hold border-2 font-bold tabular-nums',
         'border-trio-line',
         logged ? 'bg-trio text-on-trio' : 'bg-trio/20 text-text',
