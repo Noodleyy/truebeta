@@ -4,6 +4,9 @@ import { easings, isScreenChanging, motionLevel } from './motion.ts'
 // item grows in, a removed one shrinks and fades, the others move to their place, and the height of
 // the list follows. The items are the children of the list. No screen has to tell: the page is
 // watched, and the places of the items before and after a change are compared.
+//
+// The value of the attribute names what the list shows, where one element shows one list after
+// another: when it changes, this is another list, and nothing moves.
 
 const listSelector = '[data-motion-list]'
 /** Around a copy of what left. A tag of its own, so that no other element changes its shape. */
@@ -74,6 +77,8 @@ interface Place {
 }
 
 interface Known {
+  /** The value of `data-motion-list`. */
+  name: string | undefined
   items: Map<HTMLElement, Place>
   height: number
   /** Whether it ever held an item. */
@@ -117,6 +122,7 @@ const groupOf = (list: Element) => list.closest('details') ?? list
 function remember(list: HTMLElement, filled = false) {
   const items = itemsOf(list)
   known.set(list, {
+    name: list.dataset.motionList,
     items: new Map(items.map((item) => [item, placeOf(item, list)])),
     height: list.offsetHeight,
     filled: filled || items.length > 0 || (known.get(list)?.filled ?? false),
@@ -155,9 +161,19 @@ function showLeaving(item: HTMLElement, place: Place, list: HTMLElement, full: b
   fadeOut(box, full).onfinish = () => box.remove()
 }
 
+/** The element shows another list now: what was known of the one before does not count. */
+function startOver(list: HTMLElement) {
+  growing.get(list)?.cancel()
+  growing.delete(list)
+  gone.get(list)?.forEach((box) => box.remove())
+  known.delete(list)
+  remember(list)
+}
+
 function listChanged(list: HTMLElement) {
   const before = known.get(list)
   if (!before) return
+  if (before.name !== list.dataset.motionList) return startOver(list)
   const items = itemsOf(list)
   const change = itemChanges([...before.items.keys()], items, before.filled)
   const running = growing.get(list)
@@ -246,7 +262,8 @@ export function followLists() {
     if (names?.has(name)) {
       names.get(name)?.remove()
       names.delete(name)
-      known.set(list, { items: new Map(), height: 0, filled: true, radius: '' })
+      const shows = list.dataset.motionList
+      known.set(list, { name: shows, items: new Map(), height: 0, filled: true, radius: '' })
       listChanged(list)
     } else remember(list)
     sizes.observe(list)
@@ -275,5 +292,9 @@ export function followLists() {
     }
     changed.forEach(listChanged)
     added.forEach(meet)
-  }).observe(document.body, { childList: true, subtree: true })
+  }).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ['data-motion-list'],
+  })
 }

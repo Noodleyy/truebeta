@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { createExercise, expectEditing, isDesktop } from './layout.ts'
+import { createExercise, expectEditing, isDesktop, openExercises } from './layout.ts'
 
 /** What was animated, and how: the properties, and whether it was a copy on its way out. */
 interface Move {
   leaving: boolean
+  /** Whether it was in the list of Sets. */
+  sets: boolean
   properties: string[]
 }
 
@@ -18,6 +20,7 @@ async function watchMoves(page: Page) {
     Element.prototype.animate = function (this: Element, keyframes, options) {
       moves.push({
         leaving: !!this.closest('x-leaving'),
+        sets: !!this.closest('[aria-label="Sets"]'),
         properties: Object.keys(Array.isArray(keyframes) ? keyframes[0]! : keyframes!),
       })
       return animate.call(this, keyframes, options)
@@ -159,4 +162,75 @@ test('leaving a screen with a list gives one movement, that of the screen', asyn
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
   await expectOnlyTheScreen(2)
   await expectScreen('Home')
+})
+
+const movesOfSets = async (page: Page) => (await movesOf(page)).filter((move) => move.sets)
+
+/** An empty Session on "Dip", with its one Set. */
+async function startWithDip(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start empty session' }).click()
+  await page.getByRole('textbox', { name: 'New exercise' }).fill('Dip')
+  await createExercise(page)
+  await expect(page.getByRole('heading', { name: 'Dip' })).toBeVisible()
+}
+
+const sets = (page: Page) =>
+  page.getByRole('group', { name: 'Sets' }).getByRole('button', { name: /^Set / })
+
+test('adding a Set animates its list, and logging one does not move the Sets twice', async ({
+  page,
+}) => {
+  await watchMoves(page)
+  await watchTransitions(page)
+  await startWithDip(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const full = !isDesktop(page)
+  await movesOf(page)
+
+  await page.getByRole('button', { name: 'Add set' }).click()
+  await expect(sets(page)).toHaveCount(2)
+  const added = (await movesOfSets(page)).flatMap((move) => move.properties)
+  expect(added).toContain('opacity')
+  expect(added.includes('scale')).toBe(full)
+
+  // The View Transition of the logging screen moves them, and the list helper does not.
+  const before = await transitionsOf(page)
+  await page.getByRole('button', { name: 'Log set' }).click()
+  await expect(page.getByRole('button', { name: /^Set \d, \d+ reps$/ })).toBeVisible()
+  await expect(page.locator('html')).not.toHaveAttribute('data-move', /./)
+  expect(await transitionsOf(page)).toBe(before + 1)
+  expect(await movesOfSets(page)).toEqual([])
+})
+
+test('the Sets of another Exercise are another list, not a change of this one', async ({
+  page,
+}) => {
+  await watchMoves(page)
+  await startWithDip(page)
+  await page.getByRole('button', { name: 'Add set' }).click()
+  await expect(sets(page)).toHaveCount(2)
+  await openExercises(page)
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByRole('textbox', { name: 'New exercise' }).fill('Row')
+  await createExercise(page)
+  await expect(sets(page)).toHaveCount(1)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await movesOf(page)
+
+  // From 1 Set to 2, and back.
+  for (const [name, count] of [
+    ['Dip', 2],
+    ['Row', 1],
+  ] as const) {
+    await openExercises(page)
+    await page
+      .getByRole('list', { name: 'In this session' })
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .click()
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+    await expect(sets(page)).toHaveCount(count)
+    expect(await movesOfSets(page)).toEqual([])
+    await expect(page.locator('x-leaving')).toHaveCount(0)
+  }
 })
