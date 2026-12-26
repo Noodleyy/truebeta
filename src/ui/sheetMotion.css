@@ -1,0 +1,92 @@
+/*
+ * The movements of a sheet and of the Hold timer (docs/ui.md, "Motion"). sheetMotion.ts sets
+ * data-enter while a dialog comes in, and data-leaving on the copy of one that has closed. Not in a
+ * layer, so that these win over the classes of a copy.
+ */
+
+/* So that a sheet which springs past its place shows no gap below it. */
+:root[data-motion='full'] dialog[data-sheet] {
+  box-shadow: 0 5rem var(--color-card);
+}
+
+:root[data-motion='full'] dialog[data-enter='sheet'] {
+  animation: sheet-in 480ms var(--ease-spring);
+
+  &::backdrop {
+    animation: sheet-fade-in 250ms var(--ease-calm);
+  }
+}
+
+:root[data-motion='fade'] dialog[data-enter='sheet'] {
+  &,
+  &::backdrop {
+    animation: sheet-fade-in 150ms var(--ease-calm);
+  }
+}
+
+/* The Hold timer, also on desktop. */
+:root:is([data-motion='full'], [data-motion='fade']) dialog[data-enter='tap'] {
+  animation: sheet-fade-in 150ms var(--ease-calm);
+}
+
+dialog[data-leaving] {
+  display: block;
+}
+
+dialog[data-leaving],
+dialog[data-leaving]::backdrop {
+  pointer-events: none;
+}
+
+/* What came in with an animation of its own, such as the flash at a target, does not start again. */
+dialog[data-leaving] * {
+  animation: none;
+}
+
+/* A copy without a movement is gone at once. */
+dialog[data-leaving] {
+  animation: none;
+}
+
+:root[data-motion='full'] dialog[data-leaving='sheet'] {
+  animation: sheet-out 200ms var(--ease-leaving) forwards;
+
+  &::backdrop {
+    animation: sheet-fade-out 200ms var(--ease-leaving) forwards;
+  }
+}
+
+:root[data-motion='fade'] dialog[data-leaving='sheet'] {
+  &,
+  &::backdrop {
+    animation: sheet-fade-out 150ms var(--ease-calm) forwards;
+  }
+}
+
+:root:is([data-motion='full'], [data-motion='fade']) dialog[data-leaving='tap'] {
+  animation: sheet-fade-out 150ms var(--ease-calm) forwards;
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes sheet-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}

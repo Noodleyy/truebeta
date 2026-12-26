@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { cancelled, enter, useLeaving } from './sheetMotion.ts'
 
 /**
  * The whole screen, over everything, for as long as it is rendered. A tap anywhere on it, Enter or
@@ -20,10 +21,12 @@ export function TapScreen({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  useLeaving(ref, 'tap')
 
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
+    if (dialog) enter(dialog, 'tap')
     return () => dialog?.close()
   }, [])
 
@@ -31,7 +34,8 @@ export function TapScreen({
     <dialog
       ref={ref}
       aria-label={label}
-      // Fires for Escape. A dialog that is open again (Strict Mode) did not really close.
+      onCancel={(event) => cancelled(event, onTap)}
+      // Fires for an Escape that could not be cancelled. A dialog that is open again (Strict Mode) did not really close.
       onClose={() => {
         if (!ref.current?.open) onTap()
       }}
