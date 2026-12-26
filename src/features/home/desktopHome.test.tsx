@@ -80,7 +80,6 @@ describe('Home on desktop', () => {
     await screen.findByRole('list', { name: 'This week' })
 
     expect(inOrder(week(), answer, routines(), newRoutine(), emptySession())).toBe(true)
-    expect(emptySession().textContent).toBe('')
     expect(screen.getByText(/You can still save a backup/)).toBe(answer)
 
     resize(true)

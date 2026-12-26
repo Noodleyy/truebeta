@@ -65,10 +65,9 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         name="Start empty session"
         Icon={CirclePlay}
         variant="primary"
+        wordOnDesktop
         onClick={() => void open(startEmptySession)}
-      >
-        {desktop && 'Start empty session'}
-      </Button>
+      />
     </>
   )
 
