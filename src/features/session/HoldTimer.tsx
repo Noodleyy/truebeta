@@ -58,10 +58,16 @@ export function HoldTimer({
       action={begun ? 'Stop hold timer' : 'Cancel hold timer'}
       onTap={stop}
       className={clsx(
-        reached ? 'bg-routine text-on-routine motion-safe:animate-pop' : 'bg-surface text-text',
+        reached ? 'bg-routine text-on-routine motion-safe:animate-flash' : 'bg-surface text-text',
       )}
     >
-      {reached && <Check aria-hidden className="size-[min(55vw,35dvh,15rem)]" strokeWidth={3} />}
+      {reached && (
+        <Check
+          aria-hidden
+          className="size-[min(55vw,35dvh,15rem)] motion-full:animate-pop"
+          strokeWidth={3}
+        />
+      )}
       <p className="text-2xl font-bold">
         {view.phase === 'lead' ? 'Get ready' : reached ? 'Target reached' : 'Hold'}
       </p>

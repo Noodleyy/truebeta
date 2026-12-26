@@ -63,7 +63,76 @@ Keyboard shortcuts exist on the logging screen only (`docs/screens.md`). What a 
 
 ## Hover
 
-With a mouse, everything that can be clicked gets a pointer cursor and a small change of shade: 8% of its own text colour over it, so there is no new colour. One rule in `src/app/index.css` does it for links, buttons, `<summary>`, `<select>`, radios and checkboxes, so a new control needs nothing. A disabled one does not react. Nothing moves, and nothing is shown or reachable by hover only. It goes by the input device (`@media (hover: hover)`), not the width.
+With a mouse, everything that can be clicked gets a pointer cursor and a small change of shade: 8% of its own text colour over it, so there is no new colour. One rule in `src/app/index.css` does it for links, buttons, `<summary>`, `<select>`, radios and checkboxes, so a new control needs nothing. A disabled one does not react. Nothing moves on hover, and nothing is shown or reachable by hover only. It goes by the input device (`@media (hover: hover)`), not the width.
+
+## Motion
+
+What the athlete does gets a short, fitting movement. Large things move calmly, small things may bounce, and the app never makes the athlete wait for a movement. Decided in the [spec of v0.4.0](https://github.com/Noodleyy/truebeta/issues/33), which is still being built: a movement below may not be in the app yet.
+
+It is made with View Transitions, Web Animations and CSS. No animation library, and no injected `<style>` (CSP).
+
+### Levels
+
+| Level | When | What happens |
+| --- | --- | --- |
+| `full` | Below 1024 px | Everything under *Values* |
+| `fade` | From 1024 px | Fades of at most 150 ms, and the shade on a press. Nothing moves or changes size |
+| `off` | Reduced motion, or the browser lacks a function that is needed, as jsdom does | Only the shade on a press |
+
+The level follows a change of the setting or of the width at once. A browser without View Transitions only misses the movements made with them.
+
+**Exceptions on desktop**, which were there before: the falling holds, the flash at the target of the Hold timer, and the sheen on the first Routine stay as they are. With reduced motion there are no holds and no flash, and the sheen stands still.
+
+### Values
+
+*Calm* is `cubic-bezier(0.2, 0, 0, 1)`. *Leaving* is `cubic-bezier(0.3, 0, 0.8, 0.15)`. *Spring* goes about 5% past its end: it is a CSS `linear()` of 41 points, evenly spaced over t from 0 to 1, of this damped spring:
+
+```
+decay = 5.5, damping = 0.7, speed = decay / damping × √(1 − damping²)
+value(t) = 1 − e^(−decay·t) × (cos(speed·t) + decay / speed × sin(speed·t)), and value(1) = 1
+```
+
+| | Movement | Time, easing |
+| --- | --- | --- |
+| Open a screen | The new one slides in from the right over the old one, with a shadow; the old one moves 25% to the left and darkens to 70% | 300 ms calm |
+| Go back | The reverse | 300 ms calm |
+| Switch tab | Both move 2.5rem and fade; the new one comes in from its own side | 200 ms calm |
+| Mark under the tab icon | Slides to the new tab | 200 ms, small bounce |
+| Sheet opens | Slides up from the bottom edge; the backdrop fades in | 480 ms spring; backdrop 250 ms calm |
+| Sheet closes | Slides down; the backdrop fades out | 200 ms leaving |
+| Hold timer opens and closes | Fades | 150 ms, also on desktop |
+| Press | Shrinks: small buttons to 0.88, wide ones and cards to 0.96, plus a shade of 14% of the text colour | 80 ms down, 320 ms spring back |
+| Press on a row in a shared card | The shade only | |
+| Logged Set, and the check mark at the target of the Hold timer | Pops from 0.6 to full size | 480 ms spring |
+| Next Set | The number rolls up, the Rest timer grows in from 0.7, the rest glides | Glide 300 ms; number 150 ms out, 320 ms spring in; Rest timer 416 ms spring |
+| Next Exercise | Like a tab, from its side, without waiting for the pop | 200 ms calm |
+| List item added | Grows from 0.8 and fades in | 400 ms spring; fade 150 ms |
+| List item removed | Shrinks to 0.8 and fades out | 150 ms |
+| Other items, also after a reorder | Move to their place | 400 ms spring |
+| Height of the list | Follows, so what is below moves along; never bounces | 250 ms calm |
+| Undo message | Makes its own room, and gives it back | 250 ms in, 200 ms out |
+
+Whole screens never bounce: that would show a strip of the old screen at the edge.
+
+A new screen is held until the page has been quiet for 24 ms, at most 150 ms, because screens read the database after they render.
+
+### The shared module
+
+`src/ui/motion.ts` and `src/ui/motion.css` hold what animations share. Every animation goes by the level from there, never by a media query of its own. Only the older animations named under *Levels* keep theirs.
+
+| For | In TypeScript | In CSS |
+| --- | --- | --- |
+| The level | `motionLevel()`, asked right before the animation starts | `data-motion` on `<html>`; in class names `motion-full:` for what moves or changes size |
+| The easings | `easings.calm`, `.leaving`, `.spring` | `var(--ease-calm)`, `var(--ease-leaving)`, `var(--ease-spring)`; also as `ease-calm` and so on |
+| A pop | | `motion-full:animate-pop` |
+| A change within a screen | `await transitionWithin(move, change)`, which resolves when the change is made | `data-move` on `<html>` is `move` while it runs |
+| Sideways | The move `to-left` or `to-right`: the side that the new content comes from | |
+| A screen change | `duringScreenChange(change)` marks it as running, `isScreenChanging()` reads that | |
+| A View Transition of the router | `setMove(move)` before it, and what that returns after it; `pageSettled()` holds the new picture until the screen has its data | `data-move` |
+
+- What comes or goes by itself, such as a sheet or a list item, does not animate while `isScreenChanging()`.
+- For a new move, write its CSS under `:root[data-motion='full'][data-move='…']`, with its `view-transition-name`s. On the level `fade`, `motion.css` already makes every View Transition a fade of 150 ms.
+- Do not turn off pointer events on `::view-transition`: in Firefox a tap then falls through to what lies underneath.
 
 ## Tooltips
 
@@ -88,6 +157,6 @@ Every button that shows only an icon at that moment tells its accessible name in
 ## Accessibility
 
 - Target: **WCAG 2.2 level AA**.
-- Respect `prefers-reduced-motion`: no non-essential animation when it is set.
+- Respect `prefers-reduced-motion`: nothing moves when it is set (see *Motion*).
 - Do not convey information by colour alone, and meet AA contrast in both Palettes, in light and dark.
 - How accessibility is tested: see `docs/testing.md`.

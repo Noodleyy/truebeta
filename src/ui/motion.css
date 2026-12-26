@@ -1,0 +1,149 @@
+/*
+ * What every animation shares (docs/ui.md, "Motion"). The other half is motion.ts, which puts the
+ * level of movement on <html> as data-motion ("full", "fade" or "off") and the name of a running
+ * View Transition as data-move.
+ */
+
+/* The same values as in motion.ts. Static, so that a stylesheet beside this one can use them too. */
+@theme static {
+  --ease-calm: cubic-bezier(0.2, 0, 0, 1);
+  --ease-leaving: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-spring: linear(
+    0,
+    0.0176,
+    0.064,
+    0.1307,
+    0.2106,
+    0.2978,
+    0.3877,
+    0.4765,
+    0.5616,
+    0.641,
+    0.7134,
+    0.778,
+    0.8345,
+    0.883,
+    0.9238,
+    0.9573,
+    0.9842,
+    1.0052,
+    1.021,
+    1.0322,
+    1.0397,
+    1.044,
+    1.0458,
+    1.0457,
+    1.044,
+    1.0413,
+    1.0378,
+    1.0339,
+    1.0298,
+    1.0257,
+    1.0217,
+    1.0179,
+    1.0145,
+    1.0113,
+    1.0086,
+    1.0062,
+    1.0042,
+    1.0025,
+    1.0012,
+    1.0001,
+    1
+  );
+}
+
+/* For what moves or changes size: `motion-full:animate-pop`. */
+@custom-variant motion-full (:root[data-motion='full'] &);
+
+/* Something is done, or reached. */
+@theme {
+  --animate-pop: pop 480ms var(--ease-spring);
+
+  @keyframes pop {
+    from {
+      scale: 0.6;
+    }
+  }
+}
+
+/*
+ * A short way to the side, with a fade, as a View Transition of the page. "to-right" goes to what
+ * stands on the right: the new page comes in from there, and the old one makes room to the left.
+ */
+:root[data-motion='full']:is([data-move='to-left'], [data-move='to-right']) {
+  --side: 1;
+
+  &[data-move='to-left'] {
+    --side: -1;
+  }
+
+  /* Halfway both are nearly gone. Behind them the app's column, as wide as its `max-w-md`. */
+  &::view-transition {
+    background: linear-gradient(var(--color-surface) 0 0) center / var(--container-md) 100%
+      no-repeat var(--color-bg);
+  }
+
+  &::view-transition-group(*),
+  &::view-transition-old(*),
+  &::view-transition-new(*) {
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-calm);
+  }
+
+  &::view-transition-old(root) {
+    animation: sideways-out 200ms var(--ease-calm) both;
+    mix-blend-mode: normal;
+  }
+
+  &::view-transition-new(root) {
+    animation: sideways-in 200ms var(--ease-calm) both;
+    mix-blend-mode: normal;
+  }
+}
+
+@keyframes sideways-out {
+  35%,
+  to {
+    opacity: 0;
+  }
+
+  to {
+    translate: calc(var(--side) * -2.5rem) 0;
+  }
+}
+
+@keyframes sideways-in {
+  from {
+    translate: calc(var(--side) * 2.5rem) 0;
+  }
+
+  from,
+  20% {
+    opacity: 0;
+  }
+}
+
+/* From 1024 px every View Transition is the browser's own fade, but short, and nothing moves. */
+:root[data-motion='fade'] {
+  &::view-transition-group(*) {
+    animation: none;
+  }
+
+  &::view-transition-old(*),
+  &::view-transition-new(*) {
+    animation-duration: 150ms;
+  }
+}
+
+/* Reduced motion that is asked for during a View Transition ends it. */
+:root[data-motion='off'] {
+  &::view-transition-group(*),
+  &::view-transition-new(*) {
+    animation: none;
+  }
+
+  &::view-transition-old(*) {
+    display: none;
+  }
+}

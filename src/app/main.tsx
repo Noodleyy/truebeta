@@ -5,6 +5,7 @@ import { App } from './App.tsx'
 import './index.css'
 import { followAppearance } from './appearance.ts'
 import { reloadOnNewVersion } from './reloadOnNewVersion.ts'
+import { followMotionLevel } from '../ui/motion.ts'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root element')
@@ -12,6 +13,7 @@ if (!root) throw new Error('index.html has no #root element')
 // Also before the first render: Firefox reads the manifest link soon after the page has loaded, and
 // only once.
 followAppearance()
+followMotionLevel()
 
 createRoot(root).render(
   <StrictMode>
