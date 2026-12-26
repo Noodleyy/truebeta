@@ -159,6 +159,11 @@ test('another Exercise on screen does not pop its logged Sets', async ({ page })
   await logSet(page).click()
   await settled(page)
 
+  // What the helper for lists goes by: another Exercise is another list.
+  const sets = page.getByRole('group', { name: 'Sets' })
+  const listName = () => sets.getAttribute('data-motion-list')
+  const pullUp = await listName()
+
   // To an Exercise without a logged Set, and back.
   for (const name of ['Row', 'Pull-up']) {
     await openExercises(page)
@@ -167,6 +172,7 @@ test('another Exercise on screen does not pop its logged Sets', async ({ page })
       .getByRole('button', { name: new RegExp(`^${name}`) })
       .click()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    await expect.poll(async () => (await listName()) === pullUp).toBe(name === 'Pull-up')
   }
 
   await expect(set(page, 'Set 1, 5 reps')).toBeVisible()

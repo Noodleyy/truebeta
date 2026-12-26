@@ -17,7 +17,8 @@ export function SetList({
 }: {
   /**
    * Whose Sets these are. The buttons stay when that changes, so that the focus keeps its button,
-   * and the value of `data-motion-list` tells that this is another list, not a changed one.
+   * and the value of `data-motion-list` changes: whoever animates lists then takes it as another
+   * list, not as a changed one.
    */
   sessionExerciseId: string
   sets: SessionExercise['sets']
