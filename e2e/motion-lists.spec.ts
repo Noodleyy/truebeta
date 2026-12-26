@@ -93,26 +93,31 @@ test('with reduced motion nothing in a list moves', async ({ page }) => {
 })
 
 /** Counts the View Transitions, which is how a screen moves. */
-async function watchScreenMoves(page: Page) {
+async function watchTransitions(page: Page) {
   await page.addInitScript(() => {
-    const screens = { count: 0 }
-    Object.assign(window, { screens })
+    const transitions = { count: 0 }
+    Object.assign(window, { transitions })
     const start = Reflect.get(Document.prototype, 'startViewTransition') as
       Document['startViewTransition'] | undefined
     if (!start) return
     Document.prototype.startViewTransition = function (update) {
-      screens.count += 1
+      transitions.count += 1
       return start.call(this, update)
     }
   })
 }
 
-const screenMovesOf = (page: Page) =>
-  page.evaluate(() => (window as unknown as { screens: { count: number } }).screens.count)
+const transitionsOf = (page: Page) =>
+  page.evaluate(() => (window as unknown as { transitions: { count: number } }).transitions.count)
 
-test('leaving a screen with a list gives one movement, that of the screen', async ({ page }) => {
+// From 1024 px the list of History stays beside the summary, so there a list and a message change
+// with the screen. On a phone a screen brings its own list, which fills for the first time.
+test('leaving a screen with a list gives one movement, that of the screen', async ({
+  page,
+  expectScreen,
+}) => {
   await watchMoves(page)
-  await watchScreenMoves(page)
+  await watchTransitions(page)
   // Two Sessions, so that the list of History stays when one of them is deleted.
   await page.goto('/')
   for (let count = 0; count < 2; count++) {
@@ -136,7 +141,7 @@ test('leaving a screen with a list gives one movement, that of the screen', asyn
 
   /** The screen moved, and nothing in it moved by itself. */
   async function expectOnlyTheScreen(count: number) {
-    await expect.poll(() => screenMovesOf(page)).toBe(count)
+    await expect.poll(() => transitionsOf(page)).toBe(count)
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.move)).toBeFalsy()
     expect(await movesOf(page)).toEqual([])
     await expect(page.locator('x-leaving')).toHaveCount(0)
@@ -144,6 +149,7 @@ test('leaving a screen with a list gives one movement, that of the screen', asyn
 
   // Back to the list, which then also has the Undo message.
   await page.getByRole('button', { name: 'Delete session' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible()
   await expect(sessions).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
   await expectOnlyTheScreen(1)
@@ -152,4 +158,5 @@ test('leaving a screen with a list gives one movement, that of the screen', asyn
   await page.getByRole('link', { name: 'Home' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
   await expectOnlyTheScreen(2)
+  await expectScreen('Home')
 })
