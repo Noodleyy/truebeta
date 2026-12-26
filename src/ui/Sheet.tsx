@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
+import { closeOnCancel, enter, useLeaving } from './sheetMotion.ts'
 import { useBusy } from './useBusy.ts'
 import { IconButton } from './Button.tsx'
 
@@ -35,13 +36,20 @@ export function Sheet({
   const titleId = useId()
   const inPanel = useContext(InPanel)
   useBusy()
+  useLeaving(ref, 'sheet')
+  // Out of the panel again, on crossing 1024 px: it was open already.
+  const wasInPanel = useRef(false)
 
   useEffect(() => {
-    if (inPanel) return
+    if (inPanel) {
+      wasInPanel.current = true
+      return
+    }
     const dialog = ref.current
     const opener = document.activeElement
     const fallback = fallbackFocus?.current
     dialog?.showModal()
+    if (dialog && !wasInPanel.current) enter(dialog, 'sheet')
     return () => {
       dialog?.close()
       if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected)
@@ -73,7 +81,9 @@ export function Sheet({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      // Fires for Escape. A dialog that is open again (Strict Mode) did not really close.
+      data-sheet
+      onCancel={(event) => onClose && closeOnCancel(event, onClose)}
+      // Fires for an Escape that could not be cancelled. A dialog that is open again (Strict Mode) did not really close.
       // Nor did one that made way for the panel, on crossing 1024 px.
       onClose={({ currentTarget }) => {
         if (currentTarget.isConnected && !currentTarget.open) onClose?.()
