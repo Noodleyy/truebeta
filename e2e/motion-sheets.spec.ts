@@ -158,3 +158,36 @@ test('with reduced motion a sheet appears and disappears at once', async ({ page
   await expect(copy(page)).toHaveCount(0)
   expect(await movements(page)).toEqual([])
 })
+
+test('a sheet that closes by changing screen moves with its screen only', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await startHold(page)
+  await noteButton(page).click()
+  await expect(noteSheet(page)).toBeVisible()
+  // Every movement of a screen and every copy from here on, however short.
+  await page.evaluate(() => {
+    const seen = { screenMoves: [] as string[], copies: 0 }
+    Object.assign(window, { seen })
+    new MutationObserver((records) => {
+      const { move } = document.documentElement.dataset
+      if (move && !seen.screenMoves.includes(move)) seen.screenMoves.push(move)
+      for (const { addedNodes } of records)
+        for (const node of addedNodes)
+          if (node instanceof HTMLElement && node.dataset['leaving']) seen.copies += 1
+    }).observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['data-move'],
+    })
+  })
+
+  // A sheet leaves no link out of its screen but the history.
+  await page.goBack()
+  await expect(noteSheet(page)).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Start hold timer' })).toBeHidden()
+  const seen = await page.evaluate(
+    () => (window as unknown as { seen: { screenMoves: string[]; copies: number } }).seen,
+  )
+  expect(seen.screenMoves).toHaveLength(1)
+  expect(seen.copies).toBe(0)
+})
