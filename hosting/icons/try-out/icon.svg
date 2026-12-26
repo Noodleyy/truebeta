@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Climbing holds going up a wall, on the colour of an Azure site. -->
+  <!-- Climbing holds going up a wall, on the background of the try-out site. -->
   <!-- Full bleed, with everything inside the middle 80%, so one drawing also serves as maskable. -->
   <rect width="512" height="512" fill="#12508f" />
   <path fill="#ae8dff" d="M118 338c18-22 58-26 80-6s18 58-8 72-62 8-76-14-10-38 4-52z" />
