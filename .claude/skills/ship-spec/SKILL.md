@@ -9,7 +9,7 @@ You are the **orchestrator** of one spec. Subagents write all code; you read sta
 
 **GitHub is the only state.** Derive everything from issues and PRs, never from memory of an earlier run. That makes a run resumable: after a crash or a usage limit, the same command picks up where it stopped.
 
-**Every agent runs on Sonnet 5.6**: pass `model: "sonnet"` each time you start one, for building, reviewing or repairing.
+**Every agent runs on Sonnet 5.6**: pass `model: "sonnet"` each time you start one, for building, reviewing or repairing. Tell an agent that gets no brief to do the same for the agents it starts.
 
 ## 1. Read the task graph
 

@@ -45,7 +45,7 @@ Offline/PWA tests (precache, opening offline, data surviving a reload) run only 
 The full suite runs in CI only. Locally, run the specs your change affects, with 2 workers: `npm run e2e -- e2e/routines.spec.ts --workers=2`. The default is half the cores of the PC, and with several worktrees testing at once that makes tests time out.
 
 - Affected are the specs that visit a screen you changed, or that use a helper you changed (`e2e/layout.ts`, `e2e/fixtures.ts`). When that is most of them, run a few and leave the rest to CI.
-- Add `--project=firefox-desktop --project=mobile-chrome` for one browser per layout. Run another project only when the change is about that browser.
+- Add `--project=firefox-desktop --project=mobile-chrome` for one browser per layout. Run another project only when the change is about that browser, and `desktop-chrome` for a `@touch` test, which runs nowhere else.
 
 `playwright.config.ts` derives the port from the path of the checkout, so worktrees can run Playwright at the same time.
 

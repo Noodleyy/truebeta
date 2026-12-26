@@ -6,7 +6,7 @@ How checks, dependency updates and vulnerability handling work in this repo. Dec
 
 - A committed `.githooks/pre-push`, no dependency (no husky). Turn it on once per clone with `npm run hooks` (`git config core.hooksPath .githooks`): an npm `prepare` script can't do it, because `ignore-scripts=true` (ADR 0001) blocks it.
 - The hook refuses pushes to `main` and runs the fast checks: `tsc --noEmit`, ESLint, Prettier check, Knip, and Vitest with the 80% coverage gate.
-- Playwright runs only in CI.
+- The hook does not run Playwright (`docs/testing.md`, *Running Playwright locally*).
 
 ## CI workflow (`ci.yml`)
 
@@ -18,7 +18,7 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
    - The tests are split by browser and then with Playwright's `--shard`: Firefox desktop over 3 jobs, Firefox narrow over 2, Chrome (Mobile Chrome in full, and the smoke and touch tests of Desktop Chrome) over 2, and Safari (the smoke tests of both Safari projects) in 1. A new Playwright project must be added to the matrix, or CI does not run it.
    - Before the install, the job removes the Azure Ubuntu mirror from `/etc/apt/apt-mirrors.txt`: it is sometimes slow enough to make the install take 9 minutes.
    - Each job stops after 15 minutes (`timeout-minutes`). When one gets slow, split it further.
-   - Playwright runs with its default of half the cores: 2 workers on the 4-core runner of a public repo.
+   - Playwright runs with its default of half the cores: 2 workers on the 4-core runner of a public repo. On the 2-core runner of a private repo, 2 workers made Firefox tests flaky.
    - Browsers and system packages are not cached, and the Playwright container image is not used: Dependabot does not appear to update `container:` images. Decided in [Speed up the Playwright browser install in CI](https://github.com/Noodleyy/truebeta/issues/61).
 3. **e2e**: passes only when every shard passed. The ruleset on `main` requires this job, so shards can be added or renamed without changing the ruleset. It runs even after a failure or a cancel, because GitHub counts a skipped job as passed.
 
@@ -34,7 +34,7 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 - Uses the pinned `googleapis/release-please-action` and the default `GITHUB_TOKEN` (no PAT, no GitHub App). Settings come from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta/issues/3).
 - Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
 - `initial-version` in `release-please-config.json` makes the first release PR propose 0.1.0; without it release-please proposes 1.0.0.
-- PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so release PRs get no CI. Accepted: they only touch the changelog, manifest and version.
+- The release PR is opened with `GITHUB_TOKEN`, so its CI waits for approval: approve the workflow runs on the PR. It cannot merge before they pass.
 
 ## Deploy workflow (`deploy.yml`)
 

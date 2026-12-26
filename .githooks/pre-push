@@ -1,5 +1,5 @@
 #!/bin/sh
-# Turn on once per clone with `npm run hooks` (docs/ci.md). Playwright runs only in CI.
+# Turn on once per clone with `npm run hooks` (docs/ci.md). It does not run Playwright.
 
 # Git passes one line per ref: <local ref> <local sha> <remote ref> <remote sha>.
 while read -r _ _ remote_ref _; do
