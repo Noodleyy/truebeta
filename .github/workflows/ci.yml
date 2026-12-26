@@ -117,3 +117,11 @@ jobs:
         run: |
           echo "The shards ended with: $RESULT"
           [ "$RESULT" = success ]
+
+  # Only main goes to the dev site, and only after everything above passed (docs/deployment.md).
+  dev-site:
+    needs: [checks, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-dev.yml
+    secrets:
+      AZURE_STATIC_WEB_APPS_API_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}

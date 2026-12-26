@@ -19,3 +19,21 @@ Testing happens mainly on desktop; use this only now and then. `crypto.randomUUI
 5. Remove the forwarding afterwards: `adb reverse --remove-all`.
 
 The phone's `localhost` is its own origin, separate from the deployed app, so test data stays apart from real data.
+
+## Try-out deploys
+
+The try-out site is for a real phone without a cable, and for showing a change to someone (`docs/deployment.md`, *Dev and try-out sites*). Anyone with the link can open it: test data only.
+
+```
+npm run deploy:dev                                  # the checkout, to the try-out environment
+npm run deploy:dev -- ticket28                      # to another preview
+npm run deploy:dev -- p28 --html path/to/file.html  # one HTML prototype
+```
+
+- It builds the checkout as it is, uncommitted changes included, and ends with the address.
+- A preview name is 1 to 16 small letters (a to z) and digits. Agents working at the same time use a name each, so they do not overwrite each other.
+- A prototype needs a name that no build of the app has used: the app's service worker would keep answering on that address.
+- **Once per PC**: copy the token from the Azure portal (the Static Web App, *Manage deployment token*) into the user environment variable `AZURE_STATIC_WEB_APPS_API_TOKEN`, then open a new terminal. In PowerShell: `setx AZURE_STATIC_WEB_APPS_API_TOKEN "<token>"`. Never put it in a file of the repo.
+- The first deploy downloads Microsoft's upload program, `StaticSitesClient`, into `~/.swa/`. The CLI checks it against the checksum published beside the download.
+- A failed upload often says no more than that it failed. The usual causes are a wrong or reset token, and all preview environments being in use.
+- On Android, a site installs from the browser's menu, as the live app does.
