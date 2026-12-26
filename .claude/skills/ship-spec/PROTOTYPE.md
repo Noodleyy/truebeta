@@ -2,6 +2,8 @@
 
 You build something the user can choose from. The choice is theirs, so your work ends at the question.
 
+Start every agent with `model: "sonnet"` (Sonnet 5.6), also those that a skill has you start.
+
 1. **Read** the ticket with its comments, the spec, `docs/ui.md` and `docs/colours.md`, and use the `mattpocock-skills:prototype` skill. Where the ticket or this brief differs from that skill, they win.
 2. **Build** one self-contained HTML file, `prototypes/<ticket>-<slug>/index.html`, that opens with a double-click: scripts, styles and fonts inside the file, no server. Rebuild the screens it needs with sample data. It must also work at phone width, because the user may copy it to a phone.
 3. **Try it** in a browser at phone width, in light and dark, and go through every option.

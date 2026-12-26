@@ -13,16 +13,18 @@ How checks, dependency updates and vulnerability handling work in this repo. Dec
 Runs on `pull_request` and on push to `main`, on Linux runners only.
 
 1. **checks**: `npm ci`, `npm audit signatures`, `npm audit --omit=dev --audit-level=high`, `tsc --noEmit`, ESLint, Prettier check, Knip, Vitest with coverage, `vite build`.
-2. **e2e** (after checks): `npx playwright install --with-deps` for the browsers of the job, then Playwright against the production build in the six projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
-   - The tests are split by browser over 3 parallel jobs: Firefox desktop, Firefox narrow, and Chrome and Safari (Mobile Chrome in full, the smoke tests of the other three, and the touch tests in Desktop Chrome). In one job they took 12 of the 15 minutes allowed. A new Playwright project must be added to the matrix, or CI does not run it.
-   - Before the install, the job removes the Azure Ubuntu mirror from `/etc/apt/apt-mirrors.txt`: it is sometimes slow enough to make the install take 9 minutes. Without it the install takes 1 to 1.5 minutes.
-   - Each job stops after 15 minutes (`timeout-minutes`). When one gets slow, split it further with Playwright's `--shard`.
-   - Playwright runs with its default of 1 worker on this 2-core runner: 2 workers made Firefox tests flaky and were not reliably faster.
+2. **e2e shard**: `npx playwright install --with-deps` for the browsers of the job, then Playwright against the production build in the six projects from `docs/testing.md`. The Playwright report is uploaded as an artifact only when the job fails.
+   - These jobs start together with **checks**, so a run takes as long as its slowest job. The target is 5 minutes or less.
+   - The tests are split by browser and then with Playwright's `--shard`: Firefox desktop over 3 jobs, Firefox narrow over 2, Chrome (Mobile Chrome in full, and the smoke and touch tests of Desktop Chrome) over 2, and Safari (the smoke tests of both Safari projects) in 1. A new Playwright project must be added to the matrix, or CI does not run it.
+   - Before the install, the job removes the Azure Ubuntu mirror from `/etc/apt/apt-mirrors.txt`: it is sometimes slow enough to make the install take 9 minutes.
+   - Each job stops after 15 minutes (`timeout-minutes`). When one gets slow, split it further.
+   - Playwright runs with its default of half the cores: 2 workers on the 4-core runner of a public repo.
    - Browsers and system packages are not cached, and the Playwright container image is not used: Dependabot does not appear to update `container:` images. Decided in [Speed up the Playwright browser install in CI](https://github.com/Noodleyy/truebeta/issues/61).
+3. **e2e**: passes only when every shard passed. The ruleset on `main` requires this job, so shards can be added or renamed without changing the ruleset. It runs even after a failure or a cancel, because GitHub counts a skipped job as passed.
 
 - Coverage is a gate only; its summary goes to the job summary. No coverage data is sent to an outside service (no Codecov).
 - **PR title check** (`pr-title.yml`, a workflow of its own so that editing a title does not rerun CI): an inline step, no third-party action, on `pull_request` types `opened`, `edited`, `synchronize`, `reopened`. It reads the title through `env` (never interpolated into the script) and matches it against Conventional Commits.
-- The repo is private, so GitHub cannot require checks before merge: check CI by hand before merging.
+- The repo is public, so Actions minutes are free. The ruleset on `main` blocks a merge until `checks`, `e2e` and `conventional-commit` have passed. Renaming one of those jobs blocks every merge until the ruleset is changed too.
 
 ## Release workflow (`release-please.yml`)
 
@@ -60,7 +62,7 @@ Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21)
 - Version updates wait 7 days (`cooldown`, matching `min-release-age=7`); security updates are not delayed.
 - Groups: dev dependencies (minor + patch) in one PR, production dependencies (minor + patch) in another; every major update is its own PR.
 - Commit prefixes, so PR titles pass the title check and release-please reads them right: `fix(deps)` for production dependencies (they ship in the bundle), `chore(deps)` for dev dependencies and actions.
-- No auto-merge: without required checks it would merge unchecked.
+- No auto-merge.
 - Dependabot alerts and Dependabot security updates are turned on in the repo settings.
 
 ## Vulnerability policy
@@ -72,9 +74,9 @@ Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21)
   3. If it is reachable: replace or remove the dependency.
 - No extra audit tool (no `audit-ci`).
 
-## When the repo goes public
+## Not turned on yet
 
-These are free for public repos but need paid GitHub Advanced Security on a private one. Turn them on together with the `main` ruleset from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta/issues/3):
+Free now that the repo is public:
 
 - CodeQL code scanning.
 - `actions/dependency-review-action` on PRs.

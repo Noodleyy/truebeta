@@ -37,32 +37,49 @@ jobs:
           fi
       - run: npm run build
 
-  e2e:
-    name: e2e (${{ matrix.name }})
-    needs: checks
+  e2e-shard:
+    name: e2e shard (${{ matrix.name }})
     runs-on: ubuntu-latest
-    # A normal job takes 3 to 6 minutes. Split one when that grows (docs/ci.md).
+    # A normal job takes 2 to 4 minutes. Split one when that grows (docs/ci.md).
     timeout-minutes: 15
     strategy:
       # Let the other jobs finish, so that one run shows every failure.
       fail-fast: false
       matrix:
-        # Together these must name every project in playwright.config.ts.
+        # Together these must name every project in playwright.config.ts, and every shard of it.
         include:
-          - name: Firefox desktop
-            id: firefox-desktop
+          - name: Firefox desktop 1 of 3
+            id: firefox-desktop-1
             browsers: firefox
-            projects: --project=firefox-desktop
-          - name: Firefox narrow
-            id: firefox-narrow
+            args: --project=firefox-desktop --shard=1/3
+          - name: Firefox desktop 2 of 3
+            id: firefox-desktop-2
             browsers: firefox
-            projects: --project=firefox-narrow
-          - name: Chrome and Safari
-            id: chrome-safari
-            browsers: chromium webkit
-            projects: >-
-              --project=mobile-chrome --project=mobile-safari
-              --project=desktop-chrome --project=desktop-safari
+            args: --project=firefox-desktop --shard=2/3
+          - name: Firefox desktop 3 of 3
+            id: firefox-desktop-3
+            browsers: firefox
+            args: --project=firefox-desktop --shard=3/3
+          - name: Firefox narrow 1 of 2
+            id: firefox-narrow-1
+            browsers: firefox
+            args: --project=firefox-narrow --shard=1/2
+          - name: Firefox narrow 2 of 2
+            id: firefox-narrow-2
+            browsers: firefox
+            args: --project=firefox-narrow --shard=2/2
+          - name: Chrome 1 of 2
+            id: chrome-1
+            browsers: chromium
+            args: --project=mobile-chrome --project=desktop-chrome --shard=1/2
+          - name: Chrome 2 of 2
+            id: chrome-2
+            browsers: chromium
+            args: --project=mobile-chrome --project=desktop-chrome --shard=2/2
+          - name: Safari
+            id: safari
+            browsers: webkit
+            args: --project=mobile-safari --project=desktop-safari
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,9 +96,24 @@ jobs:
           sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
           cat /etc/apt/apt-mirrors.txt
       - run: npx playwright install --with-deps ${{ matrix.browsers }}
-      - run: npm run e2e -- ${{ matrix.projects }}
+      - run: npm run e2e -- ${{ matrix.args }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report-${{ matrix.id }}
           path: playwright-report/
+
+  # The one browser check that the ruleset on main requires, so the shards can change freely.
+  e2e:
+    needs: e2e-shard
+    # Always: a skipped job would count as a passed check.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every shard passed
+        env:
+          RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "The shards ended with: $RESULT"
+          [ "$RESULT" = success ]
