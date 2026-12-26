@@ -4,7 +4,6 @@ import { createExercise } from './layout.ts'
 test('a hold is timed to its target and logged', async ({ page, expectSheet }) => {
   // Many axe scans, each in light and dark.
   test.slow()
-  await page.emulateMedia({ reducedMotion: 'reduce' })
 
   await page.goto('/routines/new')
   await goOnWithoutInstalling(page)

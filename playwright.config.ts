@@ -18,7 +18,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL, trace: 'retain-on-failure' },
+  // A test that needs movement asks for it itself (docs/testing.md).
+  use: { baseURL, trace: 'retain-on-failure', reducedMotion: 'reduce' },
   // Always the production build: the CSP is only sent there (docs/testing.md).
   webServer: {
     command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
