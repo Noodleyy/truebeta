@@ -55,7 +55,7 @@ export function ValueEntry({
   const measured = holdTimer?.measured
   return (
     <>
-      <div className="flex items-center justify-center gap-2">
+      <div data-log="value" className="flex items-center justify-center gap-2">
         <IconButton
           name={`Decrease ${label.toLowerCase()}`}
           Icon={Minus}

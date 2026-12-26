@@ -25,6 +25,7 @@ export function PlannedDose({
   const restAndTempo = prescription && describeRestAndTempo(prescription)
   return (
     <div
+      data-log="dose"
       className={clsx(
         'text-center text-muted',
         compact && 'flex flex-wrap justify-center gap-x-3 text-sm',

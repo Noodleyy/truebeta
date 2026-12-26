@@ -98,3 +98,74 @@ html[data-moves='full']:not([data-press='none'], [data-press='shade']) {
     --pressed-by: 0 3px;
   }
 }
+
+/* From one Set to the next: the parts of the logging screen glide, and the number rolls. */
+html[data-move='set'][data-moves='full'] {
+  [data-log='sets'] {
+    view-transition-name: log-sets;
+  }
+  [data-log='ring'] {
+    view-transition-name: log-ring;
+  }
+  [data-log='extras'] {
+    view-transition-name: log-extras;
+  }
+  [data-log='dose'] {
+    view-transition-name: log-dose;
+  }
+  [data-log='value'] {
+    view-transition-name: log-value;
+  }
+  [data-log='check'] {
+    view-transition-name: log-check;
+  }
+  [data-shortcuts='number'] {
+    view-transition-name: log-number;
+  }
+}
+html[data-move='set'] {
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    animation: none;
+  }
+  &::view-transition-old(root) {
+    display: none;
+  }
+  /* At once the new one, so that a logged Set is seen to pop. */
+  &::view-transition-old(log-sets) {
+    display: none;
+  }
+  &::view-transition-new(log-sets) {
+    animation: none;
+  }
+  &::view-transition-group(*) {
+    animation-duration: 300ms;
+  }
+  &::view-transition-old(log-number) {
+    animation: p-roll-out 150ms ease-in both;
+  }
+  &::view-transition-new(log-number) {
+    animation: p-roll-in var(--release-time) 100ms var(--release-ease) both;
+  }
+  &::view-transition-new(log-ring):only-child {
+    animation: p-ring-in calc(var(--release-time) * 1.3) var(--release-ease) both;
+  }
+}
+@keyframes p-roll-out {
+  to {
+    translate: 0 -60%;
+    opacity: 0;
+  }
+}
+@keyframes p-roll-in {
+  from {
+    translate: 0 60%;
+    opacity: 0;
+  }
+}
+@keyframes p-ring-in {
+  from {
+    scale: 0.7;
+    opacity: 0;
+  }
+}

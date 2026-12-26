@@ -8,6 +8,7 @@ export const options = {
   press: ['shrink', 'squish', 'sink', 'shade', 'none'],
   rows: ['shade', 'move'],
   set: ['pop', 'pop and wave', 'none'],
+  next: ['pop, then slide', 'slide at once', 'none'],
   lists: ['move', 'slide', 'none'],
   bounce: ['none', 'small', 'big'],
   speed: ['fast', 'normal', 'slow'],
@@ -22,6 +23,7 @@ export const styles: Record<string, Style> = {
     press: 'shade',
     rows: 'shade',
     set: 'none',
+    next: 'slide at once',
     lists: 'move',
     bounce: 'none',
   },
@@ -30,6 +32,7 @@ export const styles: Record<string, Style> = {
     press: 'shrink',
     rows: 'shade',
     set: 'pop',
+    next: 'pop, then slide',
     lists: 'move',
     bounce: 'small',
   },
@@ -38,6 +41,7 @@ export const styles: Record<string, Style> = {
     press: 'squish',
     rows: 'move',
     set: 'pop and wave',
+    next: 'pop, then slide',
     lists: 'slide',
     bounce: 'big',
   },
@@ -46,6 +50,7 @@ export const styles: Record<string, Style> = {
     press: 'none',
     rows: 'shade',
     set: 'none',
+    next: 'none',
     lists: 'none',
     bounce: 'none',
   },
@@ -223,6 +228,34 @@ export function setLogged(button: HTMLElement) {
     steady(500),
   )
 }
+
+// The next Set or Exercise ---------------------------------------------------------------------
+
+const nextMoves = () =>
+  config.next !== 'none' && level() !== 'off' && typeof document.startViewTransition === 'function'
+
+/**
+ * The logging screen from one Set to another: the number rolls, the rest glides to its place. To
+ * another Exercise it moves like a tab does. `work` changes the page and may take a moment.
+ */
+export async function moveOn(
+  to: 'set' | 'tab-right' | 'tab-left',
+  work: () => Promise<void> | void,
+) {
+  if (!nextMoves() || (to === 'set' && level() === 'fade')) return work()
+  html.dataset.move = to
+  const { finished, updateCallbackDone } = document.startViewTransition(work)
+  const clear = () => {
+    if (html.dataset.move === to) delete html.dataset.move
+  }
+  finished.then(clear, clear)
+  await updateCallbackDone
+}
+/** Leaves the last Set of an Exercise on screen until it has popped. */
+export const popFirst = () =>
+  new Promise((done) =>
+    setTimeout(done, nextMoves() && config.next === 'pop, then slide' ? 300 * factor() : 0),
+  )
 
 // Lists -----------------------------------------------------------------------------------------
 

@@ -15,6 +15,7 @@ const names: Record<keyof Config, string> = {
   press: 'Press on a button or card',
   rows: 'Press on a row in a list',
   set: 'A logged set',
+  next: 'Next set or exercise',
   lists: 'List items and the Undo message',
   bounce: 'Bounce',
   speed: 'Speed',

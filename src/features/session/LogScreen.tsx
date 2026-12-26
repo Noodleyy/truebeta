@@ -20,6 +20,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Screen } from '../../domain-ui/Screen.tsx'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
+import { moveOn, popFirst } from '../../ui/prototypeMotion.ts'
 import { useBusy } from '../../ui/useBusy.ts'
 import { useDesktop } from '../../ui/useDesktop.ts'
 import { useSave } from '../../ui/useSave.ts'
@@ -197,10 +198,6 @@ function SessionLogger({
     if (value === undefined) return
     const set = { measureType, value }
     await save(async () => {
-      // A correction changes the value only: what it was done on stays as it was.
-      await logSet(session.id, current.id, position.set, set, logged ? undefined : step)
-      setDraft(undefined)
-      onRemoved(undefined)
       // Assigned by index: a Set added a moment ago may not be in `current` yet.
       const sets = [...current.sets]
       sets[position.set] = set
@@ -209,13 +206,29 @@ function SessionLogger({
       )
       const next = nextEmpty(after, position)
       // A correction neither starts nor changes a rest. After the last Set there is none.
-      if (!logged)
-        restAfter(
-          { sessionId: session.id, sessionExerciseId: current.id, set: position.set },
-          next ? prescription?.rest : undefined,
-        )
-      if (next) setPosition(next)
-      else await navigate(paths.summary(session.id), { state: finishedState(from) })
+      const store = async () => {
+        // A correction changes the value only: what it was done on stays as it was.
+        await logSet(session.id, current.id, position.set, set, logged ? undefined : step)
+        setDraft(undefined)
+        onRemoved(undefined)
+        if (!logged)
+          restAfter(
+            { sessionId: session.id, sessionExerciseId: current.id, set: position.set },
+            next ? prescription?.rest : undefined,
+          )
+      }
+      // PROTOTYPE
+      if (next && next.sessionExerciseId === current.id)
+        return moveOn('set', async () => {
+          await store()
+          setPosition(next)
+        })
+      await store()
+      if (next) {
+        await popFirst()
+        const to = session.exercises.findIndex((each) => each.id === next.sessionExerciseId)
+        await moveOn(to < exerciseIndex ? 'tab-left' : 'tab-right', () => setPosition(next))
+      } else await navigate(paths.summary(session.id), { state: finishedState(from) })
     })
   }
 
@@ -323,7 +336,9 @@ function SessionLogger({
           sets={current.sets}
           selected={position.set}
           selectedRef={selectedSet}
-          onSelect={(set) => setPosition({ sessionExerciseId: current.id, set })}
+          onSelect={(set) =>
+            void moveOn('set', () => setPosition({ sessionExerciseId: current.id, set }))
+          }
           onAdd={() => void addSet()}
         />
 
@@ -343,6 +358,7 @@ function SessionLogger({
               ref={logButton}
               {...shortcutTarget('log')}
               type="submit"
+              data-log="check"
               name="Log set"
               Icon={Check}
               variant="routine"

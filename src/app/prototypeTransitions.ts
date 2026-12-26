@@ -1,6 +1,6 @@
 // PROTOTYPE for issue 22, never merged. How should moving between screens and tabs look and feel?
 // Settled: `cover` and `slide`. On the app's real screens.
-import { able, screenChange } from '../ui/prototypeMotion.ts'
+import { able, level, screenChange } from '../ui/prototypeMotion.ts'
 import type { createBrowserRouter } from 'react-router'
 
 interface Config {
@@ -58,7 +58,7 @@ function apply() {
 }
 if (able) apply()
 
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion = () => level() === 'off'
 
 type Move = 'forward' | 'back' | 'tab-left' | 'tab-right' | 'none'
 

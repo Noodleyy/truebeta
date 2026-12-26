@@ -24,6 +24,7 @@ export function SetList({
   return (
     <div
       data-motion-list
+      data-log="sets"
       role="group"
       aria-label="Sets"
       className="flex flex-wrap justify-center gap-2"
