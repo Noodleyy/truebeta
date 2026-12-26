@@ -20,6 +20,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Screen } from '../../domain-ui/Screen.tsx'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
+import { transitionWithin } from '../../ui/motion.ts'
 import { useBusy } from '../../ui/useBusy.ts'
 import { useDesktop } from '../../ui/useDesktop.ts'
 import { useSave } from '../../ui/useSave.ts'
@@ -28,9 +29,10 @@ import { ExerciseExtras } from './ExerciseExtras.tsx'
 import { useSessionExercises } from './SessionExercises.tsx'
 import { LogShortcuts } from './LogShortcuts.tsx'
 import { HoldTimer } from './HoldTimer.tsx'
+import './logMotion.css'
 import { PlannedDose } from './PlannedDose.tsx'
 import { RestTimerRing } from './RestTimerRing.tsx'
-import { finishedState, nextEmpty } from './position.ts'
+import { finishedState, nextEmpty, type Position } from './position.ts'
 import { isTakenBack, RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { SessionProgress } from './SessionProgress.tsx'
 import { SetList } from './SetList.tsx'
@@ -105,6 +107,8 @@ function SessionLogger({
   const [draft, setDraft] = useState<{ place: string; text: string; measured?: number }>()
   const { error, save } = useSave()
   const undoButton = useRef<HTMLButtonElement>(null)
+  // A Set was chosen by hand and is not on screen yet.
+  const choosing = useRef(false)
   const holdTimer = useHoldTimer()
   const { hold, logButton } = holdTimer
   const timer = useRestTimer()
@@ -194,13 +198,10 @@ function SessionLogger({
   }
 
   const confirm = async () => {
-    if (value === undefined) return
+    // It would log the Set that is being left.
+    if (value === undefined || choosing.current) return
     const set = { measureType, value }
     await save(async () => {
-      // A correction changes the value only: what it was done on stays as it was.
-      await logSet(session.id, current.id, position.set, set, logged ? undefined : step)
-      setDraft(undefined)
-      onRemoved(undefined)
       // Assigned by index: a Set added a moment ago may not be in `current` yet.
       const sets = [...current.sets]
       sets[position.set] = set
@@ -208,14 +209,46 @@ function SessionLogger({
         each.id === current.id ? { ...each, sets } : each,
       )
       const next = nextEmpty(after, position)
-      // A correction neither starts nor changes a rest. After the last Set there is none.
-      if (!logged)
-        restAfter(
-          { sessionId: session.id, sessionExerciseId: current.id, set: position.set },
-          next ? prescription?.rest : undefined,
-        )
-      if (next) setPosition(next)
-      else await navigate(paths.summary(session.id), { state: finishedState(from) })
+      const store = async () => {
+        // A correction changes the value only: what it was done on stays as it was.
+        await logSet(session.id, current.id, position.set, set, logged ? undefined : step)
+        setDraft(undefined)
+        onRemoved(undefined)
+        // A correction neither starts nor changes a rest. After the last Set there is none.
+        if (!logged)
+          restAfter(
+            { sessionId: session.id, sessionExerciseId: current.id, set: position.set },
+            next ? prescription?.rest : undefined,
+          )
+      }
+      // The way to the summary is a change of screen, which is not for this screen to move.
+      if (!next) {
+        await store()
+        await navigate(paths.summary(session.id), { state: finishedState(from) })
+        return
+      }
+      await transitionWithin(moveNameTo(next), async () => {
+        await store()
+        setPosition(next)
+      })
+    })
+  }
+
+  /** A Set of this Exercise, or another Exercise, which comes in from its side. */
+  const moveNameTo = ({ sessionExerciseId }: Position) => {
+    const to = session.exercises.findIndex((each) => each.id === sessionExerciseId)
+    if (to === exerciseIndex) return 'set'
+    return to > exerciseIndex ? 'to-right' : 'to-left'
+  }
+
+  /** Another Set of this Exercise, chosen by hand. */
+  const chooseSet = (set: number) => {
+    if (set === position.set) return
+    const place = { sessionExerciseId: current.id, set }
+    choosing.current = true
+    void transitionWithin('set', () => {
+      choosing.current = false
+      setPosition(place)
     })
   }
 
@@ -244,9 +277,8 @@ function SessionLogger({
   const stepSet = (by: number, fromSet: boolean) => {
     const set = position.set + by
     if (set < 0 || set >= current.sets.length) return
-    const place = { sessionExerciseId: current.id, set }
-    if (fromSet) focusSetAt(place)
-    setPosition(place)
+    if (fromSet) focusSetAt({ sessionExerciseId: current.id, set })
+    chooseSet(set)
   }
 
   return (
@@ -319,15 +351,16 @@ function SessionLogger({
         {value === undefined && <Alert>Enter a whole number, at least 1.</Alert>}
 
         <SetList
+          sessionExerciseId={current.id}
           sets={current.sets}
           selected={position.set}
           selectedRef={selectedSet}
-          onSelect={(set) => setPosition({ sessionExerciseId: current.id, set })}
+          onSelect={chooseSet}
           onAdd={() => void addSet()}
         />
 
         {error && <Alert>{error}</Alert>}
-        <div className="flex w-full items-center gap-2">
+        <div data-log="check" className="flex w-full items-center gap-2">
           {logged && (
             <IconButton
               name={`Take back set ${position.set + 1}`}
