@@ -1,0 +1,95 @@
+/*
+ * The logging screen from one Set to the next (docs/ui.md, "Motion"): the number rolls up, a new
+ * Rest timer grows in and the rest glides to its place. "set" is the name of that View Transition.
+ */
+
+:root[data-motion='full'][data-move='set'] {
+  [data-log='dose'] {
+    view-transition-name: log-dose;
+  }
+
+  [data-log='ring'] {
+    view-transition-name: log-ring;
+  }
+
+  [data-log='extras'] {
+    view-transition-name: log-extras;
+  }
+
+  [data-log='value'] {
+    view-transition-name: log-value;
+  }
+
+  [data-log='value'] input {
+    view-transition-name: log-number;
+  }
+
+  [data-log='unit'] {
+    view-transition-name: log-unit;
+  }
+
+  [data-log='hold'] {
+    view-transition-name: log-hold;
+  }
+
+  [data-log='sets'] {
+    view-transition-name: log-sets;
+  }
+
+  [data-log='check'] {
+    view-transition-name: log-check;
+  }
+
+  &::view-transition-group(*) {
+    animation-duration: 300ms;
+    animation-timing-function: var(--ease-calm);
+  }
+
+  /* What has no name of its own stays where it is: only the new picture of it, without a fade. */
+  &::view-transition-old(root),
+  &::view-transition-old(log-sets) {
+    display: none;
+  }
+
+  &::view-transition-new(root),
+  &::view-transition-new(log-sets) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  /* The new picture is live, so a logged Set is seen to pop in it. */
+
+  &::view-transition-old(log-number) {
+    animation: log-roll-out 150ms var(--ease-leaving) both;
+  }
+
+  &::view-transition-new(log-number) {
+    animation: log-roll-in 320ms var(--ease-spring) 100ms both;
+  }
+
+  /* Only when there was none before. */
+  &::view-transition-new(log-ring):only-child {
+    animation: log-grow-in 416ms var(--ease-spring) both;
+  }
+}
+
+@keyframes log-roll-out {
+  to {
+    translate: 0 -60%;
+    opacity: 0;
+  }
+}
+
+@keyframes log-roll-in {
+  from {
+    translate: 0 60%;
+    opacity: 0;
+  }
+}
+
+@keyframes log-grow-in {
+  from {
+    scale: 0.7;
+    opacity: 0;
+  }
+}

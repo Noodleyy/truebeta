@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { surfaces } from './surfaces.ts'
+import { cards, surfaces } from './surfaces.ts'
 
 // The rules of docs/colours.md, on the values that ship. No screen test can see them: jsdom has no
 // styles, and axe only checks text.
@@ -126,7 +126,8 @@ describe.each([
     }
   })
 
-  it('gives the system bars the colour of the screen', () => {
+  it('gives the system bars the colours of the screen and the tab bar', () => {
     expect(surfaces[palette][scheme]).toBe(of('surface'))
+    expect(cards[palette][scheme]).toBe(of('card'))
   })
 })
