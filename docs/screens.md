@@ -28,6 +28,19 @@ Decided in [the desktop frame](https://github.com/Noodleyy/truebeta/issues/127).
 - A "Skip to content" link shows when it has the focus. Tab goes through sidebar, header and content.
 - The first-visit install screen on iOS keeps the mobile layout, without the sidebar.
 
+### History and Progress on desktop
+
+Decided in [Home, History and Progress](https://github.com/Noodleyy/truebeta/issues/128).
+
+- One surface with a line between the list on the left (34%, at least 17rem, at most 22rem) and the summary or the charts on the right. The list stays in view and scrolls by itself, and the row of what is shown is marked, also in the Archived group.
+- The URLs are the same. `/history` shows the newest Session and `/progress` the first Exercise that is not Archived. A Session that is being edited stays, also when another becomes the newest, until the athlete navigates.
+- No "Done" and no "Back" beside the list. Choosing a row keeps the focus on it.
+- After deleting a Session the newest one shows, with the Undo message at the bottom of the window.
+- The charts are 22rem tall instead of 16rem.
+- The summary right after finishing stands alone in the single column.
+- Without a Session, or without anything logged, there is no split: the hint stands alone.
+- One main area and one document title, that of the URL. The list's name is the heading of the screen, and that of what is beside it one level below.
+
 ## Home
 
 - The current week as seven days, with a check mark on days with a logged Session.
@@ -130,6 +143,19 @@ A list of Sessions, newest first, each a card of its own: Routine icon, name and
 
 - **Routine**: name, icon, colour, and its Prescriptions in order. A Prescription is edited in a sheet, with minus and plus for both ends of each range. Added weight (kg, steps of 0.5) and rest (seconds, steps of 15) can also be typed and may be left empty, as may the four-digit tempo.
 - **Exercise**: name, Measure type as two large choices (Reps or Seconds, only while it has not been logged), and an optional Progression ladder. A step that a Routine or Session holds can be renamed and moved, but not removed.
+
+### Editing a Routine on desktop
+
+Decided in [the Routine editor and Settings](https://github.com/Noodleyy/truebeta/issues/130). From 1024 px what is being edited stands in a panel of 24rem beside the draft instead of in a sheet.
+
+- The main column holds the name, the icon button, the list of Exercises, "Add exercise" and "Save routine". "Archive routine" or "Delete routine" stays in the header. All three have their word.
+- The panel shows one thing at a time: a Prescription with its Progression ladder below it, the icon and colour, or choosing and creating an Exercise. When nothing was chosen it is the first Exercise, and in a Routine without Exercises the choice list. Adding an Exercise opens its Prescription. The row of an open Prescription is marked.
+- There is no "Done": a change goes into the draft at once, and "Save routine" stores it. A typed Exercise name is stored when its field is left, and the ladder at once.
+- While something typed cannot be stored, such as a range that ends below its start, the panel stays on that Prescription: choosing something else or saving shows what is wrong. Removing the Prescription still works.
+- Rows are dragged to reorder, with a grab cursor and a hover.
+- Choosing a row moves the focus to the panel, and Escape brings it back to the row.
+- Leaving an unsaved Routine through the sidebar works as leaving it on a phone, without a warning.
+- What was chosen or used in the panel is still open as a sheet below 1024 px, and the other way round.
 
 ### Routine icon
 

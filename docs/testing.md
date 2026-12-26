@@ -30,8 +30,10 @@ How this repo tests. Decided in [Testing stack and coverage rules](https://githu
 From 1024 px the app has the desktop layout (`docs/screens.md`), so Firefox desktop, Desktop Chrome and Desktop Safari get it and the other three projects the mobile one.
 
 - There is one set of specs for both. The steps that differ per layout are helpers in `e2e/layout.ts`.
+- In the Routine editor a sheet of the phone layout is a part of the panel (region "Editing"), so the component test steps look for either.
 - What only the desktop layout has goes in `e2e/desktop-*.spec.ts`, which the mobile projects skip. CSS (widths, columns, hover) is tested there alone.
 - `e2e/desktop-boundary.spec.ts` crosses 1024 px and back with things typed, open and running. A change that adds such state adds its case.
+- In the desktop layout, find what stands beside a list by its level 2 heading: the list has the level 1.
 - A test of a touch screen at desktop width is tagged `@touch` and runs in Desktop Chrome only, with `hasTouch` and `isMobile`: that gives `hover: none` and `pointer: coarse`.
 - In component tests jsdom is a phone; `renderApp(path, { desktop: true })` asks for the desktop layout, and returns `resize` to cross 1024 px.
 

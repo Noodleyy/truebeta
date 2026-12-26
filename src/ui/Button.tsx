@@ -12,6 +12,7 @@ export function Button({
   shape,
   type = 'button',
   children,
+  wordOnDesktop = false,
   ...props
 }: Omit<ComponentProps<'button'>, 'name'> & {
   name: string
@@ -19,6 +20,8 @@ export function Button({
   variant?: ButtonVariant
   /** Without it, round for an icon alone and wide with a value. */
   shape?: ButtonShape
+  /** Shows the name beside the icon from 1024 px. */
+  wordOnDesktop?: boolean
 }) {
   return (
     <button
@@ -27,12 +30,14 @@ export function Button({
       className={clsx(
         buttonClass(variant, shape ?? (children ? 'wide' : 'round')),
         'shrink-0',
+        wordOnDesktop && 'lg:rounded-hold-wide lg:px-4',
         className,
       )}
       {...props}
     >
       <Icon aria-hidden className="size-6" />
       {children}
+      {wordOnDesktop && <span className="hidden lg:inline">{name}</span>}
     </button>
   )
 }

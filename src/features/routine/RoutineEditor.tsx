@@ -14,7 +14,7 @@ import { defaultRoutineIcon, type RoutineColour, type RoutineIcon } from '../../
 import { plannedStepIds } from '../../data/ladder.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
-import { IconButton } from '../../ui/Button.tsx'
+import { Button } from '../../ui/Button.tsx'
 import { ListRow } from '../../ui/ListRow.tsx'
 import { ReorderList } from '../../ui/ReorderList.tsx'
 import { RoutineBadgeButton } from '../../domain-ui/RoutineBadge.tsx'
@@ -23,10 +23,16 @@ import { TextField } from '../../ui/TextField.tsx'
 import { AddExerciseSheet } from '../../domain-ui/AddExerciseSheet.tsx'
 import { putAwayState } from '../../domain-ui/usePutAway.ts'
 import { useSave } from '../../ui/useSave.ts'
+import { InPanel } from '../../ui/Sheet.tsx'
+import { useDesktop } from '../../ui/useDesktop.ts'
+import { cardClass } from '../../ui/cardClass.ts'
 import { LookSheet } from './LookSheet.tsx'
 import { describeDose } from '../../domain-ui/dose.ts'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { PrescriptionSheet } from './PrescriptionSheet.tsx'
+
+/** What is being edited beside the draft: its look, the choice of an Exercise, or a Prescription. */
+type Editing = 'look' | 'add' | { id: string }
 
 /** A draft of a Routine: nothing of it is stored until it is saved. */
 export function RoutineEditor({
@@ -47,31 +53,87 @@ export function RoutineEditor({
   const [prescriptions, setPrescriptions] = useState<Prescription[]>(routine?.prescriptions ?? [])
   const [icon, setIcon] = useState<RoutineIcon>(routine?.icon ?? defaultRoutineIcon)
   const [colour, setColour] = useState(initialColour)
-  const [choosingLook, setChoosingLook] = useState(false)
-  const [adding, setAdding] = useState(false)
-  const [openId, setOpenId] = useState<string>()
+  const [chosen, setChosen] = useState<Editing>()
   const [nameMissing, setNameMissing] = useState(false)
   const { error, save } = useSave()
   const used = useUsedIds()
+  const desktop = useDesktop()
+  const panel = useRef<HTMLDivElement>(null)
+  const lookButton = useRef<HTMLButtonElement>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
+  const invalid = useRef(false)
+
+  const rows = prescriptions.flatMap((prescription) => {
+    const exercise = exercises.find((each) => each.id === prescription.exerciseId)
+    if (!exercise) return []
+    const dose = describeDose(prescription, exercise)
+    return [{ id: prescription.id, name: exercise.name, dose }]
+  })
+  // From 1024 px the panel always shows something: unless chosen, the first Exercise.
+  const byDefault: Editing | undefined = rows[0] ? { id: rows[0].id } : 'add'
+  const editing = chosen ?? (desktop ? byDefault : undefined)
+  const openId = typeof editing === 'object' ? editing.id : undefined
   const openPrescription = prescriptions.find((each) => each.id === openId)
   const openExercise = exercises.find((each) => each.id === openPrescription?.exerciseId)
-  const addButton = useRef<HTMLButtonElement>(null)
+
+  const keepOpen = () => {
+    if (desktop) setChosen(editing)
+  }
+
+  const focusPanel = () => {
+    if (desktop) panel.current?.focus()
+  }
+
+  /** Shows what cannot be stored, instead of leaving it and dropping it. */
+  const refuseToLeave = () => {
+    if (!desktop || !invalid.current) return false
+    focusPanel()
+    panel.current?.querySelector('[role=alert]')?.scrollIntoView?.({ block: 'nearest' })
+    return true
+  }
+
+  const choose = (next: Editing) => {
+    const same = typeof next === 'object' ? next.id === openId : next === editing
+    if (!same && refuseToLeave()) return
+    setChosen(next)
+    focusPanel()
+  }
+
+  /** From the panel back to what chose its content. */
+  const leavePanel = () => {
+    if (openId !== undefined) {
+      const main = panel.current?.closest('main')
+      main?.querySelector<HTMLElement>(`[data-row="${openId}"]`)?.focus()
+      return
+    }
+    const opener = editing === 'look' ? lookButton : addButton
+    opener.current?.focus()
+    setChosen(undefined)
+  }
+
+  const closeEditing = desktop ? leavePanel : () => setChosen(undefined)
+
+  const change = (changed: Prescription) =>
+    setPrescriptions((current) => current.map((each) => (each.id === changed.id ? changed : each)))
 
   const add = (exercise: Exercise) => {
     const amount = measureTypes[exercise.measureType].defaultAmount
+    const id = crypto.randomUUID()
     setPrescriptions((current) => [
       ...current,
       {
-        id: crypto.randomUUID(),
+        id,
         exerciseId: exercise.id,
         sets: { min: 3, max: 3 },
         amount: { min: amount, max: amount },
       },
     ])
-    setAdding(false)
+    setChosen(desktop ? { id } : undefined)
+    focusPanel()
   }
 
   const saveRoutine = async () => {
+    if (refuseToLeave()) return
     if (!name.trim()) return setNameMissing(true)
     const fields = { name: name.trim(), icon, colour, prescriptions }
     await save(async () => {
@@ -89,13 +151,86 @@ export function RoutineEditor({
 
   // Not before it is known which of the two it is.
   const inUse = routine !== undefined && used?.routine.has(routine.id)
+  const putAwayName = inUse ? 'Archive routine' : 'Delete routine'
   const putAwayButton = routine && !routine.archived && used && (
-    <IconButton
-      name={inUse ? 'Archive routine' : 'Delete routine'}
+    <Button
+      name={putAwayName}
       Icon={inUse ? Archive : Trash2}
       variant="quiet"
+      wordOnDesktop
       onClick={() => void putRoutineAway(routine)}
     />
+  )
+
+  const aside = (
+    <div
+      ref={panel}
+      // A region only where it is one: below 1024 px these are sheets, and there is no box.
+      role={desktop ? 'region' : undefined}
+      aria-label={desktop ? 'Editing' : undefined}
+      tabIndex={desktop ? -1 : undefined}
+      // A card from 1024 px: without a box below it, its looks do not show.
+      className={cardClass(
+        'card',
+        'contents lg:in-data-frame:flex lg:in-data-frame:min-w-0 lg:in-data-frame:flex-col lg:in-data-frame:gap-4 lg:in-data-frame:self-start lg:in-data-frame:p-2.5',
+      )}
+      // Once used, what was shown by default counts as chosen, and stays open below 1024 px.
+      onFocus={(event) => {
+        if (event.target !== event.currentTarget) keepOpen()
+      }}
+      // Safari does not focus a button that is clicked or tapped.
+      onPointerDown={keepOpen}
+      onKeyDown={(event) => {
+        if (desktop && event.key === 'Escape' && !event.defaultPrevented) leavePanel()
+      }}
+    >
+      <InPanel value={desktop}>
+        {editing === 'look' && (
+          <LookSheet
+            icon={icon}
+            colour={colour}
+            onIcon={setIcon}
+            onColour={setColour}
+            onClose={closeEditing}
+          />
+        )}
+        {editing === 'add' && (
+          <AddExerciseSheet
+            exercises={exercises}
+            draftIds={new Set(prescriptions.map((each) => each.exerciseId))}
+            onPick={add}
+            // In a Routine without Exercises there is nothing to go back to.
+            onClose={desktop && rows.length === 0 ? undefined : closeEditing}
+          />
+        )}
+        {openPrescription && openExercise && (
+          <PrescriptionSheet
+            // It starts from the Prescription it is given.
+            key={openPrescription.id}
+            prescription={openPrescription}
+            fallbackFocus={addButton}
+            exercise={openExercise}
+            draftStepIds={new Set(plannedStepIds(prescriptions, openExercise.id))}
+            onDone={(changed) => {
+              change(changed)
+              setChosen(undefined)
+            }}
+            onChange={change}
+            onInvalid={(value) => {
+              invalid.current = value
+            }}
+            onRemove={() => {
+              setPrescriptions((current) =>
+                current.filter((each) => each.id !== openPrescription.id),
+              )
+              setChosen(undefined)
+              if (desktop) addButton.current?.focus()
+            }}
+            onClose={() => setChosen(undefined)}
+          />
+        )}
+      </InPanel>
+    </div>
   )
 
   return (
@@ -104,13 +239,16 @@ export function RoutineEditor({
       back={paths.home()}
       colour={colour}
       action={putAwayButton}
+      aside={aside}
+      wideAside
     >
       <div className="flex items-end gap-2">
         <RoutineBadgeButton
+          ref={lookButton}
           name="Icon and colour"
           icon={icon}
           colour={colour}
-          onClick={() => setChoosingLook(true)}
+          onClick={() => choose('look')}
         />
         <div className="min-w-0 flex-1">
           <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} />
@@ -122,18 +260,18 @@ export function RoutineEditor({
         <ReorderList
           label="Exercises"
           tone="card"
-          items={prescriptions.flatMap((prescription) => {
-            const exercise = exercises.find((each) => each.id === prescription.exerciseId)
-            if (!exercise) return []
-            const dose = describeDose(prescription, exercise)
-            return [{ id: prescription.id, name: exercise.name, dose }]
-          })}
+          items={rows}
           onMove={(moved, target, position) =>
             setPrescriptions((current) => move(current, moved, target, position))
           }
         >
           {(row) => (
-            <ListRow className="min-w-0 flex-1" onClick={() => setOpenId(row.id)}>
+            <ListRow
+              data-row={row.id}
+              aria-current={desktop && row.id === openId ? 'true' : undefined}
+              className="min-w-0 flex-1 lg:cursor-grab"
+              onClick={() => choose({ id: row.id })}
+            >
               <span className="font-bold break-words">{row.name}</span>
               <span className="text-muted">{row.dose}</span>
             </ListRow>
@@ -142,58 +280,23 @@ export function RoutineEditor({
       )}
 
       <div className="flex justify-center">
-        <IconButton
+        <Button
           ref={addButton}
           name="Add exercise"
           Icon={Plus}
-          onClick={() => setAdding(true)}
+          wordOnDesktop
+          onClick={() => choose('add')}
         />
       </div>
       {error && <Alert>{error}</Alert>}
-      <IconButton
+      <Button
         name="Save routine"
         shape="wide"
         Icon={Check}
         variant="routine"
+        wordOnDesktop
         onClick={() => void saveRoutine()}
       />
-
-      {choosingLook && (
-        <LookSheet
-          icon={icon}
-          colour={colour}
-          onIcon={setIcon}
-          onColour={setColour}
-          onClose={() => setChoosingLook(false)}
-        />
-      )}
-      {adding && (
-        <AddExerciseSheet
-          exercises={exercises}
-          draftIds={new Set(prescriptions.map((each) => each.exerciseId))}
-          onPick={add}
-          onClose={() => setAdding(false)}
-        />
-      )}
-      {openPrescription && openExercise && (
-        <PrescriptionSheet
-          prescription={openPrescription}
-          fallbackFocus={addButton}
-          exercise={openExercise}
-          draftStepIds={new Set(plannedStepIds(prescriptions, openExercise.id))}
-          onDone={(changed) => {
-            setPrescriptions((current) =>
-              current.map((each) => (each.id === changed.id ? changed : each)),
-            )
-            setOpenId(undefined)
-          }}
-          onRemove={() => {
-            setPrescriptions((current) => current.filter((each) => each.id !== openPrescription.id))
-            setOpenId(undefined)
-          }}
-          onClose={() => setOpenId(undefined)}
-        />
-      )}
     </Screen>
   )
 }

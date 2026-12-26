@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.ts'
+import { createExercise, expectEditing, finishPrescription, isDesktop } from './layout.ts'
 
 test('a new Routine is still on Home after a reload', async ({
   page,
@@ -13,15 +14,14 @@ test('a new Routine is still on Home after a reload', async ({
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Front lever hold')
   await page.getByRole('radio', { name: 'Seconds' }).check()
-  await expectSheet('Add exercise')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await expectEditing(page, 'Add exercise', { expectScreen, expectSheet })
+  await createExercise(page)
 
   const row = page.getByRole('button', { name: /^Front lever hold/ })
   await row.click()
   await page.getByRole('button', { name: 'Increase sets to' }).click()
-  await expectSheet('Front lever hold')
-  await page.getByRole('button', { name: 'Done' }).click()
+  await expectEditing(page, 'Front lever hold', { expectScreen, expectSheet })
+  await finishPrescription(page)
   await expect(row).toContainText('3–4 × 10 s')
 
   await page.getByRole('button', { name: 'Save routine' }).click()
@@ -37,6 +37,7 @@ test('Escape closes a sheet and returns focus to what opened it', async ({
   page,
   expectScreen,
 }) => {
+  test.skip(isDesktop(page), 'the editor has a panel there (desktop-routine-editor.spec.ts)')
   await page.goto('/routines/new')
   await expectScreen('New routine')
   const opener = page.getByRole('button', { name: 'Add exercise' })
@@ -56,8 +57,7 @@ test('removing a Prescription moves focus to the add button', async ({ page, exp
   await expectScreen('New routine')
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Plank')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await createExercise(page)
 
   await page.getByRole('button', { name: /^Plank/ }).press('Enter')
   await page.getByRole('button', { name: 'Remove from routine' }).press('Enter')

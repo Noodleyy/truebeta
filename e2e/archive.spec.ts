@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts'
-import { sessionRow } from './layout.ts'
+import { createExercise, expectEditing, sessionRow } from './layout.ts'
 
 test('used things are archived and brought back, unused ones are deleted', async ({
   page,
@@ -10,11 +10,10 @@ test('used things are archived and brought back, unused ones are deleted', async
   test.slow()
 
   await page.goto('/routines/new')
-  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Typo')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await createExercise(page)
 
   // Held by the draft, so it can only be archived. Without the draft it is unused.
   await page.getByRole('link', { name: 'Home' }).click()
@@ -22,11 +21,10 @@ test('used things are archived and brought back, unused ones are deleted', async
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('button', { name: 'Delete Typo' }).press('Enter')
   await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
-  await expectSheet('Add exercise')
+  await expectEditing(page, 'Add exercise', { expectScreen, expectSheet })
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
-  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await createExercise(page)
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
   await page.getByRole('button', { name: 'Save routine' }).click()
 
   await page.getByRole('button', { name: 'Start Pull day' }).click()
@@ -37,7 +35,9 @@ test('used things are archived and brought back, unused ones are deleted', async
   await sessionRow(page, '^Pull day').click()
   await expectScreen('Edit routine')
   await page.getByRole('button', { name: 'Archive routine' }).click()
-  await expect(page.getByRole('status')).toHaveText('Pull day archived')
+  await expect(page.getByRole('status').filter({ hasText: 'archived' })).toHaveText(
+    'Pull day archived',
+  )
   await expectScreen('Home')
   // The message outlives a reload.
   await page.reload()

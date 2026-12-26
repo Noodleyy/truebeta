@@ -1,6 +1,6 @@
 import { Archive, ChartLine, Table } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { putAway } from '../../data/archive.ts'
 import {
   hasAddedWeight,
@@ -11,7 +11,7 @@ import {
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
-import { Screen } from '../../domain-ui/Screen.tsx'
+import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { describeValues, measureTypes } from '../../domain-ui/measureTypes.ts'
 import { sessionDate } from '../../domain-ui/describeSession.ts'
 import { putAwayState } from '../../domain-ui/usePutAway.ts'
@@ -28,8 +28,7 @@ function ChartMissing() {
   return <Alert>The chart could not be loaded. Reload to try again, or open the table.</Alert>
 }
 
-export function ExerciseProgressScreen() {
-  const { id } = useParams()
+export function ExerciseProgressScreen({ id }: { id: string }) {
   const progress = useProgress()
   if (!progress) return null
   const shown = progress.find(({ exercise }) => exercise.id === id)
@@ -84,12 +83,12 @@ function ProgressOf({ exercise, results, best }: ExerciseProgress) {
       {asTable ? (
         <ResultsTable label={label} results={results} measureType={measureType} />
       ) : (
-        <Suspense fallback={<Card className="h-64" />}>
-          {weighted && <h2 className="font-bold">{unit}</h2>}
+        <Suspense fallback={<Card className="h-64 lg:h-88" />}>
+          {weighted && <Subheading className="font-bold">{unit}</Subheading>}
           <ProgressChart label={label} results={results} measureType={measureType} />
           {weighted && (
             <>
-              <h2 className="font-bold">Added weight (kg)</h2>
+              <Subheading className="font-bold">Added weight (kg)</Subheading>
               <ProgressChart
                 label={`${name}, Added weight per Session`}
                 results={results}

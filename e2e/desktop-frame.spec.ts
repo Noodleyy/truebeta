@@ -1,6 +1,6 @@
 import { devices, type Locator, type Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { mainNav } from './layout.ts'
+import { createExercise, mainNav } from './layout.ts'
 
 // What only a browser can tell about the desktop layout: it is CSS. Firefox desktop runs it.
 
@@ -14,7 +14,7 @@ async function startSession(page: Page) {
   await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
+  await createExercise(page)
   await page.getByRole('button', { name: 'Save routine' }).click()
   await page.getByRole('button', { name: 'Start Pull day' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Pull-up' })).toBeVisible()
@@ -103,20 +103,17 @@ test('a sheet is a dialog in the middle of the window that scrolls inside', asyn
   page,
   expectSheet,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 500 })
-  await page.goto('/routines/new')
-  await page.getByRole('button', { name: 'Add exercise' }).click()
-  await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-  await page.getByRole('button', { name: 'Create exercise' }).click()
-  const row = page.getByRole('button', { name: /^Pull-up/ })
-  await row.click()
-  await expectSheet('Pull-up')
+  await startSession(page)
+  await page.setViewportSize({ width: 1280, height: 300 })
+  const opener = page.getByRole('button', { name: 'RPE' })
+  await opener.click()
+  await expectSheet('RPE')
 
-  const dialog = page.getByRole('dialog', { name: 'Pull-up' })
+  const dialog = page.getByRole('dialog', { name: 'RPE' })
   const { x, y, width, height } = await box(dialog)
   expect(width).toBe(512)
   expect(x).toBe((1280 - 512) / 2)
-  expect(y).toBe((500 - height) / 2)
+  expect(y).toBe((300 - height) / 2)
   // The hold shape on all corners, the lower ones too.
   for (const corner of ['top-left', 'top-right', 'bottom-right', 'bottom-left']) {
     expect(await css(dialog, `border-${corner}-radius`)).not.toBe('0px')
@@ -126,7 +123,7 @@ test('a sheet is a dialog in the middle of the window that scrolls inside', asyn
 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
-  await expect(row).toBeFocused()
+  await expect(opener).toBeFocused()
 })
 
 test('a message with Undo floats at the bottom, clear of what is below it', async ({
@@ -153,22 +150,6 @@ test('a message with Undo floats at the bottom, clear of what is below it', asyn
   // It covers nothing that has to be reached: the check button still takes a click.
   await page.getByRole('button', { name: 'Log set' }).click()
   await expect(page.getByRole('button', { name: /^Set 1, 5/ })).toBeVisible()
-})
-
-test('a dialog ends above the message that it shows', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 450 })
-  await page.goto('/routines/new')
-  await page.getByRole('button', { name: 'Add exercise' }).click()
-  for (const name of ['Pull-up', 'Dip']) {
-    await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
-    await page.getByRole('button', { name: 'Create exercise' }).click()
-    await page.getByRole('button', { name: 'Add exercise' }).click()
-  }
-  await page.getByRole('button', { name: 'Archive Dip' }).click()
-
-  const dialog = await box(page.getByRole('dialog'))
-  const message = await box(page.getByRole('button', { name: 'Undo' }).locator('..'))
-  expect(dialog.y + dialog.height).toBeLessThanOrEqual(message.y)
 })
 
 test.describe('on an iOS device', () => {

@@ -24,10 +24,9 @@ async function start(user: UserEvent, rest?: [string, string]) {
   await addNewExercise(user, 'Pull-up', 'Reps')
   if (rest) {
     await user.click(screen.getByRole('button', { name: /^Pull-up/ }))
-    const sheet = screen.getByRole('dialog', { name: 'Pull-up' })
+    const sheet = screen.getByRole('region', { name: 'Pull-up' })
     await user.type(within(sheet).getByRole('textbox', { name: 'Rest from' }), rest[0])
     await user.type(within(sheet).getByRole('textbox', { name: 'Rest to' }), rest[1])
-    await user.click(within(sheet).getByRole('button', { name: 'Done' }))
   }
   await saveRoutine(user)
   await user.click(await screen.findByRole('button', { name: 'Start Pull day' }))
@@ -70,7 +69,7 @@ describe('the sidebar', () => {
 
     await user.click(within(nav()).getByRole('link', { name: 'Progress' }))
     await user.click(await screen.findByRole('link', { name: /^Pull-up/ }))
-    await heading('Pull-up')
+    await screen.findByRole('heading', { level: 2, name: 'Pull-up' })
     expect(current()?.textContent).toBe('Progress')
 
     await user.click(within(nav()).getByRole('link', { name: 'Settings' }))
