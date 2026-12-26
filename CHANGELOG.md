@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0](https://github.com/Noodleyy/truebeta/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* add hover styles and tooltips for mouse and keyboard ([#11](https://github.com/Noodleyy/truebeta/issues/11)) ([ef8ee36](https://github.com/Noodleyy/truebeta/commit/ef8ee368eff1c59c6de146c105ceb1343b0ec644))
+* edit a Routine in a panel beside the draft on desktop ([#146](https://github.com/Noodleyy/truebeta/issues/146)) ([6ecb3e9](https://github.com/Noodleyy/truebeta/commit/6ecb3e9e285bc63373579964c4ca09a5ca2df9ad))
+* give the app a desktop frame with a sidebar, a wide surface and dialogs ([#144](https://github.com/Noodleyy/truebeta/issues/144)) ([ae2eaaa](https://github.com/Noodleyy/truebeta/commit/ae2eaaa7e88f9bcc56b2d7e9b0445bf49df40193))
+* show About this app beside the settings on desktop ([#10](https://github.com/Noodleyy/truebeta/issues/10)) ([51b1c3a](https://github.com/Noodleyy/truebeta/commit/51b1c3a105629706323a32587ada44a80c4ea836)), refs [#142](https://github.com/Noodleyy/truebeta/issues/142)
+* show the Exercises beside the logging on desktop, with keyboard shortcuts ([#145](https://github.com/Noodleyy/truebeta/issues/145)) ([c6f5ff6](https://github.com/Noodleyy/truebeta/commit/c6f5ff6c4224ee3da358691137a4f65ea76aed20))
+* show the list beside the content in History and Progress on desktop ([#8](https://github.com/Noodleyy/truebeta/issues/8)) ([6a43466](https://github.com/Noodleyy/truebeta/commit/6a43466f1fd1b6166e21ae994d6632bef0b580ab))
+* show the week and the actions beside the Routines on desktop Home ([#9](https://github.com/Noodleyy/truebeta/issues/9)) ([be798de](https://github.com/Noodleyy/truebeta/commit/be798de8d800468741a1e29349f9b8e95ee7ea02))
+
+
+### Bug Fixes
+
+* show both dates on the time axis of the Progress charts ([#143](https://github.com/Noodleyy/truebeta/issues/143)) ([52321b9](https://github.com/Noodleyy/truebeta/commit/52321b9cb88884e2dbdc2220a6818af6a052e6c7)), refs [#133](https://github.com/Noodleyy/truebeta/issues/133)
+
 ## [0.2.0](https://github.com/Noodleyy/truebeta/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 
