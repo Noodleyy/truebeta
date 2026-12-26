@@ -60,7 +60,7 @@ export function HistoryScreen({
         </EmptyHint>
       )}
       {sessions !== undefined && sessions.length > 0 && routines && (
-        <ul aria-label="Sessions" className="flex flex-col gap-3">
+        <ul data-motion-list aria-label="Sessions" className="flex flex-col gap-3">
           {sessions.map((session) => {
             const routine = sessionRoutine(session, routines)
             return (

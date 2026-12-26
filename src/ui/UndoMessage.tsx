@@ -1,7 +1,9 @@
 import { Undo2 } from 'lucide-react'
-import { useId, type Ref } from 'react'
+import { useId, useLayoutEffect, useRef, type Ref } from 'react'
 import { Alert } from './Alert.tsx'
 import { IconButton } from './Button.tsx'
+import { easings, isScreenChanging, motionLevel } from './motion.ts'
+import { leavingBox, room } from './motionLists.ts'
 import { useSave } from './useSave.ts'
 import { cardClass } from './cardClass.ts'
 
@@ -18,9 +20,11 @@ export function UndoMessage({
 }) {
   const { error, save } = useSave()
   const messageId = useId()
+  const box = useMessageMotion(message)
   return (
     <>
       <div
+        ref={box}
         // Floats from 1024 px, and the screen then makes room below what it holds.
         data-floating={message === undefined ? undefined : true}
         className={
@@ -52,4 +56,54 @@ export function UndoMessage({
       {error && <Alert>{error}</Alert>}
     </>
   )
+}
+
+/**
+ * The message makes its own room and gives it back (docs/ui.md, "Motion"). From 1024 px it floats,
+ * so there it only fades. It goes by a copy: the box itself is at once what it was.
+ */
+function useMessageMotion(message: string | undefined) {
+  const box = useRef<HTMLDivElement>(null)
+  /** Of the message that is shown, for when it is gone. */
+  const picture = useRef<HTMLElement>(undefined)
+  const leaving = useRef<Element>(undefined)
+  const shown = useRef(message !== undefined)
+  useLayoutEffect(() => {
+    const element = box.current!
+    const changed = shown.current !== (message !== undefined)
+    shown.current = message !== undefined
+    const level = motionLevel()
+    const moves = changed && level !== 'off' && !isScreenChanging()
+    if (message === undefined) {
+      if (moves && picture.current) leaving.current = goOut(picture.current, element, level)
+      return
+    }
+    leaving.current?.remove()
+    if (moves) {
+      element.animate({ opacity: [0, 1] }, { duration: 150, easing: easings.calm })
+      if (level === 'full') element.animate(room(element), { duration: 250, easing: easings.calm })
+    }
+    const copy = element.cloneNode(true) as HTMLElement
+    copy.style.borderRadius = getComputedStyle(element).borderRadius
+    picture.current = copy
+  }, [message])
+  return box
+}
+
+function goOut(copy: HTMLElement, place: Element, level: 'full' | 'fade') {
+  const box = leavingBox(copy)
+  place.before(box)
+  const timing: KeyframeAnimationOptions = {
+    duration: level === 'full' ? 200 : 150,
+    easing: easings.calm,
+    fill: 'forwards',
+  }
+  const gone = copy.animate({ opacity: [1, 0] }, timing)
+  if (level === 'full') box.animate(room(box).reverse(), timing).onfinish = () => box.remove()
+  // Floating, it takes no room: nor may its box, which would add a gap.
+  else {
+    box.style.display = 'contents'
+    gone.onfinish = () => box.remove()
+  }
+  return box
 }

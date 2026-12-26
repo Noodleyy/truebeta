@@ -191,6 +191,7 @@ function ExerciseList({
     <>
       <Card
         as="ul"
+        data-motion-list
         aria-label="In this session"
         className="divide-y divide-edge"
         tone={beside ? 'card' : 'fill'}
