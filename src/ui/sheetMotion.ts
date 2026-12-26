@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject, type SyntheticEvent } from 'react'
+import { useLayoutEffect, useRef, type RefObject, type SyntheticEvent } from 'react'
 import { isScreenChanging, motionLevel } from './motion.ts'
 import './sheetMotion.css'
 
@@ -17,12 +17,15 @@ export function enter(dialog: HTMLDialogElement, kind: Kind) {
   if (motionLevel() === 'off' || isScreenChanging()) return
   dialog.dataset.enter = kind
   // Or a change of the level while it is open would start it again.
-  void movementsOver(dialog).then(() => delete dialog.dataset.enter)
+  void movementsOver(dialog).then(() => {
+    // Not while another one runs: Strict Mode closes and opens again, which starts it anew.
+    if (dialog.getAnimations().length === 0) delete dialog.dataset.enter
+  })
 }
 
 /**
  * React takes a closed dialog out of the page at once, so a copy of it leaves. Call it before that,
- * while the dialog still has what was typed and its place of scrolling.
+ * while the dialog still has what was typed and its place of scrolling. Returns the copy.
  */
 function leave(dialog: HTMLDialogElement, kind: Kind) {
   if (motionLevel() === 'off' || isScreenChanging()) return
@@ -58,36 +61,40 @@ function leave(dialog: HTMLDialogElement, kind: Kind) {
   copy.setAttribute('aria-hidden', 'true')
   copy.inert = true
   copy.dataset.leaving = kind
-  // In the top layer, without keeping anything from the app.
-  copy.popover = 'manual'
+  // From where it is, when it closes while still coming in.
+  const { translate } = getComputedStyle(dialog)
+  if (translate !== 'none') copy.style.translate = translate
 
-  // After React has changed the page. Still in it: it did not close (Strict Mode).
-  queueMicrotask(() => {
-    if (dialog.isConnected) return
-    document.body.append(copy)
-    copy.showPopover()
-    for (const [element, left, top] of scrolled) element.scrollTo(left, top)
-    void movementsOver(copy).then(() => copy.remove())
-  })
+  // In the top layer, without keeping anything from the app. Now, so that a sheet which opens in the
+  // same step comes over it.
+  copy.popover = 'manual'
+  document.body.append(copy)
+  copy.showPopover()
+  for (const [element, left, top] of scrolled) element.scrollTo(left, top)
+  void movementsOver(copy).then(() => copy.remove())
+  return copy
 }
 
 /** Lets the dialog in `ref` leave as a copy, when what renders it goes. */
 export function useLeaving(ref: RefObject<HTMLDialogElement | null>, kind: Kind) {
-  useLayoutEffect(
-    () => () => {
+  const copy = useRef<HTMLDialogElement>(undefined)
+  useLayoutEffect(() => {
+    // Set up again at once: it did not close (Strict Mode).
+    copy.current?.remove()
+    return () => {
       // Read now: a sheet can have made way for the panel and back since it was first rendered.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       const dialog = ref.current
-      if (dialog) leave(dialog, kind)
-    },
-    [ref, kind],
-  )
+      if (dialog) copy.current = leave(dialog, kind)
+    }
+  }, [ref, kind])
 }
 
 /**
  * For `onCancel`: Escape and Android's back would hide the dialog before its copy can be made, so
  * they close it the way a button does.
  */
-export function cancelled(event: SyntheticEvent<HTMLDialogElement>, close: () => void) {
+export function closeOnCancel(event: SyntheticEvent<HTMLDialogElement>, close: () => void) {
   // A file input inside tells of its own cancel. One that cannot be prevented ends in `onClose`.
   if (event.target !== event.currentTarget || !event.cancelable) return
   event.preventDefault()

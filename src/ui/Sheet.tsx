@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { cancelled, enter, useLeaving } from './sheetMotion.ts'
+import { closeOnCancel, enter, useLeaving } from './sheetMotion.ts'
 import { useBusy } from './useBusy.ts'
 import { IconButton } from './Button.tsx'
 
@@ -82,7 +82,7 @@ export function Sheet({
       ref={ref}
       aria-labelledby={titleId}
       data-sheet
-      onCancel={(event) => onClose && cancelled(event, onClose)}
+      onCancel={(event) => onClose && closeOnCancel(event, onClose)}
       // Fires for an Escape that could not be cancelled. A dialog that is open again (Strict Mode) did not really close.
       // Nor did one that made way for the panel, on crossing 1024 px.
       onClose={({ currentTarget }) => {

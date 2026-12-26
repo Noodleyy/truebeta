@@ -29,8 +29,10 @@
   animation: sheet-fade-in 150ms var(--ease-calm);
 }
 
+/* Without a movement of its own, a copy is gone at once. */
 dialog[data-leaving] {
   display: block;
+  animation: none;
 }
 
 dialog[data-leaving],
@@ -40,11 +42,6 @@ dialog[data-leaving]::backdrop {
 
 /* What came in with an animation of its own, such as the flash at a target, does not start again. */
 dialog[data-leaving] * {
-  animation: none;
-}
-
-/* A copy without a movement is gone at once. */
-dialog[data-leaving] {
   animation: none;
 }
 
