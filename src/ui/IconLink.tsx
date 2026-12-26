@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import type { LucideIcon } from 'lucide-react'
+import type { MouseEvent } from 'react'
 import { Link } from 'react-router'
 import { buttonClass, type ButtonVariant } from './buttonClass.ts'
 import { Tooltipped } from './Tooltipped.tsx'
@@ -12,6 +13,7 @@ export function IconLink({
   variant = 'quiet',
   state,
   wordOnDesktop = false,
+  onClick,
 }: {
   to: string
   name: string
@@ -21,6 +23,8 @@ export function IconLink({
   state?: unknown
   /** Shows the name beside the icon from 1024 px. */
   wordOnDesktop?: boolean
+  /** Before the link is followed: `preventDefault` keeps it from that. */
+  onClick?: (event: MouseEvent) => void
 }) {
   const desktop = useDesktop()
   return (
@@ -28,6 +32,7 @@ export function IconLink({
       <Link
         to={to}
         state={state}
+        {...(onClick && { onClick })}
         aria-label={name}
         className={clsx(
           buttonClass(variant),

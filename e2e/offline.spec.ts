@@ -83,6 +83,10 @@ test('every manifest is there offline', offline, async ({ page, context }) => {
     '/manifest-dark.webmanifest',
     '/manifest-pastel.webmanifest',
     '/manifest-pastel-dark.webmanifest',
+    '/manifest-firefox.webmanifest',
+    '/manifest-dark-firefox.webmanifest',
+    '/manifest-pastel-firefox.webmanifest',
+    '/manifest-pastel-dark-firefox.webmanifest',
   ]) {
     // From the page, so that the service worker answers.
     const name = await page.evaluate(async (url) => {

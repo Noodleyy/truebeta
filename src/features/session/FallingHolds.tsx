@@ -1,14 +1,17 @@
 import { clsx } from 'clsx'
 import type { RoutineColour } from '../../data/routineLook.ts'
 
-/** Each hold's Routine colour, where it falls and how late it starts. */
+/**
+ * Each hold's Routine colour, where it falls and how late it starts: not before 0.3 s, when the
+ * summary has slid in.
+ */
 const holds: { colour: RoutineColour; place: string }[] = [
-  { colour: 1, place: 'left-[8%]' },
-  { colour: 2, place: 'left-[24%] [animation-delay:0.3s]' },
-  { colour: 3, place: 'left-[39%] [animation-delay:0.1s]' },
-  { colour: 4, place: 'left-[55%] [animation-delay:0.45s]' },
-  { colour: 5, place: 'left-[70%] [animation-delay:0.2s]' },
-  { colour: 6, place: 'left-[86%] [animation-delay:0.35s]' },
+  { colour: 1, place: 'left-[8%] [animation-delay:0.3s]' },
+  { colour: 2, place: 'left-[24%] [animation-delay:0.6s]' },
+  { colour: 3, place: 'left-[39%] [animation-delay:0.4s]' },
+  { colour: 4, place: 'left-[55%] [animation-delay:0.75s]' },
+  { colour: 5, place: 'left-[70%] [animation-delay:0.5s]' },
+  { colour: 6, place: 'left-[86%] [animation-delay:0.65s]' },
 ]
 
 /**

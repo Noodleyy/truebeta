@@ -92,16 +92,27 @@ describe('the Palette and the mode', () => {
   })
 })
 
+const chrome = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile'
+const firefox = 'Mozilla/5.0 (Android 16; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0'
+
 // The manifest colours the system bars of the installed app, the theme colours those of a tab.
 describe.each([
-  ['Sunset', 'light', '/manifest.webmanifest', '#fbf5f7'],
-  ['Sunset', 'dark', '/manifest-dark.webmanifest', '#150c22'],
-  ['Pastel', 'light', '/manifest-pastel.webmanifest', '#f8f8fb'],
-  ['Pastel', 'dark', '/manifest-pastel-dark.webmanifest', '#12131b'],
-] as const)('the system bars of %s in %s', (palette, mode, file, surface) => {
+  ['Chrome', chrome, 'Sunset', 'light', '/manifest.webmanifest', '#fbf5f7'],
+  ['Chrome', chrome, 'Sunset', 'dark', '/manifest-dark.webmanifest', '#150c22'],
+  ['Chrome', chrome, 'Pastel', 'light', '/manifest-pastel.webmanifest', '#f8f8fb'],
+  ['Chrome', chrome, 'Pastel', 'dark', '/manifest-pastel-dark.webmanifest', '#12131b'],
+  ['Firefox', firefox, 'Sunset', 'light', '/manifest-firefox.webmanifest', '#fbf5f7'],
+  ['Firefox', firefox, 'Sunset', 'dark', '/manifest-dark-firefox.webmanifest', '#150c22'],
+  ['Firefox', firefox, 'Pastel', 'light', '/manifest-pastel-firefox.webmanifest', '#f8f8fb'],
+  ['Firefox', firefox, 'Pastel', 'dark', '/manifest-pastel-dark-firefox.webmanifest', '#12131b'],
+] as const)('the system bars in %s', (_browser, userAgent, palette, mode, file, surface) => {
   const other = mode === 'light' ? 'dark' : 'light'
 
-  it('follow the phone', async () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
+  })
+
+  it(`follow the phone to ${palette} in ${mode}`, async () => {
     const phone = fakePhone(other)
     const { user } = renderApp('/settings')
     await user.click(choice('Palette', palette))
@@ -112,7 +123,7 @@ describe.each([
     expect(themeColours()[mode === 'light' ? 0 : 1]).toBe(surface)
   })
 
-  it('follow the chosen mode, whatever the phone says', async () => {
+  it(`follow the choice of ${palette} in ${mode}, whatever the phone says`, async () => {
     const phone = fakePhone(other)
     const { user } = renderApp('/settings')
     await user.click(choice('Palette', palette))
