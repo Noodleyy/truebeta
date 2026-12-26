@@ -9,7 +9,8 @@ const set = (number: number) =>
   })
 
 describe('the focus on a Set that is logged with the keyboard', () => {
-  it('stays on the Set with the same number when the next Exercise comes', async () => {
+  // The same button, so that a screen reader hears its new name and no new button.
+  it('stays on the same button when the next Exercise comes, which is another list', async () => {
     const { user } = renderApp('/')
     await startRoutine(user, 'Pull day')
     await addNewExercise(user, 'Pull-up', 'Reps')
@@ -22,10 +23,16 @@ describe('the focus on a Set that is logged with the keyboard', () => {
       await screen.findByRole('button', { name: `Set ${number}, 5 reps` })
     }
 
-    set(3).focus()
+    const third = set(3)
+    const listName = () =>
+      screen.getByRole('group', { name: 'Sets' }).getAttribute('data-motion-list')
+    const pullUp = listName()
+    third.focus()
     await user.keyboard('{Enter}')
 
     await screen.findByRole('heading', { level: 1, name: 'Row' })
-    await waitFor(() => expect(document.activeElement).toBe(set(3)))
+    await waitFor(() => expect(third.getAttribute('aria-label')).toBe('Set 3, empty'))
+    expect(document.activeElement).toBe(third)
+    expect(listName()).not.toBe(pullUp)
   })
 })

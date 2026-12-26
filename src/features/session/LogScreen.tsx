@@ -1,7 +1,6 @@
 import { Check, Eraser } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { restAfter, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
@@ -108,7 +107,6 @@ function SessionLogger({
   const [draft, setDraft] = useState<{ place: string; text: string; measured?: number }>()
   const { error, save } = useSave()
   const undoButton = useRef<HTMLButtonElement>(null)
-  const setList = useRef<HTMLDivElement>(null)
   // A Set was chosen by hand and is not on screen yet.
   const choosing = useRef(false)
   const holdTimer = useHoldTimer()
@@ -231,7 +229,7 @@ function SessionLogger({
       }
       await transitionWithin(moveNameTo(next), async () => {
         await store()
-        showPlace(next)
+        setPosition(next)
       })
     })
   }
@@ -241,17 +239,6 @@ function SessionLogger({
     const to = session.exercises.findIndex((each) => each.id === sessionExerciseId)
     if (to === exerciseIndex) return 'set'
     return to > exerciseIndex ? 'to-right' : 'to-left'
-  }
-
-  /** Shows a place. Another Exercise has a list of its own: the focus stays on the same Set in it. */
-  const showPlace = (place: Position) => {
-    if (place.sessionExerciseId === current.id) return setPosition(place)
-    // Not the button that adds a Set: Enter there would add one.
-    const buttons = () =>
-      Array.from(setList.current?.querySelectorAll<HTMLElement>('[data-shortcuts="set"]') ?? [])
-    const focused = buttons().findIndex((button) => button === document.activeElement)
-    flushSync(() => setPosition(place))
-    buttons()[focused]?.focus()
   }
 
   /** Another Set of this Exercise, chosen by hand. */
@@ -364,9 +351,7 @@ function SessionLogger({
         {value === undefined && <Alert>Enter a whole number, at least 1.</Alert>}
 
         <SetList
-          // Another Exercise has another list, not a changed one.
-          key={current.id}
-          ref={setList}
+          sessionExerciseId={current.id}
           sets={current.sets}
           selected={position.set}
           selectedRef={selectedSet}

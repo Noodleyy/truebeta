@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test'
 import { expect, goOnWithoutInstalling, test } from './fixtures.ts'
-import { createExercise, editingPart, finishPrescription, isDesktop } from './layout.ts'
+import {
+  createExercise,
+  editingPart,
+  finishPrescription,
+  isDesktop,
+  openExercises,
+} from './layout.ts'
 
 /** What moved: the View Transitions that started within the screen, and the Sets that popped. */
 interface Seen {
@@ -50,6 +56,12 @@ const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: S
 const moves = async (page: Page) => (await seen(page)).transitions.map(({ move }) => move)
 const set = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const logSet = (page: Page) => page.getByRole('button', { name: 'Log set' })
+
+/** Time for an animation that is about to start to say so. */
+const twoFrames = (page: Page) =>
+  page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  )
 
 /** Waits until a View Transition is over. */
 const settled = (page: Page) => expect(page.locator('html')).not.toHaveAttribute('data-move', /./)
@@ -141,6 +153,27 @@ test('logging a Set moves the screen on, to the next Set and the next Exercise',
   expect(await moves(page)).toEqual(['set', 'set'])
 })
 
+test('another Exercise on screen does not pop its logged Sets', async ({ page }) => {
+  await watchMovement(page)
+  await startSession(page)
+  await logSet(page).click()
+  await settled(page)
+
+  // To an Exercise without a logged Set, and back.
+  for (const name of ['Row', 'Pull-up']) {
+    await openExercises(page)
+    await page
+      .getByRole('list', { name: 'In this session' })
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .click()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  }
+
+  await expect(set(page, 'Set 1, 5 reps')).toBeVisible()
+  await twoFrames(page)
+  expect((await seen(page)).pops).toEqual(isDesktop(page) ? [] : ['Set 1, 5 reps'])
+})
+
 test('a Set logged during the movement is stored in its own place', async ({ page }) => {
   await watchMovement(page)
   await startSession(page)
@@ -210,9 +243,7 @@ test('without View Transitions, and with reduced motion, a Set is logged as ever
   // Nor does it pop when movement is allowed later.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'off')
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  )
+  await twoFrames(page)
   expect((await seen(page)).pops).toEqual([])
 
   await page.addInitScript(() => {

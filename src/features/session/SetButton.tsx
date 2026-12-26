@@ -6,6 +6,7 @@ import { shortcutTarget } from './shortcutTarget.ts'
 /** A place for a Set, with the outline of a hold (docs/ui.md). */
 export function SetButton({
   ref,
+  sessionExerciseId,
   colour,
   name,
   logged,
@@ -14,6 +15,8 @@ export function SetButton({
   children,
 }: {
   ref?: Ref<HTMLButtonElement> | undefined
+  /** Whose Set it shows now: the same button goes on to show that of another Exercise. */
+  sessionExerciseId: string
   /** Which of the three Palette colours, in turn. */
   colour: 1 | 2 | 3
   name: string
@@ -22,13 +25,13 @@ export function SetButton({
   onClick: () => void
   children: ReactNode
 }) {
-  // It pops when it becomes logged while on screen, not when it appears logged.
-  const [wasLogged, setWasLogged] = useState(logged)
+  // It pops when its Set becomes logged while on screen, not when it appears logged.
+  const [shown, setShown] = useState({ sessionExerciseId, logged })
   const [pops, setPops] = useState(false)
-  if (wasLogged !== logged) {
-    setWasLogged(logged)
+  if (shown.sessionExerciseId !== sessionExerciseId || shown.logged !== logged) {
+    setShown({ sessionExerciseId, logged })
     // Not kept for later: without the movement now, there is none when the level changes.
-    setPops(logged && motionLevel() === 'full')
+    setPops(shown.sessionExerciseId === sessionExerciseId && logged && motionLevel() === 'full')
   }
   return (
     <button
