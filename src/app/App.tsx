@@ -13,12 +13,13 @@ import { HistoryRoute } from './HistoryRoute.tsx'
 import { ProgressRoute } from './ProgressRoute.tsx'
 import { useAppearanceOnPage } from './appearance.ts'
 import { RunningTimer } from './RunningTimer.tsx'
+import { connectScreenTransitions } from './screenTransitions.ts'
 import { useCheckForUpdates } from './useCheckForUpdates.ts'
 import { InstallCard } from '../features/install/InstallCard.tsx'
 import { InstallSetting } from '../features/install/InstallSetting.tsx'
 
 function createAppRouter() {
-  return createBrowserRouter([
+  const router = createBrowserRouter([
     {
       element: <AppShell />,
       children: [
@@ -47,6 +48,8 @@ function createAppRouter() {
       ],
     },
   ])
+  connectScreenTransitions(router)
+  return router
 }
 
 export function App() {
