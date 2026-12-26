@@ -12,6 +12,7 @@ How this repo tests. Decided in [Testing stack and coverage rules](https://githu
 ## Where tests live
 
 - Unit and component tests sit next to the code they test: `Foo.tsx` + `Foo.test.tsx`.
+- Tests of the deploy tools sit next to them in `hosting/`. They are outside the coverage gate, which is about the app.
 - End-to-end tests live in `e2e/` at the repo root as `*.spec.ts`.
 
 ## Playwright projects

@@ -22,6 +22,8 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
    - Browsers and system packages are not cached, and the Playwright container image is not used: Dependabot does not appear to update `container:` images. Decided in [Speed up the Playwright browser install in CI](https://github.com/Noodleyy/truebeta/issues/61).
 3. **e2e**: passes only when every shard passed. The ruleset on `main` requires this job, so shards can be added or renamed without changing the ruleset. It runs even after a failure or a cancel, because GitHub counts a skipped job as passed.
 
+4. **dev-site**: on a push to `main` only, after `checks` and `e2e` passed, calls `deploy-dev.yml`.
+
 - Coverage is a gate only; its summary goes to the job summary. No coverage data is sent to an outside service (no Codecov).
 - **PR title check** (`pr-title.yml`, a workflow of its own so that editing a title does not rerun CI): an inline step, no third-party action, on `pull_request` types `opened`, `edited`, `synchronize`, `reopened`. It reads the title through `env` (never interpolated into the script) and matches it against Conventional Commits.
 - The repo is public, so Actions minutes are free. The ruleset on `main` blocks a merge until `checks`, `e2e` and `conventional-commit` have passed. Renaming one of those jobs blocks every merge until the ruleset is changed too.
@@ -47,6 +49,15 @@ Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21)
 - The upload key is the GitHub Actions secret `STATICHOST_API_KEY`, passed only to the upload step.
 - Success is `201`. statichost.eu has also answered `504` for an upload that did arrive, so after a `504` or no answer the workflow waits up to 10 minutes for the live start page to match the build. If it already matched before the upload (a redeploy of the live release), the workflow fails, as it cannot tell. Any other status fails. Nothing is uploaded twice.
 - The host's upload script is not downloaded and run at deploy time: commit a reviewed copy, or call the upload endpoint directly.
+
+## Dev site workflow (`deploy-dev.yml`)
+
+- Called by `ci.yml`, so it deploys the commit that just passed. It cannot be started by hand: rerun CI on `main` instead.
+- Runs `npm ci` and `vite build --mode azure-dev`, and uploads the output to the production environment of the Azure Static Web App (`docs/deployment.md`, *Dev and try-out sites*).
+- A run for a commit that is no longer the head of `main` uploads nothing, so a slow or repeated run cannot put an older version back.
+- The token is the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`, passed only to the upload step.
+- The upload uses `@azure/static-web-apps-cli`, pinned to an exact version in `package.json`. It works with install scripts off (ADR 0001): only its Azure sign-in needs one (`keytar`), which a deploy with a token never reaches.
+- **Not covered by the lockfile**: the CLI downloads Microsoft's `StaticSitesClient` program at run time, the version Microsoft marks as stable that day, with no 7-day wait. Its checksum comes from the same place as the program, so it only catches a broken download.
 
 ## Workflow hardening
 

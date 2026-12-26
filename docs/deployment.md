@@ -66,6 +66,22 @@ Sent alongside the CSP:
 - Not chosen: GitHub Pages (paid for a private repo, no custom headers).
 - Hosting does not need the repo to be public. Whether to open-source it is a separate, later decision.
 
+## Dev and try-out sites
+
+A place to try the app on a real phone before a release, on **Azure Static Web Apps** (plan Free), beside the live site. Decided in [Dev site on Azure](https://github.com/Noodleyy/truebeta/issues/28).
+
+| Site | Azure environment | Installs as | Gets updated |
+| --- | --- | --- | --- |
+| Dev | production | TrueBeta Dev | by GitHub Actions, after each push to `main` with green CI |
+| Try-out | a named preview | TrueBeta Try-out | from a PC, with `npm run deploy:dev` (`docs/development.md`) |
+
+- Every environment has an origin of its own, so its own data and its own installed app. Test data only.
+- Open to anyone with the link, without a login, but hidden from search engines (`X-Robots-Tag: noindex`).
+- The build is the live one with another name and icon (`hosting/icons/`), from the Vite modes `azure-dev` and `azure-tryout`. In place of `_headers` and `_redirects` it has a `staticwebapp.config.json`, generated from `security-headers.ts`: the same headers, the fallback to `index.html` (not for a missing file in `assets/`), and long caching for `assets/` only.
+- A prototype gets that file with the headers only, and without the CSP, because its scripts are inside its HTML.
+- The plan has **3 preview environments** at once; Standard has 10. A preview stays until it is deleted: in the Azure portal, the Static Web App, *Environments*.
+- **One deployment token opens every environment**, the dev site included. Azure does not keep a PC off the dev site; `npm run deploy:dev` and the rule in `AGENTS.md` do.
+
 ## Going live
 
 - GitHub Flow: merging a PR to `main` puts nothing live. Merging the release-please release PR does: that version is built and deployed.

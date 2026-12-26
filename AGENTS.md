@@ -20,7 +20,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Code structure
 
-Feature folders in five layers with one-way imports, checked by ESLint. Read `docs/adr/0007-feature-folders-with-one-way-imports.md` before adding or moving a file. Tests of one feature sit beside it; tests that cross features sit in `src/app/`, and shared test helpers in `src/test/`.
+Feature folders in five layers with one-way imports, checked by ESLint. Read `docs/adr/0007-feature-folders-with-one-way-imports.md` before adding or moving a file. Build and deploy tools for the dev and try-out sites are in `hosting/`, outside those layers. Tests of one feature sit beside it; tests that cross features sit in `src/app/`, and shared test helpers in `src/test/`.
 
 ## Testing
 
@@ -48,7 +48,9 @@ CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `d
 
 ## Deployment
 
-Origin, routing, CSP coding rules, the host, and how releases go live: see `docs/deployment.md`. Testing on an Android phone: see `docs/development.md`.
+Origin, routing, CSP coding rules, the host, how releases go live, and the dev and try-out sites: see `docs/deployment.md`. Testing on an Android phone, and try-out deploys: see `docs/development.md`.
+
+Agents may deploy to preview environments with `npm run deploy:dev`, without asking, under a name of their own (such as `ticket28`) when others may be working. Never to the dev site or the live site: no `swa deploy` by hand, no other use of the token.
 
 ## Shipping after `/implement`
 

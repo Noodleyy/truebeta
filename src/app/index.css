@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Tailwind reads every file for class names. These are build and deploy tools. */
+@source not '../../hosting';
 
 /*
  * Nunito (OFL-1.1), served by the app itself. Only these two subsets: latin-ext because Exercise
