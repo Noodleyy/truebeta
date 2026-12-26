@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Tailwind reads every file for class names. These are build and deploy tools. */
+@source not '../../hosting';
 
 /*
  * Nunito (OFL-1.1), served by the app itself. Only these two subsets: latin-ext because Exercise
@@ -363,6 +365,32 @@
 
   :focus-visible {
     outline: 2px solid var(--color-accent);
+  }
+}
+
+/*
+ * What can be clicked reacts to a mouse (docs/ui.md): a shade of its own text colour over it, so
+ * there is no new colour. Also on the filled shape inside it, which would hide it.
+ */
+@layer base {
+  :where(
+    a[href],
+    button,
+    summary,
+    select,
+    label:has(> input:is([type='radio'], [type='checkbox'])),
+    input:is([type='radio'], [type='checkbox'])
+  ):where(:not(:disabled, [aria-disabled='true'])) {
+    cursor: pointer;
+
+    @media (hover: hover) {
+      &:hover,
+      &:hover > .routine-shape {
+        --hover-shade: color-mix(in srgb, currentColor 8%, transparent);
+
+        background-image: linear-gradient(var(--hover-shade), var(--hover-shade));
+      }
+    }
   }
 }
 

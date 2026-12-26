@@ -3,16 +3,14 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { requestPersistenceAtStart } from '../data/storage.ts'
 import { paths } from '../domain-ui/routes.ts'
-import { HistoryScreen } from '../features/history/HistoryScreen.tsx'
 import { HomeScreen } from '../features/home/HomeScreen.tsx'
-import { ExerciseProgressScreen } from '../features/progress/ExerciseProgressScreen.tsx'
-import { ProgressScreen } from '../features/progress/ProgressScreen.tsx'
 import { EditRoutineScreen, NewRoutineScreen } from '../features/routine/RoutineScreen.tsx'
 import { LogScreen } from '../features/session/LogScreen.tsx'
-import { SummaryScreen } from '../features/session/SummaryScreen.tsx'
 import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
 import { AppShell } from './AppShell.tsx'
+import { HistoryRoute } from './HistoryRoute.tsx'
+import { ProgressRoute } from './ProgressRoute.tsx'
 import { useAppearanceOnPage } from './appearance.ts'
 import { RunningTimer } from './RunningTimer.tsx'
 import { useCheckForUpdates } from './useCheckForUpdates.ts'
@@ -25,13 +23,24 @@ function createAppRouter() {
       element: <AppShell />,
       children: [
         { path: paths.home(), element: <HomeScreen installCard={<InstallCard />} /> },
-        { path: paths.history(), element: <HistoryScreen /> },
-        { path: paths.progress(), element: <ProgressScreen /> },
-        { path: paths.exerciseProgress(':id'), element: <ExerciseProgressScreen /> },
+        // One screen for a list and its items, which stand side by side from 1024 px.
+        {
+          element: <HistoryRoute />,
+          children: [
+            { path: paths.history(), element: null },
+            { path: paths.summary(':id'), element: null },
+          ],
+        },
+        {
+          element: <ProgressRoute />,
+          children: [
+            { path: paths.progress(), element: null },
+            { path: paths.exerciseProgress(':id'), element: null },
+          ],
+        },
         { path: paths.newRoutine(), element: <NewRoutineScreen /> },
         { path: paths.routine(':id'), element: <EditRoutineScreen /> },
         { path: paths.session(':id'), element: <LogScreen /> },
-        { path: paths.summary(':id'), element: <SummaryScreen /> },
         { path: paths.settings(), element: <SettingsScreen installSetting={<InstallSetting />} /> },
         { path: paths.about(), element: <AboutScreen /> },
         { path: '*', element: <Navigate to={paths.home()} replace /> },

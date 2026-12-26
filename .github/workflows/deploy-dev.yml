@@ -1,0 +1,62 @@
+# Deploys main to the dev site on Azure (docs/ci.md). Called by ci.yml once its checks passed.
+name: Deploy dev
+
+on:
+  workflow_call:
+    secrets:
+      AZURE_STATIC_WEB_APPS_API_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # A run whose CI was slow, or one that was rerun, must not put an older main back. It is stopped
+  # here, before the queue: GitHub keeps one waiting run per group, and it would take that place.
+  head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      current: ${{ steps.compare.outputs.current }}
+    steps:
+      - id: compare
+        # For `pipefail`: a failed lookup must not pass as "main has moved on".
+        shell: bash
+        run: |
+          head=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          test -n "$head"
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has moved on to $head; its own run deploys it."
+          fi
+
+  deploy:
+    needs: head
+    if: needs.head.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One upload at a time.
+    concurrency:
+      group: deploy-dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          check-latest: true
+      - run: npm ci
+      - run: npm run build -- --mode azure-dev
+      - name: Upload to Azure Static Web Apps
+        env:
+          SWA_CLI_DEPLOYMENT_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+        run: |
+          # Without a token the CLI would wait for someone to sign in to Azure.
+          test -n "$SWA_CLI_DEPLOYMENT_TOKEN"
+          test -f dist/staticwebapp.config.json
+          # From outside the checkout: the CLI refuses to start inside what it uploads.
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/node_modules/.bin/swa" deploy "$GITHUB_WORKSPACE/dist" \
+            --env production --swa-config-location "$GITHUB_WORKSPACE/dist"

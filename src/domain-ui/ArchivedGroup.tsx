@@ -11,10 +11,13 @@ import { useSave } from '../ui/useSave.ts'
 export function ArchivedGroup({
   kind,
   items,
+  markedId,
 }: {
   kind: Kind
   /** With `to` when there is something left to look at. */
   items: { id: string; name: string; to?: string | undefined }[]
+  /** The one that stands beside the list. */
+  markedId?: string | undefined
 }) {
   const { restore } = usePutAway()
   const { error, save } = useSave()
@@ -27,7 +30,11 @@ export function ArchivedGroup({
             {to === undefined ? (
               <span className="min-w-0 flex-1 px-4 py-2 break-words">{name}</span>
             ) : (
-              <ListLink to={to} className="min-w-0 flex-1 break-words">
+              <ListLink
+                to={to}
+                aria-current={id === markedId ? 'true' : undefined}
+                className="min-w-0 flex-1 break-words"
+              >
                 {name}
               </ListLink>
             )}

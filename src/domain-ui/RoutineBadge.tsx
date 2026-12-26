@@ -3,6 +3,7 @@ import { Shapes } from 'lucide-react'
 import type { ComponentProps, Ref } from 'react'
 import type { RoutineColour, RoutineIcon } from '../data/routineLook.ts'
 import { routineIconLooks } from './routineIcons.ts'
+import { Tooltipped } from '../ui/Tooltipped.tsx'
 
 /**
  * A Routine's icon on its Routine colour. Decorative: the name next to it says which Routine it is.
@@ -41,14 +42,16 @@ export function RoutineBadgeButton({
   ref?: Ref<HTMLButtonElement>
 }) {
   return (
-    <button
-      ref={ref}
-      type="button"
-      aria-label={name}
-      onClick={onClick}
-      className="shrink-0 cursor-pointer rounded-hold"
-    >
-      <RoutineBadge {...badge} outline="rounded-[inherit]" />
-    </button>
+    <Tooltipped text={name}>
+      <button
+        ref={ref}
+        type="button"
+        aria-label={name}
+        onClick={onClick}
+        className="shrink-0 cursor-pointer rounded-hold"
+      >
+        <RoutineBadge {...badge} outline="rounded-[inherit]" />
+      </button>
+    </Tooltipped>
   )
 }

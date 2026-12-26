@@ -9,6 +9,8 @@ You are the **orchestrator** of one spec. Subagents write all code; you read sta
 
 **GitHub is the only state.** Derive everything from issues and PRs, never from memory of an earlier run. That makes a run resumable: after a crash or a usage limit, the same command picks up where it stopped.
 
+**Every agent runs on Sonnet 5.6**: pass `model: "sonnet"` each time you start one, for building, reviewing or repairing. Tell an agent that gets no brief to do the same for the agents it starts.
+
 ## 1. Read the task graph
 
 List the spec's tickets with `gh api repos/{owner}/{repo}/issues/<spec>/sub_issues`, falling back to open issues that name the spec under *Parent*. For each open ticket get its labels, its comments, its blockers (`docs/agents/issue-tracker.md`, *Blocking*) and its PR, then put it in exactly one state, the first that fits:
@@ -28,9 +30,11 @@ Done when every open ticket has one state. Show the user the table once at the s
 
 ## 2. Dispatch
 
-Run at most **3 building agents** at once. Pick first the ticket that unblocks the most others; prefer tickets that touch different screens.
+Run at most **3 building agents** at once. Pick first the ticket that unblocks the most others.
 
-For each ticket: claim it (`gh issue edit <n> --add-assignee @me`), then start a background `general-purpose` agent with `isolation: "worktree"`. Its prompt holds only pointers:
+Avoid building tickets that share files at the same time: the second one to merge has to merge `main` and wait for CI again. Before each dispatch, work out from the ticket and the code which files it will change, and compare them with the running tickets and the changed files of the open PRs. Of the tickets you could start, take one that shares none. If all of them share files, start the one that shares the fewest: an empty slot costs more than a second CI run.
+
+For each ticket: claim it (`gh issue edit <n> --add-assignee @me`), then start a background `general-purpose` agent with `isolation: "worktree"` and `model: "sonnet"`. Its prompt holds only pointers:
 
 - the ticket number and the spec number;
 - the base: `origin/main`, or the branch of the PR it stacks on;

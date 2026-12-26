@@ -41,8 +41,9 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 
 - Mobile first: base styles target the phone, and `min-width` breakpoints widen from there.
 - Desktop layout starts at 1024 px, Tailwind's `lg` (64rem). Below it the app is one centred column; what it shows from there: see `docs/screens.md`.
-- A screen with a second column passes `aside` to `Screen` (20rem beside the column of 42rem), and `false` below 1024 px, so that its content stays mounted. `wideAside` makes it 24rem. It stands below the header. A `Sheet` inside `InPanel` is a section of that panel instead of a dialog, so one component serves both layouts.
+- A screen with a second column passes `aside` to `Screen` (20rem beside the column of 42rem), and `false` below 1024 px, so that its content stays mounted. `wideAside` makes it 24rem. It stands below the header; what lies above both columns goes in `above`. A `Sheet` inside `InPanel` is a section of that panel instead of a dialog, so one component serves both layouts.
 - What is only widths, columns or hover is CSS (`lg:`). React asks `useDesktop` (`src/ui/useDesktop.ts`) only where the content differs, and never swaps a screen on it: crossing 1024 px keeps the screen mounted.
+- A screen that is a part of another, such as the summary beside History, takes its heading level and its document title from `PartContext` (`src/domain-ui/Screen.tsx`). The `<main>` is around the parts (`src/app/ListDetail.tsx`), so that neither part mounts anew at 1024 px.
 - Desktop styles of a screen also need the frame around it (`in-data-frame:`), which the iOS install screen does not have.
 - Touch targets are at least 44×44 CSS px.
 - Use `rem` for type and spacing, so the user's font-size setting is respected.
@@ -59,6 +60,19 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 - Before any new UI library ships, check it against the CSP: it must not inject `<style>` elements. The Playwright CSP test proves this.
 
 Keyboard shortcuts exist on the logging screen only (`docs/screens.md`). What a shortcut works on carries `data-shortcuts`; a new control gets it only when its own keys may be taken away.
+
+## Hover
+
+With a mouse, everything that can be clicked gets a pointer cursor and a small change of shade: 8% of its own text colour over it, so there is no new colour. One rule in `src/app/index.css` does it for links, buttons, `<summary>`, `<select>`, radios and checkboxes, so a new control needs nothing. A disabled one does not react. Nothing moves, and nothing is shown or reachable by hover only. It goes by the input device (`@media (hover: hover)`), not the width.
+
+## Tooltips
+
+Every button that shows only an icon at that moment tells its accessible name in a tooltip, at any width. A button with a word has none.
+
+- `src/ui/Tooltipped.tsx` wraps the button. `Button`, `IconButton` and `IconLink` bring it, so a screen gets it by using them; any other icon-only control wraps itself in it.
+- React Aria's tooltip, not the `title` attribute: after 500 ms under a mouse, at once when Tab or an arrow key moves the focus to the button, never on touch. Escape takes it away. Focus that the app or the browser places, such as on the Close button of a dialog that opens, shows none, so that one Escape still closes the dialog.
+- It stands in the `<dialog>`, `<nav>` or `<main>` of its button, in the browser's top layer. Inside a dialog, the Escape that closes it leaves the dialog open.
+- The handle that drags a row lets the mouse through to the row, so its tooltip shows on keyboard focus only.
 
 ## Icons
 

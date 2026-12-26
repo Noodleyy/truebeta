@@ -12,6 +12,7 @@ How this repo tests. Decided in [Testing stack and coverage rules](https://githu
 ## Where tests live
 
 - Unit and component tests sit next to the code they test: `Foo.tsx` + `Foo.test.tsx`.
+- Tests of the deploy tools sit next to them in `hosting/`. They are outside the coverage gate, which is about the app.
 - End-to-end tests live in `e2e/` at the repo root as `*.spec.ts`.
 
 ## Playwright projects
@@ -31,12 +32,21 @@ From 1024 px the app has the desktop layout (`docs/screens.md`), so Firefox desk
 
 - There is one set of specs for both. The steps that differ per layout are helpers in `e2e/layout.ts`.
 - In the Routine editor a sheet of the phone layout is a part of the panel (region "Editing"), so the component test steps look for either.
-- What only the desktop layout has goes in `e2e/desktop-*.spec.ts`, which the mobile projects skip. CSS (widths, columns, hover) is tested there alone.
+- What only the desktop layout has goes in `e2e/desktop-*.spec.ts`, which the mobile projects skip. CSS (widths, columns, hover) is tested there alone. So are tooltips under a mouse and on touch: `e2e/desktop-tooltips.spec.ts`, whose smoke test opens one under the CSP.
 - `e2e/desktop-boundary.spec.ts` crosses 1024 px and back with things typed, open and running. A change that adds such state adds its case.
+- In the desktop layout, find what stands beside a list by its level 2 heading: the list has the level 1.
 - A test of a touch screen at desktop width is tagged `@touch` and runs in Desktop Chrome only, with `hasTouch` and `isMobile`: that gives `hover: none` and `pointer: coarse`.
+- A component test that hovers moves the pointer from elsewhere first (`user.hover(document.body)`): React Aria only then knows it is a mouse.
 - In component tests jsdom is a phone; `renderApp(path, { desktop: true })` asks for the desktop layout, and returns `resize` to cross 1024 px.
 
 Offline/PWA tests (precache, opening offline, data surviving a reload) run only in Chromium, the only Playwright browser with full service worker support. Playwright's WebKit is not real iOS Safari: the 7-day storage limit, Home Screen install and `persist()` cannot be tested there. Manual testing on a real iOS device is parked: there is no device to test on.
+
+## Running Playwright locally
+
+The full suite runs in CI only. Locally, run the specs your change affects, with 2 workers: `npm run e2e -- e2e/routines.spec.ts --workers=2`. The default is half the cores of the PC, and with several worktrees testing at once that makes tests time out.
+
+- Affected are the specs that visit a screen you changed, or that use a helper you changed (`e2e/layout.ts`, `e2e/fixtures.ts`). When that is most of them, run a few and leave the rest to CI.
+- Add `--project=firefox-desktop --project=mobile-chrome` for one browser per layout. Run another project only when the change is about that browser, and `desktop-chrome` for a `@touch` test, which runs nowhere else.
 
 `playwright.config.ts` derives the port from the path of the checkout, so worktrees can run Playwright at the same time.
 

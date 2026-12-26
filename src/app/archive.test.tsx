@@ -42,7 +42,8 @@ describe('tidying up Routines', () => {
     await click(user, 'Delete routine')
 
     await heading('Home')
-    expect(screen.getByRole('status').textContent).toBe('Pull day deleted')
+    // By its text: the empty Home has a second status line, once it knows that it is empty.
+    expect(screen.getByText('Pull day deleted').getAttribute('role')).toBe('status')
     expect(screen.queryByRole('link', { name: 'Pull day' })).toBeNull()
     expect(screen.queryByText('Archived')).toBeNull()
 

@@ -10,6 +10,7 @@ import {
 } from 'react-aria-components'
 import { buttonClass } from './buttonClass.ts'
 import { cardClass, type CardTone } from './cardClass.ts'
+import { Tooltipped } from './Tooltipped.tsx'
 
 /**
  * A list to put in order, by dragging its handle or with the keyboard (docs/ui.md). React Aria
@@ -67,9 +68,12 @@ export function ReorderList<T extends { id: string; name: string }>({
             'lg:has-aria-[current=true]:bg-fill lg:has-aria-[current=true]:shadow-[inset_4px_0_0_var(--color-accent)] forced-colors:has-aria-[current=true]:underline',
           )}
         >
-          <Button slot="drag" className={buttonClass('quiet')}>
-            <GripVertical aria-hidden className="size-6" />
-          </Button>
+          {/* React Aria names the handle itself, "Drag" and the row. */}
+          <Tooltipped text={`Drag ${item.name}`} pressable>
+            <Button slot="drag" className={buttonClass('quiet')}>
+              <GripVertical aria-hidden className="size-6" />
+            </Button>
+          </Tooltipped>
           {children ? (
             children(item)
           ) : (

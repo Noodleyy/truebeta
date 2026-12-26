@@ -6,7 +6,7 @@ The v0.1 screens and how they behave. Decided in [Mobile-first screens and loggi
 
 - **Simple enough for anyone, without technical knowledge.** One thing at a time, one obvious main button per screen. Details sit behind a button.
 - **Icons first, little text.** Actions and tabs show an icon without a visible word. The [desktop layout](#desktop-layout) has room for more words.
-- Every icon-only control has an accessible name (`docs/ui.md`), so those names still need translating if the app ever gets a second language.
+- Every icon-only control has an accessible name (`docs/ui.md`), so those names still need translating if the app ever gets a second language. A mouse or the keyboard shows it in a tooltip.
 - Text stays where an icon cannot carry the meaning: names, values with their unit, screen and sheet titles, form labels, and the backup choices.
 
 ## Navigation
@@ -28,6 +28,19 @@ Decided in [the desktop frame](https://github.com/Noodleyy/truebeta-archive/issu
 - A "Skip to content" link shows when it has the focus. Tab goes through sidebar, header and content.
 - The first-visit install screen on iOS keeps the mobile layout, without the sidebar.
 
+### History and Progress on desktop
+
+Decided in [Home, History and Progress](https://github.com/Noodleyy/truebeta-archive/issues/128).
+
+- One surface with a line between the list on the left (34%, at least 17rem, at most 22rem) and the summary or the charts on the right. The list stays in view and scrolls by itself, and the row of what is shown is marked, also in the Archived group.
+- The URLs are the same. `/history` shows the newest Session and `/progress` the first Exercise that is not Archived. A Session that is being edited stays, also when another becomes the newest, until the athlete navigates.
+- No "Done" and no "Back" beside the list. Choosing a row keeps the focus on it.
+- After deleting a Session the newest one shows, with the Undo message at the bottom of the window.
+- The charts are 22rem tall instead of 16rem.
+- The summary right after finishing stands alone in the single column.
+- Without a Session, or without anything logged, there is no split: the hint stands alone.
+- One main area and one document title, that of the URL. The list's name is the heading of the screen, and that of what is beside it one level below.
+
 ## Home
 
 - The current week as seven days, with a check mark on days with a logged Session.
@@ -35,6 +48,8 @@ Decided in [the desktop frame](https://github.com/Noodleyy/truebeta-archive/issu
 - **Continue**, shown when a Session was started today.
 - Actions for a new Routine and for an empty Session.
 - Without Routines, a hologram of the first one. At most one card at a time, for a backup or for installing. See `docs/first-run-install-update.md`.
+
+From 1024 px ([desktop Home](https://github.com/Noodleyy/truebeta-archive/issues/128)) there are two columns. The main one has the Routines, then the Archived group, or what an empty Home has. Beside it, in 20rem, are the week in a card and below it "New routine" and "Start empty session", with their words, under each other. The backup or install card lies above both, over the full width. Continue is the sidebar's card.
 
 ## Logging a Session
 
@@ -159,6 +174,8 @@ A used Exercise or Routine can only be Archived, an unused one only deleted (a s
 ## Settings
 
 Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). An **Appearance** block chooses the Palette and the mode (`docs/colours.md`). **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`. The Settings screen itself ends with "TrueBeta" and the version number.
+
+From 1024 px it is two columns: storage, backup, installing and offline status, then Appearance, on the left, and the text of About this app with "TrueBeta" and the version below it on the right, in 20rem. It has no link to About and no back button. About this app keeps its own URL.
 
 ## Colours
 
