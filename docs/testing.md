@@ -43,9 +43,9 @@ Offline/PWA tests (precache, opening offline, data surviving a reload) run only 
 
 ## Movement
 
-The whole suite runs with reduced motion, set in `playwright.config.ts`: that keeps it fast and reliable. A test that needs movement asks for it with `page.emulateMedia({ reducedMotion: 'no-preference' })`, before the page loads.
+The whole suite runs with reduced motion, set in `playwright.config.ts`: that keeps it fast and reliable. A test that needs movement asks for it with `page.emulateMedia({ reducedMotion: 'no-preference' })`.
 
-- The movement of the app is tested in four spec files, one per subject: screens, sheets, lists and logging. A new test of movement goes in the file of its subject.
+- Tests of the movement of the app go in four spec files, one per subject: screens, sheets, lists and logging.
 - Such a test checks **that the right movement started, and how it ended**: the right screen, focus, scroll position and data, and no copy left behind. In the desktop layout the right movement is the fade.
 - It never checks durations, easing or frame rate, and never compares screenshots halfway.
 - A test that acts halfway pauses the animations first and finishes them later, so that a slow machine cannot make it flaky.
