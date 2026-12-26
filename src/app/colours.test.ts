@@ -89,6 +89,30 @@ describe.each([
     expect(contrast(of('text'), tint)).toBeGreaterThanOrEqual(4.5)
   })
 
+  // Under a mouse a clickable gets this share of its own text colour over it (docs/ui.md). Nothing
+  // clickable lies on `bg`.
+  const share =
+    Number(/--hover-shade: color-mix\(in srgb, currentColor (\d+)%/.exec(css)?.[1]) / 100
+
+  it('keeps text readable under the hover shade', () => {
+    const readable = (text: string, shade: string, background: string, name: string) =>
+      expect(contrast(text, mix(shade, background, share)), name).toBeGreaterThanOrEqual(4.5)
+
+    for (const background of ['surface', 'card', 'fill']) {
+      for (const text of ['text', 'muted', 'danger']) {
+        const name = `${text} on ${background}`
+        // The shade has the colour of the clickable: its own, or `text` around a quieter line.
+        readable(of(text), of(text), of(background), name)
+        readable(of(text), of('text'), of(background), name)
+      }
+    }
+    readable(of('on-accent'), of('on-accent'), of('accent'), 'on accent')
+    for (const number of [1, 2, 3, 4, 5, 6]) {
+      const [on, fill] = [of(`routine-${number}-on`), of(`routine-${number}-fill`)]
+      readable(on, on, fill, `on Routine colour ${number}`)
+    }
+  })
+
   it('gives the system bars the colour of the screen', () => {
     expect(surfaces[palette][scheme]).toBe(of('surface'))
   })
