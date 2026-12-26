@@ -10,7 +10,7 @@ import packageJson from './package.json' with { type: 'json' }
 import { azureSite } from './hosting/sites.ts'
 import { appConfig } from './hosting/staticWebApp.ts'
 import { securityHeaders } from './security-headers.ts'
-import { cards, manifestFile, surfaces } from './src/app/surfaces.ts'
+import { manifestColours, manifestFile, surfaces } from './src/app/surfaces.ts'
 
 // The live host reads these two files from the upload (docs/deployment.md).
 const hostFiles: Plugin = {
@@ -55,8 +55,7 @@ const manifest = {
   description: 'A private tracker for climbing-related training.',
   lang: 'en',
   display: 'standalone' as const,
-  background_color: surfaces.sunset.light,
-  theme_color: cards.sunset.light,
+  ...manifestColours('sunset', 'light', false),
   icons: [
     { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -72,10 +71,7 @@ const otherManifests = (Object.keys(surfaces) as (keyof typeof surfaces)[])
     (['light', 'dark'] as const).flatMap((scheme) =>
       [false, true].map((firefox) => ({
         fileName: manifestFile(palette, scheme, firefox),
-        colours: {
-          background_color: surfaces[palette][scheme],
-          theme_color: (firefox ? surfaces : cards)[palette][scheme],
-        },
+        colours: manifestColours(palette, scheme, firefox),
       })),
     ),
   )

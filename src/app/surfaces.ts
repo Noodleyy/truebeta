@@ -29,3 +29,12 @@ export function manifestFile(palette: Palette, scheme: Scheme, firefox: boolean)
   ]
   return `${parts.filter(Boolean).join('-')}.webmanifest`
 }
+
+/** The colours in that file. */
+export function manifestColours(palette: Palette, scheme: Scheme, firefox: boolean) {
+  const surface = surfaces[palette][scheme]
+  return {
+    background_color: surface,
+    theme_color: firefox ? surface : cards[palette][scheme],
+  }
+}
