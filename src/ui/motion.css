@@ -56,7 +56,7 @@
 /* For what moves or changes size: `motion-full:animate-pop`. */
 @custom-variant motion-full (:root[data-motion='full'] &);
 
-/* Something is done: a hold reaches its target. */
+/* Something is done, or reached. */
 @theme {
   --animate-pop: pop 480ms var(--ease-spring);
 
@@ -78,10 +78,10 @@
     --side: -1;
   }
 
-  /* Halfway both are nearly gone. Behind them the column of the app, as in AppShell.tsx. */
+  /* Halfway both are nearly gone. Behind them the app's column, as wide as its `max-w-md`. */
   &::view-transition {
-    background: linear-gradient(var(--color-surface) 0 0) center / 28rem 100% no-repeat
-      var(--color-bg);
+    background: linear-gradient(var(--color-surface) 0 0) center / var(--container-md) 100%
+      no-repeat var(--color-bg);
   }
 
   &::view-transition-group(*),

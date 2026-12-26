@@ -40,10 +40,10 @@ function spring() {
   const points = Array.from({ length: 41 }, (_, index) => {
     if (index === 40) return '1'
     const t = index / 40
-    const left =
+    const remaining =
       Math.exp(-decay * t) * (Math.cos(speed * t) + (decay / speed) * Math.sin(speed * t))
     // As a number, so without trailing zeros: the way Prettier writes it in motion.css.
-    return String(Number((1 - left).toFixed(4)))
+    return String(Number((1 - remaining).toFixed(4)))
   })
   return `linear(${points.join(', ')})`
 }
@@ -120,8 +120,9 @@ const startViewTransition = document.startViewTransition?.bind(document)
 
 /**
  * Makes a change within a screen as a View Transition with the name `move` (see `setMove`).
- * `change` may take a moment, such as storing a Set. Resolves when the change is made, not when the
- * movement ends, and rejects when `change` fails. Not for a change that navigates.
+ * `change` may take a moment, such as storing something. Resolves when the change is made, not when
+ * the movement ends (with a movement up to 150 ms later, see `pageSettled`), and rejects when
+ * `change` fails. Not for a change that navigates.
  */
 export async function transitionWithin(move: string, change: () => void | Promise<void>) {
   if (!startViewTransition || motionLevel() === 'off') return change()

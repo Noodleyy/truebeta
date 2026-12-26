@@ -85,7 +85,12 @@ The level follows a change of the setting or of the width at once. A browser wit
 
 ### Values
 
-*Calm* is `cubic-bezier(0.2, 0, 0, 1)`. *Leaving* is `cubic-bezier(0.3, 0, 0.8, 0.15)`. *Spring* goes about 5% past its end: a damped spring as a CSS `linear()` of 41 points, with its formula in `src/ui/motion.ts`.
+*Calm* is `cubic-bezier(0.2, 0, 0, 1)`. *Leaving* is `cubic-bezier(0.3, 0, 0.8, 0.15)`. *Spring* goes about 5% past its end: it is a CSS `linear()` of 41 points, evenly spaced over t from 0 to 1, of this damped spring:
+
+```
+decay = 5.5, damping = 0.7, speed = decay / damping × √(1 − damping²)
+value(t) = 1 − e^(−decay·t) × (cos(speed·t) + decay / speed × sin(speed·t)), and value(1) = 1
+```
 
 | | Movement | Time, easing |
 | --- | --- | --- |
@@ -109,9 +114,11 @@ The level follows a change of the setting or of the width at once. A browser wit
 
 Whole screens never bounce: that would show a strip of the old screen at the edge.
 
+A new screen is held until the page has been quiet for 24 ms, at most 150 ms, because screens read the database after they render.
+
 ### The shared module
 
-`src/ui/motion.ts` and `src/ui/motion.css` hold what animations share. Every animation goes by the level from there, never by a media query of its own.
+`src/ui/motion.ts` and `src/ui/motion.css` hold what animations share. Every animation goes by the level from there, never by a media query of its own. Only the older animations named under *Levels* keep theirs.
 
 | For | In TypeScript | In CSS |
 | --- | --- | --- |
