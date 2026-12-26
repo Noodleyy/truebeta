@@ -46,16 +46,22 @@ export function leavingBox(copy: Element) {
  * Keyframes from no room at all to the room that `element` takes now, with the gap of its column.
  * What stands below moves along.
  */
-export function room(element: HTMLElement): [Keyframe, Keyframe] {
+export function roomFrames(element: HTMLElement, from = 0): [Keyframe, Keyframe] {
   let column = element.parentElement
   // Such an element has no box, so its gap does nothing.
   while (column && getComputedStyle(column).display === 'contents') column = column.parentElement
   const gap = column ? parseFloat(getComputedStyle(column).rowGap) || 0 : 0
   const always = { minHeight: '0px', overflow: 'clip' }
   return [
-    { ...always, height: '0px', marginBottom: `${-gap}px` },
+    { ...always, height: `${from}px`, marginBottom: from === 0 ? `${-gap}px` : '0px' },
     { ...always, height: `${element.offsetHeight}px`, marginBottom: '0px' },
   ]
+}
+
+/** What stands below `box` closes up, and then the box is gone. */
+export function closeUp(box: HTMLElement, timing: KeyframeAnimationOptions) {
+  box.animate(roomFrames(box).reverse(), { ...timing, fill: 'forwards' }).onfinish = () =>
+    box.remove()
 }
 
 interface Place {
@@ -78,8 +84,10 @@ interface Known {
 
 const known = new WeakMap<Element, Known>()
 const growing = new WeakMap<Element, Animation>()
-/** The names of the lists that left with their last item, by where they stood. */
-const emptied = new WeakMap<Node, Set<string | null>>()
+/** The copies of the items that are on their way out of a list. */
+const gone = new WeakMap<Element, Set<Element>>()
+/** The lists that left with their last item, by where they stood: their name, and their copy. */
+const emptied = new WeakMap<Node, Map<string | null, Element | undefined>>()
 
 const itemsOf = (list: Element) =>
   [...list.children].filter(
@@ -103,7 +111,7 @@ function placeOf(item: HTMLElement, list: HTMLElement): Place {
   }
 }
 
-/** A `<details>` around a list, as of the Archived items, goes when its last item does. */
+/** A `<details>` around a list goes when the last item of the list does. */
 const groupOf = (list: Element) => list.closest('details') ?? list
 
 function remember(list: HTMLElement, filled = false) {
@@ -116,13 +124,13 @@ function remember(list: HTMLElement, filled = false) {
   })
 }
 
-const appear = { duration: 150, easing: easings.calm }
+export const appear = { duration: 150, easing: easings.calm }
 const arrive = { duration: 400, easing: easings.spring }
 const follow = { duration: 250, easing: easings.calm }
 const leave = { duration: 150, easing: easings.leaving, fill: 'forwards' } as const
 
 /** Fades out, on a phone shrinking too. */
-const goes = (element: HTMLElement, full: boolean) =>
+const fadeOut = (element: HTMLElement, full: boolean) =>
   element.animate(full ? { opacity: [1, 0], scale: ['1', '0.8'] } : { opacity: [1, 0] }, leave)
 
 /** A picture of an item that is gone, over its old place. */
@@ -135,15 +143,16 @@ function showLeaving(item: HTMLElement, place: Place, list: HTMLElement, full: b
   shell.append(copy)
   const box = leavingBox(shell)
   shell.style.margin = '0'
-  const own = copy.offsetParent === list
+  // Beside the list, so from where the list is.
   Object.assign(box.style, {
     position: 'absolute',
-    left: `${place.x + (own ? 0 : list.offsetLeft)}px`,
-    top: `${place.y + (own ? 0 : list.offsetTop)}px`,
+    left: `${list.offsetLeft + place.x}px`,
+    top: `${list.offsetTop + place.y}px`,
     width: `${place.width}px`,
   })
   list.parentElement?.append(box)
-  goes(box, full).onfinish = () => box.remove()
+  gone.set(list, (gone.get(list) ?? new Set()).add(box))
+  fadeOut(box, full).onfinish = () => box.remove()
 }
 
 function listChanged(list: HTMLElement) {
@@ -162,6 +171,8 @@ function listChanged(list: HTMLElement) {
   const level = motionLevel()
   if (!change || level === 'off' || isScreenChanging()) return
   const full = level === 'full'
+  // What comes back may be what is still leaving: not both at once.
+  if (change.added.length > 0) gone.get(list)?.forEach((box) => box.remove())
   const places = known.get(list)!.items
 
   for (const item of change.added) {
@@ -175,17 +186,16 @@ function listChanged(list: HTMLElement) {
   for (const [item, place] of places) {
     const old = before.items.get(item)
     if (!old || (old.x === place.x && old.y === place.y)) continue
-    item.animate({ translate: [`${old.x - place.x}px ${old.y - place.y}px`, '0px 0px'] }, arrive)
+    // A move that is still running goes on from where the item is seen.
+    const { translate } = getComputedStyle(item)
+    const [x = 0, y = 0] = translate === 'none' ? [] : translate.split(' ').map(parseFloat)
+    const start = `${old.x - place.x + x}px ${old.y - place.y + y}px`
+    item.animate({ translate: [start, '0px 0px'] }, arrive)
   }
   const height = list.offsetHeight
   if (from === height) return
   // From or to nothing, the gap of the column comes or goes too.
-  const [none, whole] = room(list)
-  const always = { minHeight: '0px', overflow: 'clip' }
-  const grows = list.animate(
-    [from === 0 ? none : { ...always, height: `${from}px` }, whole],
-    follow,
-  )
+  const grows = list.animate(roomFrames(list, from), follow)
   growing.set(list, grows)
   grows.onfinish = () => {
     growing.delete(list)
@@ -197,18 +207,20 @@ function listChanged(list: HTMLElement) {
 function listLeft(group: HTMLElement, list: Element, column: Node, next: Node | null) {
   const last = known.get(list)
   if (last?.items.size !== 1 || !column.isConnected) return
-  const names = emptied.get(column) ?? new Set()
-  emptied.set(column, names.add(list.getAttribute('aria-label')))
+  const names = emptied.get(column) ?? new Map<string | null, Element | undefined>()
+  emptied.set(column, names)
+  const name = list.getAttribute('aria-label')
+  names.set(name, undefined)
   const level = motionLevel()
   if (level === 'off' || isScreenChanging()) return
   const copy = group.cloneNode(true) as HTMLElement
   copy.style.borderRadius = last.radius
   const box = leavingBox(copy)
   column.insertBefore(box, next?.parentNode === column ? next : null)
-  const gone = goes(copy, level === 'full')
-  if (level !== 'full') gone.onfinish = () => box.remove()
-  else
-    box.animate(room(box).reverse(), { ...follow, fill: 'forwards' }).onfinish = () => box.remove()
+  names.set(name, box)
+  const faded = fadeOut(copy, level === 'full')
+  if (level === 'full') closeUp(box, follow)
+  else faded.onfinish = () => box.remove()
 }
 
 /** The list that is, or is in the group that is, `node`. */
@@ -229,8 +241,11 @@ export function followLists() {
     if (known.has(list) || list.closest('[inert], [aria-hidden="true"]')) return
     const column = groupOf(list).parentNode
     // Back after its last item left: what comes now is added, not filled for the first time.
-    const back = !!column && !!emptied.get(column)?.delete(list.getAttribute('aria-label'))
-    if (back) {
+    const names = column && emptied.get(column)
+    const name = list.getAttribute('aria-label')
+    if (names?.has(name)) {
+      names.get(name)?.remove()
+      names.delete(name)
       known.set(list, { items: new Map(), height: 0, filled: true, radius: '' })
       listChanged(list)
     } else remember(list)

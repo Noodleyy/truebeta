@@ -3,7 +3,7 @@ import { useId, useLayoutEffect, useRef, type Ref } from 'react'
 import { Alert } from './Alert.tsx'
 import { IconButton } from './Button.tsx'
 import { easings, isScreenChanging, motionLevel } from './motion.ts'
-import { leavingBox, room } from './motionLists.ts'
+import { appear, closeUp, leavingBox, roomFrames } from './motionLists.ts'
 import { useSave } from './useSave.ts'
 import { cardClass } from './cardClass.ts'
 
@@ -65,7 +65,7 @@ export function UndoMessage({
 function useMessageMotion(message: string | undefined) {
   const box = useRef<HTMLDivElement>(null)
   /** Of the message that is shown, for when it is gone. */
-  const picture = useRef<HTMLElement>(undefined)
+  const lastShown = useRef<HTMLElement>(undefined)
   const leaving = useRef<Element>(undefined)
   const shown = useRef(message !== undefined)
   useLayoutEffect(() => {
@@ -75,17 +75,18 @@ function useMessageMotion(message: string | undefined) {
     const level = motionLevel()
     const moves = changed && level !== 'off' && !isScreenChanging()
     if (message === undefined) {
-      if (moves && picture.current) leaving.current = goOut(picture.current, element, level)
+      if (moves && lastShown.current) leaving.current = goOut(lastShown.current, element, level)
       return
     }
     leaving.current?.remove()
     if (moves) {
-      element.animate({ opacity: [0, 1] }, { duration: 150, easing: easings.calm })
-      if (level === 'full') element.animate(room(element), { duration: 250, easing: easings.calm })
+      element.animate({ opacity: [0, 1] }, appear)
+      if (level === 'full')
+        element.animate(roomFrames(element), { duration: 250, easing: easings.calm })
     }
     const copy = element.cloneNode(true) as HTMLElement
     copy.style.borderRadius = getComputedStyle(element).borderRadius
-    picture.current = copy
+    lastShown.current = copy
   }, [message])
   return box
 }
@@ -99,7 +100,7 @@ function goOut(copy: HTMLElement, place: Element, level: 'full' | 'fade') {
     fill: 'forwards',
   }
   const gone = copy.animate({ opacity: [1, 0] }, timing)
-  if (level === 'full') box.animate(room(box).reverse(), timing).onfinish = () => box.remove()
+  if (level === 'full') closeUp(box, timing)
   // Floating, it takes no room: nor may its box, which would add a gap.
   else {
     box.style.display = 'contents'

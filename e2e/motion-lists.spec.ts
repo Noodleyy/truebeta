@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { createExercise, isDesktop } from './layout.ts'
+import { createExercise, expectEditing, isDesktop } from './layout.ts'
 
 /** What was animated, and how: the properties, and whether it was a copy on its way out. */
 interface Move {
@@ -45,7 +45,11 @@ async function chooseFromTwoUnused(page: Page) {
   return list
 }
 
-test('an item is removed and brought back with Undo', async ({ page }) => {
+test('an item is removed and brought back with Undo', async ({
+  page,
+  expectScreen,
+  expectSheet,
+}) => {
   await watchMoves(page)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const list = await chooseFromTwoUnused(page)
@@ -71,6 +75,7 @@ test('an item is removed and brought back with Undo', async ({ page }) => {
   expect(undoing.some((move) => !move.leaving && move.properties.includes('scale'))).toBe(full)
   expect(undoing.some((move) => move.leaving)).toBe(true)
   await expect(page.locator('x-leaving')).toHaveCount(0)
+  await expectEditing(page, 'Add exercise', { expectScreen, expectSheet })
 })
 
 test('with reduced motion nothing in a list moves', async ({ page }) => {
