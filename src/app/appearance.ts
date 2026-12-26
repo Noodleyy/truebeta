@@ -10,6 +10,7 @@ import { manifestFile, surfaces } from './surfaces.ts'
 export function followAppearance() {
   // Only the build adds the link, and without it there are no bars to colour.
   const link = document.querySelector('link[rel="manifest"]')
+  const firefox = navigator.userAgent.includes('Firefox/')
   const phone = link ? window.matchMedia('(prefers-color-scheme: dark)') : undefined
 
   const apply = () => {
@@ -19,10 +20,8 @@ export function followAppearance() {
     if (!link || !phone) return
 
     const chosen = mode === 'system' ? undefined : mode
-    link.setAttribute(
-      'href',
-      `/${manifestFile(palette, chosen ?? (phone.matches ? 'dark' : 'light'))}`,
-    )
+    const shown = chosen ?? (phone.matches ? 'dark' : 'light')
+    link.setAttribute('href', `/${manifestFile(palette, shown, firefox)}`)
     for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
       const scheme = meta.getAttribute('media')?.includes('dark') ? 'dark' : 'light'
       meta.setAttribute('content', surfaces[palette][chosen ?? scheme])
