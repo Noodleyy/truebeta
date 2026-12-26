@@ -142,7 +142,7 @@ describe('noting the RPE of a Session exercise', () => {
     expect(await screen.findByText('Last time: 5 reps')).toBeDefined()
   })
 
-  // A proposal in the spec (#101): without a logged Set or a note the Session is still discarded.
+  // A proposal in the spec (truebeta-archive#101): without a logged Set or a note the Session is still discarded.
   it('does not keep a Session by itself', async () => {
     const { user } = renderApp('/')
     await start(user)

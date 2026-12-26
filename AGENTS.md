@@ -61,7 +61,7 @@ After the code review, commit, push and open the PR without asking. This replace
 - **Open as draft, reason at the top of the body**, when:
   - the work is unfinished: an unmet acceptance criterion, a failing test the hook doesn't run (Playwright), an unresolved review finding, or a choice the ticket left open that the user has to confirm;
   - the change is hard to reverse: a change to the release or deploy workflow or to CSP/security headers, or a new production dependency. Put the reason under "Merge Danger" too.
-- **After opening**: wait for CI. On red, push a fix, at most twice. Still red: convert the PR to draft and report why.
+- **After opening**: wait for CI (the ruleset on `main` blocks a merge until it is green). On red, push a fix, at most twice. Still red: convert the PR to draft and report why.
 
 ### Merging in `/ship-spec`
 

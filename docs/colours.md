@@ -1,6 +1,6 @@
 # Colour scheme
 
-The app's two Palettes, Sunset and Pastel, each in light and dark, and how a Routine gets its colour. Decided in [Colour scheme](https://github.com/Noodleyy/truebeta/issues/25). The clickable prototype is `prototypes/25-colour-scheme/index.html` on the branch `prototype/25-colour-scheme` (`?variant=E9` is Sunset, `?variant=E10` is Pastel); it is throwaway code.
+The app's two Palettes, Sunset and Pastel, each in light and dark, and how a Routine gets its colour. Decided in [Colour scheme](https://github.com/Noodleyy/truebeta-archive/issues/25). The clickable prototype is `prototypes/25-colour-scheme/index.html` on the branch `prototype/25-colour-scheme` (`?variant=E9` is Sunset, `?variant=E10` is Pastel); it is throwaway code.
 
 ## Palette and mode
 
@@ -40,7 +40,7 @@ In a bouldering gym, one route has one colour of holds. Here a **Routine has one
 
 ## The three colours of Sets, progress and Rest timer
 
-Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107). They do not follow the Routine: a Palette names three colours, coral, pink and purple in Sunset and their counterparts in Pastel, and they repeat in that order. The check button keeps the Routine colour.
+Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/issues/107). They do not follow the Routine: a Palette names three colours, coral, pink and purple in Sunset and their counterparts in Pastel, and they repeat in that order. The check button keeps the Routine colour.
 
 | Token | Sunset | Pastel |
 | --- | --- | --- |
