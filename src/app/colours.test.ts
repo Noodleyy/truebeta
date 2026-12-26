@@ -89,21 +89,34 @@ describe.each([
     expect(contrast(of('text'), tint)).toBeGreaterThanOrEqual(4.5)
   })
 
-  // Under a mouse a clickable gets this share of its own text colour over it (docs/ui.md). Nothing
-  // clickable lies on `bg`.
-  const share =
-    Number(/--hover-shade: color-mix\(in srgb, currentColor (\d+)%/.exec(css)?.[1]) / 100
+  // Under a mouse and while pressed, a clickable gets this share of its own text colour over it
+  // (docs/ui.md). Nothing clickable lies on `bg`.
+  const shadeShare = (which: string) =>
+    Number(
+      new RegExp(`--${which}-shade: color-mix\\(in srgb, currentColor (\\d+)%`).exec(css)?.[1],
+    ) / 100
+  // While pressed, what is quieter inside a clickable is drawn in `text`.
+  const quietWhilePressed = /:active > \* \{\s*--color-muted: var\(--color-text\);/.test(css)
 
-  it('keeps text readable under the hover shade', () => {
-    const readable = (text: string, shade: string, background: string, name: string) =>
-      expect(contrast(text, mix(shade, background, share)), name).toBeGreaterThanOrEqual(4.5)
+  it.each(['hover', 'press'])('keeps text readable under the %s shade', (which) => {
+    const share = shadeShare(which)
+    const pressed = which === 'press'
+    const readable = (
+      text: string,
+      shade: string,
+      background: string,
+      name: string,
+      // 4.5 for text. Under a press, only icons are in `danger`, which need 3.
+      atLeast = pressed && name.startsWith('danger') ? 3 : 4.5,
+    ) => expect(contrast(text, mix(shade, background, share)), name).toBeGreaterThanOrEqual(atLeast)
 
     for (const background of ['surface', 'card', 'fill']) {
       for (const text of ['text', 'muted', 'danger']) {
         const name = `${text} on ${background}`
         // The shade has the colour of the clickable: its own, or `text` around a quieter line.
         readable(of(text), of(text), of(background), name)
-        readable(of(text), of('text'), of(background), name)
+        const inside = pressed && quietWhilePressed && text === 'muted' ? 'text' : text
+        readable(of(inside), of('text'), of(background), name)
       }
     }
     readable(of('on-accent'), of('on-accent'), of('accent'), 'on accent')

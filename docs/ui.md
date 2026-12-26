@@ -69,6 +69,8 @@ With a mouse, everything that can be clicked gets a pointer cursor and a small c
 
 What the athlete does gets a short, fitting movement. Large things move calmly, small things may bounce, and the app never makes the athlete wait for a movement. Decided in the [spec of v0.4.0](https://github.com/Noodleyy/truebeta/issues/33), which is still being built: a movement below may not be in the app yet.
 
+**A press** is in `src/app/index.css`, like the hover shade, so a new control needs nothing. Two things mark an exception: a row of a list carries `data-press-row`, as `ListRow` and `ListLink` do, and gets the shade only; in a card of its own (`li.rounded-hold-wide`) the card shrinks instead. A wide button is told by `rounded-hold-wide` (*Hold shape*). While pressed, quieter text inside is drawn in `text`, or it would be too faint under the shade. A danger colour under the shade is only good enough for an icon, so a button with a word in it needs another look.
+
 It is made with View Transitions, Web Animations and CSS. No animation library, and no injected `<style>` (CSP).
 
 ### Levels
