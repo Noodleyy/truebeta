@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
-import type { ReactNode, Ref } from 'react'
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
+import { setLogged } from '../../ui/prototypeMotion.ts'
 import { shortcutTarget } from './shortcutTarget.ts'
 
 /** A place for a Set, with the outline of a hold (docs/ui.md). */
@@ -21,6 +22,14 @@ export function SetButton({
   onClick: () => void
   children: ReactNode
 }) {
+  // PROTOTYPE: only when it becomes logged while on screen.
+  const own = useRef<HTMLSpanElement>(null)
+  const was = useRef(logged)
+  useLayoutEffect(() => {
+    const button = own.current?.closest('button')
+    if (logged && !was.current && button) setLogged(button)
+    was.current = logged
+  }, [logged])
   return (
     <button
       ref={ref}
@@ -37,7 +46,7 @@ export function SetButton({
         selected && 'ring-2 ring-trio-line ring-offset-4 ring-offset-surface',
       )}
     >
-      {children}
+      <span ref={own}>{children}</span>
     </button>
   )
 }

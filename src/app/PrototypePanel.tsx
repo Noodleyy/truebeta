@@ -1,38 +1,40 @@
-// PROTOTYPE for issue 22, never merged. The switcher.
+// PROTOTYPE for issue 23, never merged. The switcher.
 import { useState } from 'react'
 import {
+  level,
   options,
-  reducedMotion,
-  setConfig,
-  usePrototype,
+  setMotion,
+  styleName,
+  styles,
+  useMotionConfig,
   type Config,
-} from './prototypeTransitions.ts'
+} from '../ui/prototypeMotion.ts'
 
 const names: Record<keyof Config, string> = {
-  screens: 'Screens',
-  tabs: 'Tabs',
-  speed: 'Speed (ms)',
-  easing: 'Easing',
-  mark: 'Tab mark',
-  gesture: 'Back gesture',
-  back: 'Back button',
-  data: 'Data',
+  sheet: 'Sheets',
+  press: 'Press on a button or card',
+  rows: 'Press on a row in a list',
+  set: 'A logged set',
+  lists: 'List items and the Undo message',
+  bounce: 'Bounce',
+  speed: 'Speed',
+  motion: 'Preview',
 }
 
 export function PrototypePanel() {
-  const { config, last } = usePrototype()
+  const config = useMotionConfig()
   const [open, setOpen] = useState(false)
+  const all = Object.keys(styles)
+  const current = styleName(config)
   const step = (by: number) => {
-    const all = options.screens
-    setConfig({
-      screens: all[(all.indexOf(config.screens) + by + all.length) % all.length] ?? 'cover',
-    })
+    const next = all[(all.indexOf(current ?? 'Playful') + by + all.length) % all.length]
+    setMotion(styles[next ?? 'Playful'] ?? {})
   }
   const button = 'min-h-9 rounded-full px-3'
   return (
     <div
       data-prototype-panel
-      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-2 z-50 max-w-[calc(100vw-1rem)] rounded-3xl bg-text p-1 text-sm text-surface shadow-lg"
+      className="fixed top-[max(0.25rem,env(safe-area-inset-top))] left-1/2 z-50 max-h-[80dvh] w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 overflow-y-auto rounded-3xl bg-text p-1 text-sm text-surface shadow-lg"
     >
       {open && (
         <div className="flex flex-col gap-2 p-2">
@@ -45,7 +47,7 @@ export function PrototypePanel() {
                     key={value}
                     type="button"
                     aria-pressed={config[name] === value}
-                    onClick={() => setConfig({ [name]: value })}
+                    onClick={() => setMotion({ [name]: value })}
                     className="min-h-8 rounded-full border border-current px-3 aria-pressed:bg-surface aria-pressed:text-text"
                   >
                     {value}
@@ -54,32 +56,35 @@ export function PrototypePanel() {
               </div>
             </div>
           ))}
-          <p className="text-xs">Last: {last}</p>
-          {reducedMotion() && (
-            <p className="font-bold">This device asks for reduced motion: all off.</p>
+          {level() === 'off' && (
+            <p className="font-bold">Reduced motion: only the shade is left.</p>
           )}
         </div>
       )}
-      <div className="flex items-center">
-        <button
-          type="button"
-          aria-label="Previous style"
-          className={button}
-          onClick={() => step(-1)}
-        >
-          ←
-        </button>
+      <div className={open ? 'flex items-center' : 'flex items-center opacity-80'}>
+        {open && (
+          <button
+            type="button"
+            aria-label="Previous style"
+            className={button}
+            onClick={() => step(-1)}
+          >
+            ←
+          </button>
+        )}
         <button
           type="button"
           aria-expanded={open}
           className={`${button} font-bold`}
           onClick={() => setOpen(!open)}
         >
-          {config.screens} · {config.speed}
+          {current ?? 'Own mix'}
         </button>
-        <button type="button" aria-label="Next style" className={button} onClick={() => step(1)}>
-          →
-        </button>
+        {open && (
+          <button type="button" aria-label="Next style" className={button} onClick={() => step(1)}>
+            →
+          </button>
+        )}
       </div>
     </div>
   )

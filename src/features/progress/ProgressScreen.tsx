@@ -42,7 +42,7 @@ export function ProgressScreen({
         </EmptyHint>
       )}
       {current.length > 0 && (
-        <ul aria-label="Exercises" className="flex flex-col gap-3">
+        <ul data-motion-list aria-label="Exercises" className="flex flex-col gap-3">
           {current.map(({ exercise, results }) => (
             <Card as="li" key={exercise.id}>
               <ListLink

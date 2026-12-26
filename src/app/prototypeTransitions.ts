@@ -1,24 +1,22 @@
 // PROTOTYPE for issue 22, never merged. How should moving between screens and tabs look and feel?
-// Switchable in the floating panel (PrototypePanel.tsx), on the app's real screens.
-import { useSyncExternalStore } from 'react'
+// Settled: `cover` and `slide`. On the app's real screens.
+import { able, screenChange } from '../ui/prototypeMotion.ts'
 import type { createBrowserRouter } from 'react-router'
 
-export const options = {
-  screens: ['cover', 'shift', 'push', 'enter', 'none'],
-  tabs: ['fade', 'slide', 'rise', 'none'],
-  speed: ['200', '300', '450'],
-  easing: ['standard', 'soft', 'spring'],
-  gesture: ['skip ours', 'both'],
-  back: ['goes back', 'as today'],
-  data: ['wait', 'at once'],
-  mark: ['slides', 'fades'],
-} as const
-
-export type Config = { [K in keyof typeof options]: (typeof options)[K][number] }
+interface Config {
+  screens: 'cover' | 'shift' | 'push' | 'enter' | 'none'
+  tabs: 'fade' | 'slide' | 'rise' | 'none'
+  speed: '200' | '300' | '450'
+  easing: 'standard' | 'soft' | 'spring'
+  gesture: 'skip ours' | 'both'
+  back: 'goes back' | 'as today'
+  data: 'wait' | 'at once'
+  mark: 'slides' | 'fades'
+}
 
 const start: Config = {
   screens: 'cover',
-  tabs: 'fade',
+  tabs: 'slide',
   speed: '300',
   easing: 'standard',
   gesture: 'skip ours',
@@ -39,7 +37,7 @@ interface State {
   last: string
 }
 
-const key = 'prototype-22'
+const key = 'prototype-22-settled'
 let state: State = {
   config: { ...start, ...(JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Config>) },
   last: 'nothing yet',
@@ -49,21 +47,6 @@ function change(next: Partial<State>) {
   state = { ...state, ...next }
   listeners.forEach((listener) => listener())
 }
-export const usePrototype = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => state,
-  )
-
-export function setConfig(next: Partial<Config>) {
-  change({ config: { ...state.config, ...next } })
-  localStorage.setItem(key, JSON.stringify(state.config))
-  apply()
-}
-
 const html = document.documentElement
 function apply() {
   const { config } = state
@@ -73,9 +56,9 @@ function apply() {
   html.style.setProperty('--move-time', `${config.speed}ms`)
   html.style.setProperty('--move-ease', easings[config.easing])
 }
-apply()
+if (able) apply()
 
-export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 type Move = 'forward' | 'back' | 'tab-left' | 'tab-right' | 'none'
 
@@ -124,6 +107,7 @@ function moveFor(from: string, to: string, delta: number): Move {
 const scrolls = new Map<number, number>()
 
 export function connect(router: ReturnType<typeof createBrowserRouter>) {
+  if (!able) return
   // Every link and `navigate()` gets the option, without touching the call sites.
   const navigate = router.navigate.bind(router) as (...args: unknown[]) => Promise<void>
   router.navigate = (to: unknown, opts?: object) =>
@@ -213,8 +197,13 @@ if (typeof document.startViewTransition === 'function') {
   const original = document.startViewTransition.bind(document)
   document.startViewTransition = ((update: () => Promise<void> | void) =>
     original(async () => {
-      await update()
-      if (state.config.data === 'wait') await quiet()
+      screenChange.running = true
+      try {
+        await update()
+        if (state.config.data === 'wait') await quiet()
+      } finally {
+        screenChange.running = false
+      }
     })) as typeof document.startViewTransition
 }
 function quiet() {

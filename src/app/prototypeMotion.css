@@ -1,0 +1,100 @@
+/* PROTOTYPE for issue 23, never merged. Presses; the rest is in src/ui/prototypeMotion.ts. */
+
+/* So that a sheet which goes past its place shows no gap below it. */
+dialog:is([open], [data-leaving-sheet]) {
+  box-shadow: 0 5rem 0 0 var(--color-card);
+}
+@media (min-width: 1024px) {
+  dialog:is([open], [data-leaving-sheet]) {
+    box-shadow: none;
+  }
+}
+dialog[data-leaving-sheet] {
+  display: block;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+dialog[data-leaving-sheet]::backdrop {
+  background: var(--color-backdrop);
+}
+
+/* The mark under the tab icon bounces, the screens do not (issue 22). */
+::view-transition-group(tab-mark) {
+  animation-timing-function: var(--release-ease);
+  animation-duration: var(--release-time);
+}
+
+/*
+ * A press. `button`: anything on its own. `[data-row]`: a row of a list, which in a card of its own
+ * presses the whole card. Down is quick; letting go takes the bounce.
+ */
+:is(button, a[href], summary, label:has(> input)):not(
+  [data-press-row],
+  [aria-disabled='true'],
+  :disabled
+),
+[data-press-row],
+li.bg-card {
+  -webkit-tap-highlight-color: transparent;
+}
+html:not([data-press='none']) {
+  :is(button, a[href], summary, label:has(> input), [data-press-row]):not(
+      [aria-disabled='true'],
+      :disabled
+    ):active {
+    --press-shade: color-mix(in srgb, currentColor 14%, transparent);
+    background-image: linear-gradient(var(--press-shade), var(--press-shade));
+  }
+}
+html[data-moves='full']:not([data-press='none'], [data-press='shade']) {
+  :is(button, a[href], summary, label:has(> input)):not([data-press-row], [data-prototype-panel] *),
+  &[data-rows='move'] [data-press-row],
+  li.bg-card {
+    transition:
+      scale var(--release-time) var(--release-ease),
+      translate var(--release-time) var(--release-ease);
+  }
+  :is(button, a[href], summary, label:has(> input)):not(
+      [data-press-row],
+      [aria-disabled='true'],
+      :disabled,
+      [data-prototype-panel] *
+    ):active,
+  &[data-rows='move'] [data-press-row]:active,
+  li.bg-card:has(> [data-press-row]:active) {
+    transition-duration: 80ms;
+    transition-timing-function: ease-out;
+    scale: var(--pressed, 1);
+    translate: var(--pressed-by, 0 0);
+  }
+  /* The card moves as a whole, so its link does not move inside it. */
+  li.bg-card > [data-press-row]:active {
+    scale: 1;
+    translate: 0 0;
+  }
+}
+[data-press='shrink'] {
+  :is(button, a, summary, label) {
+    --pressed: 0.88;
+  }
+  .rounded-hold-wide,
+  [data-press-row] {
+    --pressed: 0.96;
+  }
+}
+[data-press='squish'] {
+  :is(button, a, summary, label) {
+    --pressed: 1.08 0.82;
+  }
+  .rounded-hold-wide,
+  [data-press-row] {
+    --pressed: 1.015 0.9;
+  }
+}
+[data-press='sink'] {
+  :is(button, a, summary, label),
+  li.bg-card {
+    --pressed-by: 0 3px;
+  }
+}

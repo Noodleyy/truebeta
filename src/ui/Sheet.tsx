@@ -3,11 +3,13 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   type ReactNode,
   type RefObject,
 } from 'react'
+import { sheetIn, sheetOut } from './prototypeMotion.ts'
 import { useBusy } from './useBusy.ts'
 import { IconButton } from './Button.tsx'
 
@@ -42,6 +44,7 @@ export function Sheet({
     const opener = document.activeElement
     const fallback = fallbackFocus?.current
     dialog?.showModal()
+    if (dialog) sheetIn(dialog, opener)
     return () => {
       dialog?.close()
       if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected)
@@ -49,6 +52,14 @@ export function Sheet({
       else fallback?.focus()
     }
   }, [fallbackFocus, inPanel])
+
+  // PROTOTYPE: before React takes the dialog out of the page.
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    return () => {
+      if (dialog?.isConnected) sheetOut(dialog)
+    }
+  }, [inPanel])
 
   const content = (
     <>
@@ -77,6 +88,12 @@ export function Sheet({
       // Nor did one that made way for the panel, on crossing 1024 px.
       onClose={({ currentTarget }) => {
         if (currentTarget.isConnected && !currentTarget.open) onClose?.()
+      }}
+      // PROTOTYPE: Escape and Android's back would hide it before it can leave.
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget || !onClose) return
+        event.preventDefault()
+        onClose()
       }}
       className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-hold-sheet bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text backdrop:bg-backdrop lg:m-auto lg:max-h-[calc(100dvh-4rem)] lg:max-w-lg lg:rounded-hold-panel lg:p-6"
     >

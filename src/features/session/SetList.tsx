@@ -22,7 +22,12 @@ export function SetList({
   onAdd: () => void
 }) {
   return (
-    <div role="group" aria-label="Sets" className="flex flex-wrap justify-center gap-2">
+    <div
+      data-motion-list
+      role="group"
+      aria-label="Sets"
+      className="flex flex-wrap justify-center gap-2"
+    >
       {sets.map((set, index) => (
         <SetButton
           key={index}

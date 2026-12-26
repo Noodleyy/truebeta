@@ -49,6 +49,7 @@ export function ReorderList<T extends { id: string; name: string }>({
   return (
     <GridList
       aria-label={label}
+      data-motion-list
       items={items}
       // A new function each render would not redraw the rows: React Aria caches them per item.
       dependencies={[actions, children]}

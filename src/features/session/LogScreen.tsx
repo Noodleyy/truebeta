@@ -319,6 +319,7 @@ function SessionLogger({
         {value === undefined && <Alert>Enter a whole number, at least 1.</Alert>}
 
         <SetList
+          key={current.id}
           sets={current.sets}
           selected={position.set}
           selectedRef={selectedSet}
