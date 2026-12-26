@@ -22,7 +22,8 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 
 - Coverage is a gate only; its summary goes to the job summary. No coverage data is sent to an outside service (no Codecov).
 - **PR title check** (`pr-title.yml`, a workflow of its own so that editing a title does not rerun CI): an inline step, no third-party action, on `pull_request` types `opened`, `edited`, `synchronize`, `reopened`. It reads the title through `env` (never interpolated into the script) and matches it against Conventional Commits.
-- The repo is private, so GitHub cannot require checks before merge: check CI by hand before merging.
+- The ruleset *Protect main* allows changes to `main` only through a PR with linear history (squash or rebase), and blocks force pushes and deletion, for everyone. It requires `checks`, the three `e2e (…)` jobs and `conventional-commit`: rename or add a job there too, or every PR stays blocked.
+- The repo is public, so Actions minutes are free. Workflows of outside contributors wait for approval, and only collaborators can open issues.
 
 ## Release workflow (`release-please.yml`)
 
@@ -32,7 +33,7 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 - Uses the pinned `googleapis/release-please-action` and the default `GITHUB_TOKEN` (no PAT, no GitHub App). Settings come from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta-archive/issues/3).
 - Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
 - `initial-version` in `release-please-config.json` makes the first release PR propose 0.1.0; without it release-please proposes 1.0.0.
-- PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so release PRs get no CI. Accepted: they only touch the changelog, manifest and version.
+- The workflows of a PR opened with `GITHUB_TOKEN` wait for approval. The ruleset requires their checks, so approve them on the release PR before merging it.
 
 ## Deploy workflow (`deploy.yml`)
 
@@ -72,9 +73,9 @@ Decided in [Host and deployment](https://github.com/Noodleyy/truebeta-archive/is
   3. If it is reachable: replace or remove the dependency.
 - No extra audit tool (no `audit-ci`).
 
-## When the repo goes public
+## Not turned on yet
 
-These are free for public repos but need paid GitHub Advanced Security on a private one. Turn them on together with the `main` ruleset from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta-archive/issues/3):
+The repo is public since 26 December 2026, so these are free. They were planned together with the `main` ruleset from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta-archive/issues/3):
 
 - CodeQL code scanning.
 - `actions/dependency-review-action` on PRs.
