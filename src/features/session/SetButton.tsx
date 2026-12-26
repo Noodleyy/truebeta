@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import { useState, type ReactNode, type Ref } from 'react'
+import { motionLevel } from '../../ui/motion.ts'
 import { shortcutTarget } from './shortcutTarget.ts'
 
 /** A place for a Set, with the outline of a hold (docs/ui.md). */
@@ -22,11 +23,12 @@ export function SetButton({
   children: ReactNode
 }) {
   // It pops when it becomes logged while on screen, not when it appears logged.
-  const [was, setWas] = useState(logged)
+  const [wasLogged, setWasLogged] = useState(logged)
   const [pops, setPops] = useState(false)
-  if (was !== logged) {
-    setWas(logged)
-    setPops(logged)
+  if (wasLogged !== logged) {
+    setWasLogged(logged)
+    // Not kept for later: without the movement now, there is none when the level changes.
+    setPops(logged && motionLevel() === 'full')
   }
   return (
     <button
@@ -37,7 +39,7 @@ export function SetButton({
       aria-current={selected}
       data-trio={colour}
       onClick={onClick}
-      // Once, also when the level of movement changes later.
+      // Once, also when the screen crosses 1024 px and back later.
       onAnimationEnd={() => setPops(false)}
       className={clsx(
         pops && 'motion-full:animate-pop',

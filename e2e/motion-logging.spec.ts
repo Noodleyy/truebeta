@@ -98,6 +98,8 @@ test('logging a Set moves the screen on, to the next Set and the next Exercise',
     )
   } else {
     expect(now.pops).toEqual([])
+    // The fade: the whole page, and no part of it by itself.
+    expect(now.transitions[0]!.animations.join()).toContain('::view-transition-new(root)')
     expect(now.transitions[0]!.animations.join()).not.toContain('log-')
   }
 
@@ -119,6 +121,9 @@ test('logging a Set moves the screen on, to the next Set and the next Exercise',
   await settled(page)
   now = await seen(page)
   expect(now.transitions.map(({ move }) => move)).toEqual(['set', 'set', 'set', 'set', 'to-right'])
+  if (full) {
+    expect(now.transitions.at(-1)!.animations).toContain('::view-transition-new(root) sideways-in')
+  }
   // Neither the other Exercise nor its Sets pop.
   expect(now.pops).toEqual(full ? ['Set 1, 5 reps', 'Set 2, 5 reps'] : [])
 
@@ -142,11 +147,13 @@ test('a Set logged during the movement is stored in its own place', async ({ pag
 
   await logSet(page).focus()
   await page.keyboard.press('Enter')
-  // Halfway: paused, so that the next tap falls in the movement on any machine.
+  // Halfway: paused, so that the next tap falls in the movement on any machine. A View Transition
+  // that moves has stored the Set: the pop alone starts before that.
   await page.waitForFunction(() => {
-    const running = document.getAnimations().filter((each) => each instanceof CSSAnimation)
-    running.forEach((each) => each.pause())
-    return running.length > 0
+    const all = document.getAnimations()
+    const moving = all.some((each) => (each.effect as KeyframeEffect).pseudoElement !== null)
+    if (moving) all.forEach((each) => each.pause())
+    return moving
   })
   await page.getByRole('textbox', { name: 'Reps' }).fill('7')
   await page.keyboard.press('Tab')
@@ -155,6 +162,23 @@ test('a Set logged during the movement is stored in its own place', async ({ pag
   await expect(set(page, 'Set 2, 7 reps')).toBeVisible()
   await expect(set(page, 'Set 1, 5 reps')).toBeVisible()
   await expect(set(page, 'Set 3, empty')).toHaveAttribute('aria-current', 'true')
+  await page.evaluate(() => document.getAnimations().forEach((each) => each.play()))
+  await settled(page)
+})
+
+test('Enter right after choosing another Set does not log the one before it', async ({ page }) => {
+  await watchMovement(page)
+  await startSession(page)
+
+  // In one task, so that the choice is not yet on screen.
+  await page.evaluate(() => {
+    for (const key of ['ArrowRight', 'Enter'])
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+  })
+
+  await expect(set(page, 'Set 2, empty')).toHaveAttribute('aria-current', 'true')
+  await settled(page)
+  await expect(set(page, 'Set 1, empty')).toBeVisible()
 })
 
 test('a Set that cannot be stored says so, also with movement', async ({ page }) => {
@@ -183,6 +207,13 @@ test('without View Transitions, and with reduced motion, a Set is logged as ever
   await logSet(page).click()
   await expect(set(page, 'Set 2, empty')).toHaveAttribute('aria-current', 'true')
   expect(await seen(page)).toEqual({ transitions: [], pops: [] })
+  // Nor does it pop when movement is allowed later.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'off')
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  )
+  expect((await seen(page)).pops).toEqual([])
 
   await page.addInitScript(() => {
     Object.assign(document, { startViewTransition: undefined })

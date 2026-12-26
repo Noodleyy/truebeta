@@ -109,6 +109,8 @@ function SessionLogger({
   const { error, save } = useSave()
   const undoButton = useRef<HTMLButtonElement>(null)
   const setList = useRef<HTMLDivElement>(null)
+  // A Set was chosen by hand and is not on screen yet.
+  const choosing = useRef(false)
   const holdTimer = useHoldTimer()
   const { hold, logButton } = holdTimer
   const timer = useRestTimer()
@@ -198,7 +200,8 @@ function SessionLogger({
   }
 
   const confirm = async () => {
-    if (value === undefined) return
+    // It would log the Set that is being left.
+    if (value === undefined || choosing.current) return
     const set = { measureType, value }
     await save(async () => {
       // Assigned by index: a Set added a moment ago may not be in `current` yet.
@@ -226,7 +229,7 @@ function SessionLogger({
         await navigate(paths.summary(session.id), { state: finishedState(from) })
         return
       }
-      await transitionWithin(moveTo(next), async () => {
+      await transitionWithin(moveNameTo(next), async () => {
         await store()
         showPlace(next)
       })
@@ -234,7 +237,7 @@ function SessionLogger({
   }
 
   /** A Set of this Exercise, or another Exercise, which comes in from its side. */
-  const moveTo = ({ sessionExerciseId }: Position) => {
+  const moveNameTo = ({ sessionExerciseId }: Position) => {
     const to = session.exercises.findIndex((each) => each.id === sessionExerciseId)
     if (to === exerciseIndex) return 'set'
     return to > exerciseIndex ? 'to-right' : 'to-left'
@@ -243,7 +246,9 @@ function SessionLogger({
   /** Shows a place. Another Exercise has a list of its own: the focus stays on the same Set in it. */
   const showPlace = (place: Position) => {
     if (place.sessionExerciseId === current.id) return setPosition(place)
-    const buttons = () => Array.from(setList.current?.querySelectorAll('button') ?? [])
+    // Not the button that adds a Set: Enter there would add one.
+    const buttons = () =>
+      Array.from(setList.current?.querySelectorAll<HTMLElement>('[data-shortcuts="set"]') ?? [])
     const focused = buttons().findIndex((button) => button === document.activeElement)
     flushSync(() => setPosition(place))
     buttons()[focused]?.focus()
@@ -253,7 +258,11 @@ function SessionLogger({
   const chooseSet = (set: number) => {
     if (set === position.set) return
     const place = { sessionExerciseId: current.id, set }
-    void transitionWithin('set', () => setPosition(place))
+    choosing.current = true
+    void transitionWithin('set', () => {
+      choosing.current = false
+      setPosition(place)
+    })
   }
 
   // Without a question first: the message offers to undo it.
