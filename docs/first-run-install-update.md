@@ -33,18 +33,35 @@ The same style, but quieter: a faint Session row in History and a faint chart li
 
 ## System bars
 
-The status bar and navigation bar around the installed app take their colour from the manifest, not from the page. A manifest holds one set of colours, so there is a file for each Palette and mode: `manifest.webmanifest` (Sunset, light), `manifest-dark.webmanifest`, `manifest-pastel.webmanifest` and `manifest-pastel-dark.webmanifest`. They differ only in `theme_color` and `background_color`, both `surface` (`docs/colours.md`). `id`, `start_url` and `scope` must stay the same: Firefox ignores an updated manifest with another start URL, and another `id` is another app. The app points its manifest link at the file that fits, at start and when the choice or the phone's setting changes. The `theme-color` tags, for the bar in a browser tab, follow too.
+In the installed app, the status bar has the colour of the screen (`surface`). In Chrome the navigation bar has the colour of the tab bar right above it (`card`). The page cannot colour the navigation bar: that takes the manifest, and the browsers read it differently.
 
-What the browsers do with it:
+| | Status bar | Navigation bar |
+| --- | --- | --- |
+| **Chrome** on Android | The page's `theme-color` tags | `theme_color` of the manifest |
+| **Firefox** for Android | `theme_color` of the manifest. It ignores the page's tags | Black or white, depending on whether `background_color` is dark. No other colour is possible |
 
-- **Firefox for Android** colours the status bar with `theme_color`. It ignores the page's `theme-color` tags.
-- Firefox cannot give the navigation bar a colour: it is black or white, depending on whether `background_color` is dark. Firefox also reserves the space of both bars, so the app cannot draw behind them.
-- **Chrome** is reported to colour both bars with `theme_color`.
+So there are two sets of manifests. Firefox gets its own by the user agent, every other browser the default one. A manifest holds one set of colours, so each set has a file for every Palette and mode:
+
+| Palette, mode | Default: `theme_color` is `card` | Firefox: `theme_color` is `surface` |
+| --- | --- | --- |
+| Sunset, light | `manifest.webmanifest` | `manifest-firefox.webmanifest` |
+| Sunset, dark | `manifest-dark.webmanifest` | `manifest-dark-firefox.webmanifest` |
+| Pastel, light | `manifest-pastel.webmanifest` | `manifest-pastel-firefox.webmanifest` |
+| Pastel, dark | `manifest-pastel-dark.webmanifest` | `manifest-pastel-dark-firefox.webmanifest` |
+
+- `background_color` is `surface` in all eight, and so are the `theme-color` tags of the page, which also colour the bar in a browser tab (`docs/colours.md`).
+- They differ in colours only. `id`, `start_url` and `scope` must stay the same: Firefox ignores an updated manifest with another start URL, and another `id` is another app.
+- The default set keeps its file names, because installed apps know them.
+- The app points its manifest link at the file that fits, at start and when the Palette, the mode or the phone's setting changes. The `theme-color` tags follow too.
+- Firefox reserves the space of both bars, so the app cannot draw behind them.
 
 Accepted limits:
 
-- After a change of colours, the bars are right only once the app has been opened again, possibly twice.
-- Chrome on Android checks for a new manifest at most once a day, and applies it only with every window of the app closed, the phone charging and on Wi-Fi ([web.dev](https://web.dev/articles/manifest-updates)). The same page advises against changing the manifest's URL, so an app installed with Chrome may keep the colours it was installed with. Not checked on a phone.
+- **Firefox**: after a change of colours, the bars are right only once the app has been opened again, possibly twice.
+- **Chrome**: after a change of Palette or mode, the navigation bar keeps its old colour until Chrome updates the installed app, which a page cannot trigger. Chrome checks for a new manifest at most once a day, and applies it only with every window of the app closed, the phone charging and on Wi-Fi ([web.dev](https://web.dev/articles/manifest-updates)). A new version of the app with other colours arrives in the same way, without reinstalling. The same page advises against changing the manifest's URL, so an update after a change of Palette or mode is not certain.
+- **Chrome** is expected to draw a thin grey line above a light navigation bar, and to show the status bar in `card` while the app starts.
+
+What Chrome does has not been checked on a phone yet.
 
 The display mode stays `standalone`: fullscreen would hide the clock and battery.
 
