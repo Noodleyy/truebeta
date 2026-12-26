@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test'
 import { expect, goOnWithoutInstalling, test } from './fixtures.ts'
 import {
+  continueSession,
   createExercise,
   editingPart,
   finishPrescription,
   isDesktop,
+  mainNav,
   openExercises,
 } from './layout.ts'
 
@@ -178,6 +180,41 @@ test('another Exercise on screen does not pop its logged Sets', async ({ page })
   await expect(set(page, 'Set 1, 5 reps')).toBeVisible()
   await twoFrames(page)
   expect((await seen(page)).pops).toEqual(isDesktop(page) ? [] : ['Set 1, 5 reps'])
+})
+
+test('after a change of screen the next Set still moves', async ({ page }) => {
+  await watchMovement(page)
+  await startSession(page)
+  await logSet(page).click()
+  await settled(page)
+
+  // Away over another tab, and back into the Session.
+  for (const name of ['History', 'Home']) {
+    await mainNav(page).getByRole('link', { name }).click()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    await settled(page)
+  }
+  await continueSession(page, 'Pull day')
+  await expect(set(page, 'Set 2, empty')).toHaveAttribute('aria-current', 'true')
+  await settled(page)
+  // The screen changes have movements of their own, some with the same names.
+  const before = (await seen(page)).transitions.length
+
+  await logSet(page).click()
+
+  await expect(set(page, 'Set 3, empty')).toHaveAttribute('aria-current', 'true')
+  await settled(page)
+  await twoFrames(page)
+  const { transitions, pops } = await seen(page)
+  const after = transitions.slice(before)
+  expect(after.map(({ move }) => move)).toEqual(['set'])
+  if (isDesktop(page)) {
+    expect(after[0]!.animations.join()).toContain('::view-transition-new(root)')
+    expect(pops).toEqual([])
+  } else {
+    expect(after[0]!.animations).toContain('::view-transition-new(log-number) log-roll-in')
+    expect(pops).toEqual(['Set 1, 5 reps', 'Set 2, 5 reps'])
+  }
 })
 
 test('a Set logged during the movement is stored in its own place', async ({ page }) => {
