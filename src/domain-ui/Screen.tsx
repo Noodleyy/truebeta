@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import type { RoutineColour } from '../data/routineLook.ts'
 import { IconLink } from '../ui/IconLink.tsx'
+import { useBackButton } from './screenHistory.ts'
 
 /** For a screen that is a part of another, such as the summary beside History (docs/screens.md). */
 export interface Part {
@@ -69,12 +70,13 @@ export function Screen({
     if (titled) document.title = `${title} – TrueBeta`
   }, [title, titled])
   const Heading = part?.level === 2 ? 'h2' : 'h1'
+  const goBack = useBackButton(back ?? '')
 
   const content = (
     <>
       <header className="flex items-center gap-2">
         {back !== undefined && part?.level !== 2 && (
-          <IconLink to={back} name="Back" Icon={ArrowLeft} wordOnDesktop />
+          <IconLink to={back} name="Back" Icon={ArrowLeft} onClick={goBack} wordOnDesktop />
         )}
         <Heading className="min-w-0 flex-1 text-2xl font-bold break-words">{title}</Heading>
         {action}

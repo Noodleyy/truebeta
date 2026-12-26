@@ -15,6 +15,14 @@ Three tabs: **Home**, **History** and **Progress**. Settings opens from Home. Sm
 
 That is the mobile layout. From 1024 px there is the [desktop layout](#desktop-layout).
 
+## Moving between screens
+
+How it moves is in `docs/ui.md`, *Motion*.
+
+- A new screen opens at the top. Going back, by the app's Back button or the browser's, restores the place in the screen, also while its list is still loading. After a reload there is no place to restore.
+- The app's **Back** button goes back in the history when the previous screen is the one it leads to, so that Android's back gesture does not reopen the screen just left. Otherwise, such as after a reload, it leads to its usual screen as a link does. It opens in a new tab as a link too.
+- Since it can go back, the screen before is as the athlete left it, also a message with Undo that it showed.
+
 ## Desktop layout
 
 Decided in [the desktop frame](https://github.com/Noodleyy/truebeta-archive/issues/127). The screens and their URLs are the same; this is the frame around them. Only the width counts. Crossing 1024 px keeps the screen mounted, so nothing typed, open or running is lost.
@@ -118,6 +126,7 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/is
 
 ## Finishing
 
+- Climbing holds fall over the summary of a Session that was just finished, from 0.3 s on, when it has slid in.
 - A Session still has no status. The summary lists what was logged, with the RPE, offers a note, and its main button only goes Home.
 - A Session without a logged Set and without a note, also none on an Exercise, is discarded when the user leaves it, and never shows up in History. An RPE alone does not keep it.
 - Deleting a Session can be undone from a short message, instead of asking for confirmation first.

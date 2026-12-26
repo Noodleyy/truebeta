@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import { NavLink } from 'react-router'
+import { notePress } from '../domain-ui/screenHistory.ts'
 import { Tooltipped } from '../ui/Tooltipped.tsx'
 import { sections } from './sections.ts'
 
@@ -7,6 +8,8 @@ export function TabBar() {
   return (
     <nav
       aria-label="Main"
+      // It stands still while screens move (screenTransitions.css).
+      data-tab-bar
       className="sticky bottom-0 border-t border-edge bg-card pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex">
@@ -16,6 +19,7 @@ export function TabBar() {
               <NavLink
                 to={to}
                 aria-label={name}
+                onClick={() => notePress('tab')}
                 className="flex min-h-14 flex-col items-center justify-center gap-1 text-muted -outline-offset-2 aria-[current=page]:text-accent"
               >
                 {({ isActive }) => (
@@ -25,6 +29,7 @@ export function TabBar() {
                       a border, not a background, so it survives forced colours. */}
                     <span
                       aria-hidden
+                      data-tab-mark
                       className={clsx(
                         'w-8 rounded-full border-t-4 border-accent',
                         !isActive && 'invisible',

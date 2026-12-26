@@ -1,10 +1,10 @@
 import { Settings, StepForward, type LucideIcon } from 'lucide-react'
-import { Link, matchPath, useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useRestClock, useRestTimer } from '../data/restTimer.ts'
 import { clock } from '../ui/clock.ts'
 import { paths } from '../domain-ui/routes.ts'
 import { useTodaysSession } from '../domain-ui/useTodaysSession.ts'
-import { sections } from './sections.ts'
+import { sectionOf, sections } from './sections.ts'
 import { SkipLink } from './SkipLink.tsx'
 
 /** The navigation from 1024 px. It stays in view while the page scrolls. */
@@ -45,16 +45,6 @@ export function Sidebar() {
       </ul>
     </nav>
   )
-}
-
-/** The item a screen belongs to, also one that was opened from its list. */
-function sectionOf(pathname: string) {
-  const at = (pattern: string) => matchPath(pattern, pathname) !== null
-  if (at(`${paths.history()}/*`) || at(paths.summary(':id'))) return paths.history()
-  if (at(`${paths.progress()}/*`)) return paths.progress()
-  if (at(`${paths.settings()}/*`)) return paths.settings()
-  // A Routine and logging.
-  return paths.home()
 }
 
 /** Today's Session, from every screen, with the rest that runs in it. */
