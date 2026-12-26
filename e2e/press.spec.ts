@@ -59,10 +59,11 @@ test.describe('with movement', () => {
     await expect(play).toHaveCSS('background-image', 'none')
 
     await page.goto('/settings')
-    const about = page.getByRole('radio', { name: 'Dark' }).locator('..')
-    await press(page, about)
-    await expectShade(about)
-    await expect(about).toHaveCSS('scale', scaled(page, '0.96'))
+    await expectScreen('Settings')
+    const darkChoice = page.getByRole('radio', { name: 'Dark' }).locator('..')
+    await press(page, darkChoice)
+    await expectShade(darkChoice)
+    await expect(darkChoice).toHaveCSS('scale', scaled(page, '0.96'))
     await release(page)
   })
 
@@ -70,8 +71,10 @@ test.describe('with movement', () => {
     page,
     expectScreen,
   }) => {
+    test.slow()
     // The hologram of the first Routine.
     await page.goto('/')
+    await expectScreen('Home')
     const hologram = page.getByRole('main').getByRole('link', { name: /first routine/i })
     await press(page, hologram)
     await expectShade(hologram)
@@ -80,6 +83,7 @@ test.describe('with movement', () => {
 
     await makeRoutine(page)
     await page.getByRole('button', { name: 'Start Pull day' }).click()
+    await expectScreen('Pull-up')
     await page.getByRole('button', { name: 'Log set' }).click()
     await expect(page.getByRole('button', { name: 'Set 1, 5 reps' })).toBeVisible()
     await page.goto('/history')
@@ -95,6 +99,7 @@ test.describe('with movement', () => {
     // In the editor of a Routine, the rows share a card.
     await page.goto('/')
     await openRoutine(page)
+    await expectScreen('Edit routine')
     const row = page.getByRole('button', { name: /^Pull-up/ })
     await press(page, row)
     await expectShade(row)
@@ -105,22 +110,63 @@ test.describe('with movement', () => {
     await release(page)
   })
 
-  test('a press at the very edge still counts, though the button shrinks', async ({ page }) => {
+  for (const [what, path, role, name, scale, then] of [
+    ['a small button', '/', 'button', 'Start Pull day', '0.88', 'Pull-up'],
+    ['the hologram', '/', 'link', 'Your first routine', '0.96', 'New routine'],
+  ] as const) {
+    test(`a press at the very edge of ${what} still counts`, async ({ page, expectScreen }) => {
+      if (role === 'button') await makeRoutine(page)
+      await page.goto(path)
+      await expectScreen('Home')
+      const pressed = page.getByRole('main').getByRole(role, { name })
+      const { x, y, height } = (await pressed.boundingBox())!
+
+      await page.mouse.move(x + 1, y + height / 2)
+      await page.mouse.down()
+      await expect(pressed).toHaveCSS('scale', scaled(page, scale))
+      await page.mouse.up()
+
+      await expectScreen(then)
+    })
+  }
+
+  test('the closed Archived card gives way as a whole', async ({ page, expectScreen }) => {
+    // Several scans, each in light and dark and in both Palettes.
+    test.slow()
     await makeRoutine(page)
-    const play = page.getByRole('button', { name: 'Start Pull day' })
-    const { x, y, height } = (await play.boundingBox())!
+    // Once used, a Routine is archived and not deleted.
+    await page.getByRole('button', { name: 'Start Pull day' }).click()
+    await page.getByRole('button', { name: 'Log set' }).click()
+    await expect(page.getByRole('button', { name: 'Set 1, 5 reps' })).toBeVisible()
+    await page.goto('/')
+    await openRoutine(page)
+    await page.getByRole('button', { name: 'Archive routine' }).click()
+    await expectScreen('Home')
 
-    await page.mouse.move(x + 1, y + height / 2)
-    await page.mouse.down()
-    await expect(play).toHaveCSS('scale', scaled(page, '0.88'))
-    await page.mouse.up()
+    const summary = page.getByText('Archived', { exact: true })
+    const card = page.getByRole('group').filter({ has: summary })
+    await press(page, summary)
+    await expectShade(summary)
+    await expect(card).toHaveCSS('scale', scaled(page, '0.96'))
+    await expect(summary).toHaveCSS('scale', 'none')
+    await release(page)
 
-    await expect(page.getByRole('button', { name: 'Log set' })).toBeVisible()
+    // Open, it is the first row of a shared card.
+    await summary.click()
+    await press(page, summary)
+    await expectShade(summary)
+    await expect(card).toHaveCSS('scale', 'none')
+    await release(page)
   })
 
-  test('rows are still dragged, and choices and steppers still work', async ({ page }) => {
+  test('rows are still dragged, and choices and steppers still work', async ({
+    page,
+    expectScreen,
+  }) => {
+    test.slow()
     await makeRoutine(page)
     await openRoutine(page)
+    await expectScreen('Edit routine')
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill('Dip')
     await createExercise(page)
@@ -143,13 +189,16 @@ test.describe('with movement', () => {
     const dark = page.getByRole('radio', { name: 'Dark' })
     await dark.locator('..').click()
     await expect(dark).toBeChecked()
+    await expectScreen('Settings')
   })
 
   test('a disabled button does not react, and a tap has no grey flash of its own', async ({
     page,
+    expectScreen,
   }) => {
     await makeRoutine(page)
     await page.getByRole('button', { name: 'Start Pull day' }).click()
+    await expectScreen('Pull-up')
     await page.getByRole('textbox', { name: 'Reps' }).fill('')
     const check = page.getByRole('button', { name: 'Log set' })
     await expect(check).toBeDisabled()
@@ -167,8 +216,9 @@ test.describe('with movement', () => {
   })
 })
 
-test('with reduced motion a press only darkens', async ({ page }) => {
+test('with reduced motion a press only darkens', async ({ page, expectScreen }) => {
   await makeRoutine(page)
+  await expectScreen('Home')
   const play = page.getByRole('button', { name: 'Start Pull day' })
 
   await press(page, play)

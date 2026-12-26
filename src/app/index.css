@@ -409,16 +409,37 @@
   }
 }
 
+/* What a press needs over a utility. */
+@layer utilities {
+  /* Danger text is too faint under the press shade too: it leans to `text`. */
+  button:not(:disabled, [aria-disabled='true']):active:is(.text-danger),
+  button:not(:disabled, [aria-disabled='true']):active .text-danger {
+    color: color-mix(in srgb, var(--color-danger) 85%, var(--color-text));
+  }
+
+  /*
+   * A link that clips what it holds would clip the `::after` below too, which keeps its old size. It
+   * clips for its moving sheen only, which is away while pressed.
+   */
+  :root[data-motion='full'] a.overflow-hidden:active {
+    overflow: visible;
+
+    > .sheen {
+      visibility: hidden;
+    }
+  }
+}
+
 /*
  * Where all may move, what is pressed also shrinks, and comes back with the spring: a button, and a
- * card whose row is pressed. A row (`data-press-row`) never shrinks itself, and neither does a button
+ * card whose row is pressed, or the closed card of a `<details>`. A row (`data-press-row`) never shrinks itself, and neither does a button
  * stretched over all of its parent. While pressed, an unseen `::after` keeps the old size, so that a
  * finger at the very edge still clicks.
  */
 @layer base {
   :root[data-motion='full'] {
     :where(a[href], button, label:has(> input:is([type='radio'], [type='checkbox']))),
-    :where(li.rounded-hold-wide:has(> [data-press-row])) {
+    :where(li.rounded-hold-wide:has(> [data-press-row]), details.rounded-hold-wide) {
       transition: scale 320ms var(--ease-spring);
     }
 
@@ -428,11 +449,11 @@
         label:has(> input:is([type='radio'], [type='checkbox']):not(:disabled))
       ):where(:not(:disabled, [aria-disabled='true'], [data-press-row], .inset-0)):active {
       --pressed: 0.88;
-      --kept: -7%;
+      --hit-outset: -7%;
 
       &:where(.rounded-hold-wide) {
         --pressed: 0.96;
-        --kept: -2.1%;
+        --hit-outset: -2.1%;
       }
 
       /* So that the `::after` stays with it. A position of its own wins over this. */
@@ -444,15 +465,16 @@
         content: '';
         position: absolute;
         /* From outside a border, which `inset` counts from inside of. */
-        inset: calc(var(--kept) - 2px);
+        inset: calc(var(--hit-outset) - 2px);
       }
     }
 
-    li.rounded-hold-wide:has(> [data-press-row]:active) {
+    li.rounded-hold-wide:has(> [data-press-row]:active),
+    details.rounded-hold-wide:not([open]):has(> summary:active) {
       scale: 0.96;
       transition: scale 80ms ease-out;
 
-      > [data-press-row] {
+      > :is([data-press-row], summary) {
         position: relative;
 
         &::after {

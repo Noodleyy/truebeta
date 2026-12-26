@@ -95,28 +95,28 @@ describe.each([
     Number(
       new RegExp(`--${which}-shade: color-mix\\(in srgb, currentColor (\\d+)%`).exec(css)?.[1],
     ) / 100
-  // While pressed, what is quieter inside a clickable is drawn in `text`.
+  // While pressed, what is quieter inside a clickable is drawn in `text`, and `danger` leans to it.
   const quietWhilePressed = /:active > \* \{\s*--color-muted: var\(--color-text\);/.test(css)
+  const leaning = /color-mix\(in srgb, var\(--color-danger\) (\d+)%, var\(--color-text\)\)/.exec(
+    css,
+  )
+  const dangerKept = Number(leaning?.[1] ?? 100) / 100
 
   it.each(['hover', 'press'])('keeps text readable under the %s shade', (which) => {
     const share = shadeShare(which)
     const pressed = which === 'press'
-    const readable = (
-      text: string,
-      shade: string,
-      background: string,
-      name: string,
-      // 4.5 for text. Under a press, only icons are in `danger`, which need 3.
-      atLeast = pressed && name.startsWith('danger') ? 3 : 4.5,
-    ) => expect(contrast(text, mix(shade, background, share)), name).toBeGreaterThanOrEqual(atLeast)
+    const readable = (text: string, shade: string, background: string, name: string) =>
+      expect(contrast(text, mix(shade, background, share)), name).toBeGreaterThanOrEqual(4.5)
+    const drawn = (text: string) =>
+      pressed && text === 'danger' ? mix(of('danger'), of('text'), dangerKept) : of(text)
 
     for (const background of ['surface', 'card', 'fill']) {
       for (const text of ['text', 'muted', 'danger']) {
         const name = `${text} on ${background}`
         // The shade has the colour of the clickable: its own, or `text` around a quieter line.
-        readable(of(text), of(text), of(background), name)
+        readable(drawn(text), drawn(text), of(background), name)
         const inside = pressed && quietWhilePressed && text === 'muted' ? 'text' : text
-        readable(of(inside), of('text'), of(background), name)
+        readable(drawn(inside), of('text'), of(background), name)
       }
     }
     readable(of('on-accent'), of('on-accent'), of('accent'), 'on accent')
