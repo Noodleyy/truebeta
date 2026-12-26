@@ -17,6 +17,8 @@ export function ListLink({
         // The outline of the card it is in, if any, so that its focus outline follows.
         'flex min-h-14 rounded-[inherit] px-4 py-2 -outline-offset-2',
         row ? 'items-center gap-3' : 'flex-col items-start justify-center',
+        // The row of what is shown beside its list. Forced colours drop fill and ring.
+        'aria-[current=true]:bg-fill aria-[current=true]:inset-ring-2 aria-[current=true]:inset-ring-accent forced-colors:aria-[current=true]:underline',
         className,
       )}
       {...props}

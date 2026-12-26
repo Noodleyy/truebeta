@@ -1,9 +1,11 @@
 import { expect, test } from './fixtures.ts'
 import {
+  besideListLevel,
   closeLadder,
   createExercise,
   expectEditing,
   finishPrescription,
+  isDesktop,
   openLadder,
 } from './layout.ts'
 
@@ -48,7 +50,8 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
   await page.getByRole('link', { name: 'Progress' }).click()
   await expect(page.getByRole('link', { name: /Pull-up/ })).toContainText('7 reps')
   await expectScreen('Progress')
-  expect(chartLibrary).toEqual([])
+  // On desktop the list comes with the first chart beside it.
+  if (!isDesktop(page)) expect(chartLibrary).toEqual([])
   await page.getByRole('link', { name: /Pull-up/ }).click()
   await expect(dots).toHaveCount(1)
   expect(chartLibrary).not.toEqual([])
@@ -59,13 +62,13 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
   expect(dot.x).toBeLessThan(frame.x + (frame.width * 3) / 4)
   expect(dot.y).toBeGreaterThan(frame.y + frame.height / 8)
   expect(dot.y).toBeLessThan(frame.y + (frame.height * 7) / 8)
-  await expectScreen('Pull-up')
+  await expectScreen('Pull-up', besideListLevel(page))
 
   await logOne('9')
   await page.getByRole('link', { name: 'Progress' }).click()
   await page.getByRole('link', { name: /Pull-up/ }).click()
   await expect(dots).toHaveCount(2)
-  await expect(page.getByText('9 reps')).toBeVisible()
+  await expect(page.getByRole('paragraph').filter({ hasText: 'Best' })).toContainText('9 reps')
 
   // The line takes the accent of the colour scheme.
   const line = chart.locator('.recharts-line-curve')
@@ -78,11 +81,11 @@ test('an Exercise is followed in Progress, as a chart and as a table', async ({
   await chart.getByRole('application').focus()
   await page.keyboard.press('ArrowRight')
   await expect(chart.getByText('9 reps')).toBeVisible()
-  await expectScreen('Pull-up')
+  await expectScreen('Pull-up', besideListLevel(page))
 
   await page.getByRole('button', { name: 'Show table' }).click()
   await expect(page.getByRole('row')).toHaveCount(3)
-  await expectScreen('Pull-up')
+  await expectScreen('Pull-up', besideListLevel(page))
 
   // Without the chart library the screen still works.
   await page.route('**/ProgressChart*', (route) => route.abort())
@@ -168,7 +171,7 @@ test('Added weight and Progression steps are told apart in Progress', async ({
       }
     }
   }
-  await expectScreen('Front lever')
+  await expectScreen('Front lever', besideListLevel(page))
 
   // The time axis names both ends of the period, also on the narrowest phone. Reloaded, so that
   // the charts are drawn at that width from the start.
@@ -182,5 +185,5 @@ test('Added weight and Progression steps are told apart in Progress', async ({
 
   await page.getByRole('button', { name: 'Show table' }).click()
   await expect(page.getByRole('row')).toHaveCount(8)
-  await expectScreen('Front lever')
+  await expectScreen('Front lever', besideListLevel(page))
 })

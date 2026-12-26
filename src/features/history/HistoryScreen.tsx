@@ -11,7 +11,12 @@ import { UndoMessage } from '../../ui/UndoMessage.tsx'
 import { useDeletedSession } from '../../domain-ui/useDeletedSession.ts'
 import { Card } from '../../ui/Card.tsx'
 
-export function HistoryScreen() {
+export function HistoryScreen({
+  markedId,
+}: {
+  /** The Session that stands beside the list, from 1024 px. */
+  markedId?: string | undefined
+}) {
   const sessions = useSessions()
   const routines = useRoutinesById()
   const { deleted, restore } = useDeletedSession()
@@ -64,6 +69,7 @@ export function HistoryScreen() {
                   ref={session.id === restored ? restoredLink : null}
                   to={paths.summary(session.id)}
                   row
+                  aria-current={session.id === markedId ? 'true' : undefined}
                 >
                   <RoutineBadge icon={routine?.icon} colour={routine?.colour} />
                   <span className="flex min-w-0 flex-col">
