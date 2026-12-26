@@ -5,7 +5,7 @@ import { createExercise, expectEditing, isDesktop, openExercises } from './layou
 /** What was animated, and how: the properties, and whether it was a copy on its way out. */
 interface Move {
   leaving: boolean
-  /** Whether it was in the list of Sets. */
+  /** Whether it was in the list of Sets, or of a copy of it. */
   sets: boolean
   properties: string[]
 }
@@ -20,7 +20,10 @@ async function watchMoves(page: Page) {
     Element.prototype.animate = function (this: Element, keyframes, options) {
       moves.push({
         leaving: !!this.closest('x-leaving'),
-        sets: !!this.closest('[aria-label="Sets"]'),
+        // A copy on its way out is around its list, not in it.
+        sets: !!(
+          this.closest('[aria-label="Sets"]') ?? this.querySelector(':scope > [aria-label="Sets"]')
+        ),
         properties: Object.keys(Array.isArray(keyframes) ? keyframes[0]! : keyframes!),
       })
       return animate.call(this, keyframes, options)

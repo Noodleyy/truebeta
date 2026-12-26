@@ -77,8 +77,8 @@ interface Place {
 }
 
 interface Known {
-  /** The value of `data-motion-list`. */
-  name: string | undefined
+  /** The value of `data-motion-list`: what the list shows. */
+  shows: string | undefined
   items: Map<HTMLElement, Place>
   height: number
   /** Whether it ever held an item. */
@@ -122,7 +122,7 @@ const groupOf = (list: Element) => list.closest('details') ?? list
 function remember(list: HTMLElement, filled = false) {
   const items = itemsOf(list)
   known.set(list, {
-    name: list.dataset.motionList,
+    shows: list.dataset.motionList,
     items: new Map(items.map((item) => [item, placeOf(item, list)])),
     height: list.offsetHeight,
     filled: filled || items.length > 0 || (known.get(list)?.filled ?? false),
@@ -173,7 +173,7 @@ function startOver(list: HTMLElement) {
 function listChanged(list: HTMLElement) {
   const before = known.get(list)
   if (!before) return
-  if (before.name !== list.dataset.motionList) return startOver(list)
+  if (before.shows !== list.dataset.motionList) return startOver(list)
   const items = itemsOf(list)
   const change = itemChanges([...before.items.keys()], items, before.filled)
   const running = growing.get(list)
@@ -263,7 +263,7 @@ export function followLists() {
       names.get(name)?.remove()
       names.delete(name)
       const shows = list.dataset.motionList
-      known.set(list, { name: shows, items: new Map(), height: 0, filled: true, radius: '' })
+      known.set(list, { shows, items: new Map(), height: 0, filled: true, radius: '' })
       listChanged(list)
     } else remember(list)
     sizes.observe(list)
