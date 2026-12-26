@@ -1,6 +1,6 @@
 # CI, dependency updates and security
 
-How checks, dependency updates and vulnerability handling work in this repo. Decided in [CI, dependency updates and vulnerability scanning](https://github.com/Noodleyy/truebeta/issues/11).
+How checks, dependency updates and vulnerability handling work in this repo. Decided in [CI, dependency updates and vulnerability scanning](https://github.com/Noodleyy/truebeta-archive/issues/11).
 
 ## Local pre-push hook
 
@@ -18,7 +18,7 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
    - Before the install, the job removes the Azure Ubuntu mirror from `/etc/apt/apt-mirrors.txt`: it is sometimes slow enough to make the install take 9 minutes. Without it the install takes 1 to 1.5 minutes.
    - Each job stops after 15 minutes (`timeout-minutes`). When one gets slow, split it further with Playwright's `--shard`.
    - Playwright runs with its default of 1 worker on this 2-core runner: 2 workers made Firefox tests flaky and were not reliably faster.
-   - Browsers and system packages are not cached, and the Playwright container image is not used: Dependabot does not appear to update `container:` images. Decided in [Speed up the Playwright browser install in CI](https://github.com/Noodleyy/truebeta/issues/61).
+   - Browsers and system packages are not cached, and the Playwright container image is not used: Dependabot does not appear to update `container:` images. Decided in [Speed up the Playwright browser install in CI](https://github.com/Noodleyy/truebeta-archive/issues/61).
 
 - Coverage is a gate only; its summary goes to the job summary. No coverage data is sent to an outside service (no Codecov).
 - **PR title check** (`pr-title.yml`, a workflow of its own so that editing a title does not rerun CI): an inline step, no third-party action, on `pull_request` types `opened`, `edited`, `synchronize`, `reopened`. It reads the title through `env` (never interpolated into the script) and matches it against Conventional Commits.
@@ -29,14 +29,14 @@ Runs on `pull_request` and on push to `main`, on Linux runners only.
 - The release PR is opened or updated only when someone starts the workflow by hand: `gh workflow run release-please.yml`, or *Run workflow* in the Actions tab. Run it again before merging if `main` has moved since, or the changelog misses those commits.
 - To pick the version yourself, put a `Release-As: x.y.z` line in the body of a commit on `main`. Otherwise release-please derives it from the commit prefixes.
 - A push to `main` opens no PR; it only publishes the release once a release PR is merged.
-- Uses the pinned `googleapis/release-please-action` and the default `GITHUB_TOKEN` (no PAT, no GitHub App). Settings come from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta/issues/3).
+- Uses the pinned `googleapis/release-please-action` and the default `GITHUB_TOKEN` (no PAT, no GitHub App). Settings come from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta-archive/issues/3).
 - Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
 - `initial-version` in `release-please-config.json` makes the first release PR propose 0.1.0; without it release-please proposes 1.0.0.
 - PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so release PRs get no CI. Accepted: they only touch the changelog, manifest and version.
 
 ## Deploy workflow (`deploy.yml`)
 
-Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21).
+Decided in [Host and deployment](https://github.com/Noodleyy/truebeta-archive/issues/21).
 
 - Called by `release-please.yml` when it has created a release (`workflow_call`, on the action's `release_created` output). A separate `on: release` trigger would not work: releases created with `GITHUB_TOKEN` don't start other workflows.
 - Can also be started by hand with a release tag (`workflow_dispatch`), to redeploy an earlier version. Read the limits under *Going live* in `docs/deployment.md` first.
@@ -56,7 +56,7 @@ Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21)
 ## Dependabot (`.github/dependabot.yml`)
 
 - Ecosystems: `npm` and `github-actions`, weekly.
-- TypeScript major updates are ignored until `typescript-eslint` supports TypeScript 7 ([#74](https://github.com/Noodleyy/truebeta/issues/74)).
+- TypeScript major updates are ignored until `typescript-eslint` supports TypeScript 7 ([#3](https://github.com/Noodleyy/truebeta/issues/3)).
 - Version updates wait 7 days (`cooldown`, matching `min-release-age=7`); security updates are not delayed.
 - Groups: dev dependencies (minor + patch) in one PR, production dependencies (minor + patch) in another; every major update is its own PR.
 - Commit prefixes, so PR titles pass the title check and release-please reads them right: `fix(deps)` for production dependencies (they ship in the bundle), `chore(deps)` for dev dependencies and actions.
@@ -74,7 +74,7 @@ Decided in [Host and deployment](https://github.com/Noodleyy/truebeta/issues/21)
 
 ## When the repo goes public
 
-These are free for public repos but need paid GitHub Advanced Security on a private one. Turn them on together with the `main` ruleset from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta/issues/3):
+These are free for public repos but need paid GitHub Advanced Security on a private one. Turn them on together with the `main` ruleset from [Git workflow, versioning and changelog](https://github.com/Noodleyy/truebeta-archive/issues/3):
 
 - CodeQL code scanning.
 - `actions/dependency-review-action` on PRs.

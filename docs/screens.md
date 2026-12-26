@@ -1,6 +1,6 @@
 # Screens and logging flow
 
-The v0.1 screens and how they behave. Decided in [Mobile-first screens and logging flow](https://github.com/Noodleyy/truebeta/issues/15). The clickable prototype is `prototypes/15-logging-flow/round-2.html` on the branch `prototype/15-logging-flow`; it is throwaway code, so rebuild from this document and use the prototype for look and feel only.
+The v0.1 screens and how they behave. Decided in [Mobile-first screens and logging flow](https://github.com/Noodleyy/truebeta-archive/issues/15). The clickable prototype is `prototypes/15-logging-flow/round-2.html` on the branch `prototype/15-logging-flow`; it is throwaway code, so rebuild from this document and use the prototype for look and feel only.
 
 ## Principles
 
@@ -17,7 +17,7 @@ That is the mobile layout. From 1024 px there is the [desktop layout](#desktop-l
 
 ## Desktop layout
 
-Decided in [the desktop frame](https://github.com/Noodleyy/truebeta/issues/127). The screens and their URLs are the same; this is the frame around them. Only the width counts. Crossing 1024 px keeps the screen mounted, so nothing typed, open or running is lost.
+Decided in [the desktop frame](https://github.com/Noodleyy/truebeta-archive/issues/127). The screens and their URLs are the same; this is the frame around them. Only the width counts. Crossing 1024 px keeps the screen mounted, so nothing typed, open or running is lost.
 
 - A **sidebar** that stays in view, on every screen, logging included. From the top: logo and name, Home, History, Progress; at the bottom Settings, and below it today's Session card. The current item is filled. A Routine and logging mark Home, a summary marks History. It replaces the tabs and the Settings button on Home.
 - **Today's Session card**, in the Routine colour, leads to the Session and says "Continue", or "Rest 1:30" while its Rest timer runs, to the same bound as the ring, with "You can go" after the lower one. It is there under the same condition as Continue on Home, which it replaces.
@@ -51,11 +51,11 @@ One Exercise fills the screen:
 - An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets and note along, and can be undone from a short message until the next Set is logged.
 - A Session without Exercises, such as an empty one, opens with choosing an Exercise.
 
-The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/truebeta/issues/9), where the field was shown empty.
+The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/truebeta-archive/issues/9), where the field was shown empty.
 
 ### Desktop
 
-Decided in [logging on desktop](https://github.com/Noodleyy/truebeta/issues/129) and [mouse, keyboard and focus](https://github.com/Noodleyy/truebeta/issues/131).
+Decided in [logging on desktop](https://github.com/Noodleyy/truebeta-archive/issues/129) and [mouse, keyboard and focus](https://github.com/Noodleyy/truebeta-archive/issues/131).
 
 - The logging screen is as above, with all Exercises of the Session beside it in 20rem: their logged count, the current one marked, a click to jump, swap and remove on each, and "Add exercise" and "Finish" below, with their words. It replaces the list button and its sheet. Adding and swapping open the choice list as a dialog. A Session without Exercises is as on a phone.
 - Choosing an Exercise there, also by adding or swapping, moves the focus to the check button. Removing moves it to Undo, or to the check button when there is nothing to undo.
@@ -78,7 +78,7 @@ On the logging screen, at any width:
 
 ## Rest timer
 
-Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107).
+Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/issues/107).
 
 - Logging an empty Set starts the rest of its Prescription, also when the next Set is of another Exercise. Logging during a rest starts it again, and a Set without a rest stops it. The last empty Set of the Session starts none. Correcting a logged Set changes nothing.
 - It shows **large, in the middle** of the logging screen: a ring in the hold shape that fills as the rest passes, the time left inside it and **Skip rest** below it. It lies over nothing: the number, the Sets and the check button stay usable below it. Meanwhile the number is smaller, the dose, rest and "Last time" share one line, and the Added weight and note buttons are hidden.
@@ -90,7 +90,7 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107
 
 ## Hold timer
 
-Decided in [the timer prototype](https://github.com/Noodleyy/truebeta/issues/107).
+Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/issues/107).
 
 - An Exercise with Hold time as its Measure type has a button to start it, below the number, and beside it while the Rest timer shows. The number can still be typed.
 - The large number is the **target**: it can be changed before the start. Without a number that can be logged it does not start.
@@ -131,7 +131,7 @@ A list of Sessions, newest first, each a card of its own: Routine icon, name and
 
 ### Editing a Routine on desktop
 
-Decided in [the Routine editor and Settings](https://github.com/Noodleyy/truebeta/issues/130). From 1024 px what is being edited stands in a panel of 24rem beside the draft instead of in a sheet.
+Decided in [the Routine editor and Settings](https://github.com/Noodleyy/truebeta-archive/issues/130). From 1024 px what is being edited stands in a panel of 24rem beside the draft instead of in a sheet.
 
 - The main column holds the name, the icon button, the list of Exercises, "Add exercise" and "Save routine". "Archive routine" or "Delete routine" stays in the header. All three have their word.
 - The panel shows one thing at a time: a Prescription with its Progression ladder below it, the icon and colour, or choosing and creating an Exercise. When nothing was chosen it is the first Exercise, and in a Routine without Exercises the choice list. Adding an Exercise opens its Prescription. The row of an open Prescription is marked.

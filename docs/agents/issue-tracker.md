@@ -2,6 +2,8 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
+Closed issues and all PRs from before 27 December 2026 are in the private `Noodleyy/truebeta-archive`, under their old numbers. A `(#N)` in an older commit message is such an old number.
+
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.

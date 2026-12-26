@@ -1,6 +1,6 @@
 # Testing
 
-How this repo tests. Decided in [Testing stack and coverage rules](https://github.com/Noodleyy/truebeta/issues/10).
+How this repo tests. Decided in [Testing stack and coverage rules](https://github.com/Noodleyy/truebeta-archive/issues/10).
 
 ## Tools
 
@@ -58,7 +58,7 @@ Offline/PWA tests (precache, opening offline, data surviving a reload) run only 
 
 ## Accessibility
 
-Target: WCAG 2.2 AA (see `docs/ui.md`). Decided in [Styling and component approach](https://github.com/Noodleyy/truebeta/issues/13).
+Target: WCAG 2.2 AA (see `docs/ui.md`). Decided in [Styling and component approach](https://github.com/Noodleyy/truebeta-archive/issues/13).
 
 - **Automated in end-to-end tests**: `@axe-core/playwright` scans every screen an e2e test visits, in both light and dark colour scheme (`colorScheme` emulation) and in both Palettes (the other Palette for contrast only). Any violation fails the test, and so CI.
 - **Lint**: `eslint-plugin-jsx-a11y-x` with its recommended rules.

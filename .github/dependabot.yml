@@ -8,7 +8,7 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    # Until typescript-eslint supports TypeScript 7 (#74). Security updates still come.
+    # Until typescript-eslint supports TypeScript 7 (#3). Security updates still come.
     ignore:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
