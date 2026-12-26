@@ -10,7 +10,7 @@ import packageJson from './package.json' with { type: 'json' }
 import { azureSite } from './hosting/sites.ts'
 import { appConfig } from './hosting/staticWebApp.ts'
 import { securityHeaders } from './security-headers.ts'
-import { manifestFile, surfaces } from './src/app/surfaces.ts'
+import { manifestColours, manifestFile, surfaces } from './src/app/surfaces.ts'
 
 // The live host reads these two files from the upload (docs/deployment.md).
 const hostFiles: Plugin = {
@@ -55,8 +55,7 @@ const manifest = {
   description: 'A private tracker for climbing-related training.',
   lang: 'en',
   display: 'standalone' as const,
-  background_color: surfaces.sunset.light,
-  theme_color: surfaces.sunset.light,
+  ...manifestColours('sunset', 'light', false),
   icons: [
     { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -64,14 +63,17 @@ const manifest = {
   ],
 }
 
-// One more manifest for each other Palette and mode, with its own colours. The app points its
-// manifest link at the one that fits (src/app/appearance.ts). The plugin makes the first one.
+// One more manifest for each other Palette and mode, with its own colours, and all of them once more
+// for Firefox. The app points its manifest link at the one that fits (src/app/appearance.ts). The
+// plugin makes the first one.
 const otherManifests = (Object.keys(surfaces) as (keyof typeof surfaces)[])
   .flatMap((palette) =>
-    (['light', 'dark'] as const).map((scheme) => ({
-      fileName: manifestFile(palette, scheme),
-      colour: surfaces[palette][scheme],
-    })),
+    (['light', 'dark'] as const).flatMap((scheme) =>
+      [false, true].map((firefox) => ({
+        fileName: manifestFile(palette, scheme, firefox),
+        colours: manifestColours(palette, scheme, firefox),
+      })),
+    ),
   )
   .filter(({ fileName }) => fileName !== 'manifest.webmanifest')
 
@@ -79,8 +81,8 @@ function moreManifests(base: typeof manifest): Plugin {
   return {
     name: 'more-manifests',
     generateBundle() {
-      for (const { fileName, colour } of otherManifests) {
-        const source = JSON.stringify({ ...base, background_color: colour, theme_color: colour })
+      for (const { fileName, colours } of otherManifests) {
+        const source = JSON.stringify({ ...base, ...colours })
         this.emitFile({ type: 'asset', fileName, source })
       }
     },
