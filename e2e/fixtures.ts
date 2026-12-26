@@ -45,11 +45,12 @@ export async function expectNoAxeViolations(page: Page) {
     page.evaluate((name) => void (document.documentElement.dataset.palette = name), palette)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await animationsFinished(page)
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     for (const palette of [chosen, other]) {
       await usePalette(palette)
+      // A change of colour scheme or Palette can start movement too.
+      await animationsFinished(page)
       const axe = new AxeBuilder({ page })
       if (palette !== chosen) axe.withRules(['color-contrast'])
       const { violations } = await axe.analyze()
