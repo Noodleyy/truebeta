@@ -91,3 +91,65 @@ test('with reduced motion nothing in a list moves', async ({ page }) => {
   expect(await movesOf(page)).toEqual([])
   await expect(page.locator('x-leaving')).toHaveCount(0)
 })
+
+/** Counts the View Transitions, which is how a screen moves. */
+async function watchScreenMoves(page: Page) {
+  await page.addInitScript(() => {
+    const screens = { count: 0 }
+    Object.assign(window, { screens })
+    const start = Reflect.get(Document.prototype, 'startViewTransition') as
+      Document['startViewTransition'] | undefined
+    if (!start) return
+    Document.prototype.startViewTransition = function (update) {
+      screens.count += 1
+      return start.call(this, update)
+    }
+  })
+}
+
+const screenMovesOf = (page: Page) =>
+  page.evaluate(() => (window as unknown as { screens: { count: number } }).screens.count)
+
+test('leaving a screen with a list gives one movement, that of the screen', async ({ page }) => {
+  await watchMoves(page)
+  await watchScreenMoves(page)
+  // Two Sessions, so that the list of History stays when one of them is deleted.
+  await page.goto('/')
+  for (let count = 0; count < 2; count++) {
+    await page.getByRole('link', { name: 'Home' }).click()
+    await page.getByRole('button', { name: 'Start empty session' }).click()
+    await expect(page.getByRole('dialog', { name: 'Add exercise' })).toBeVisible()
+    if (count === 0) {
+      await page.getByRole('textbox', { name: 'New exercise' }).fill('Dip')
+      await createExercise(page)
+    } else await page.getByRole('button', { name: 'Dip', exact: true }).click()
+    await page.getByRole('button', { name: 'Log set' }).click()
+    // Its only Set, so this leads to the summary.
+    await expect(page.getByRole('button', { name: 'Delete session' })).toBeVisible()
+  }
+  await page.getByRole('link', { name: 'History' }).click()
+  const sessions = page.getByRole('list', { name: 'Sessions' }).getByRole('listitem')
+  await expect(sessions).toHaveCount(2)
+  await sessions.first().getByRole('link').click()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await movesOf(page)
+
+  /** The screen moved, and nothing in it moved by itself. */
+  async function expectOnlyTheScreen(count: number) {
+    await expect.poll(() => screenMovesOf(page)).toBe(count)
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.move)).toBeFalsy()
+    expect(await movesOf(page)).toEqual([])
+    await expect(page.locator('x-leaving')).toHaveCount(0)
+  }
+
+  // Back to the list, which then also has the Undo message.
+  await page.getByRole('button', { name: 'Delete session' }).click()
+  await expect(sessions).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+  await expectOnlyTheScreen(1)
+
+  // And away from both.
+  await page.getByRole('link', { name: 'Home' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+  await expectOnlyTheScreen(2)
+})
