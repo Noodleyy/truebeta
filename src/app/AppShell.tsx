@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { Outlet, useMatch } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Outlet, useLocation, useMatch } from 'react-router'
 import { discardIfEmpty } from '../data/sessions.ts'
 import { useIosFirstVisit } from '../data/install.ts'
 import { paths } from '../domain-ui/routes.ts'
 import { IosInstallScreen } from '../features/install/IosInstallScreen.tsx'
+import { rendered } from './prototypeTransitions.ts'
 import { Sidebar } from './Sidebar.tsx'
 import { TabBar } from './TabBar.tsx'
 import { useDesktop } from '../ui/useDesktop.ts'
@@ -15,6 +16,8 @@ import { clsx } from 'clsx'
  */
 export function AppShell() {
   useDiscardOnLeaving()
+  const { pathname } = useLocation()
+  useLayoutEffect(() => rendered(pathname), [pathname])
   const { asking, skip } = useIosFirstVisit()
   const desktop = useDesktop()
   const ref = useRef<HTMLDivElement>(null)

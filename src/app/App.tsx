@@ -8,6 +8,8 @@ import { EditRoutineScreen, NewRoutineScreen } from '../features/routine/Routine
 import { LogScreen } from '../features/session/LogScreen.tsx'
 import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
+import { PrototypePanel } from './PrototypePanel.tsx'
+import { connect } from './prototypeTransitions.ts'
 import { AppShell } from './AppShell.tsx'
 import { HistoryRoute } from './HistoryRoute.tsx'
 import { ProgressRoute } from './ProgressRoute.tsx'
@@ -18,7 +20,7 @@ import { InstallCard } from '../features/install/InstallCard.tsx'
 import { InstallSetting } from '../features/install/InstallSetting.tsx'
 
 function createAppRouter() {
-  return createBrowserRouter([
+  const router = createBrowserRouter([
     {
       element: <AppShell />,
       children: [
@@ -47,6 +49,8 @@ function createAppRouter() {
       ],
     },
   ])
+  connect(router)
+  return router
 }
 
 export function App() {
@@ -58,6 +62,7 @@ export function App() {
     <>
       <RunningTimer />
       <RouterProvider router={router} />
+      <PrototypePanel />
     </>
   )
 }

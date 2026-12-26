@@ -1,0 +1,214 @@
+/* PROTOTYPE for issue 22, never merged. */
+nav[aria-label='Main'] {
+  view-transition-name: tab-bar;
+}
+[data-prototype-panel] {
+  view-transition-name: prototype-panel;
+}
+html[data-mark='slides'] nav[aria-label='Main'] [aria-current='page'] span {
+  view-transition-name: tab-mark;
+}
+body {
+  overflow-x: clip;
+}
+
+/* No `pointer-events: none`: in Firefox a tap then falls through the tab bar onto the page. */
+::view-transition {
+  background: var(--color-surface);
+}
+::view-transition-group(*) {
+  animation-duration: var(--move-time);
+  animation-timing-function: var(--move-ease);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--move-time);
+}
+::view-transition-group(prototype-panel) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: var(--move-time) var(--move-ease) both;
+  mix-blend-mode: normal;
+}
+
+/* cover: the new screen slides over the old one, which moves a little and darkens. */
+[data-screens='cover'][data-move='forward']::view-transition-old(root) {
+  animation-name: p-under-out;
+}
+[data-screens='cover'][data-move='forward']::view-transition-new(root) {
+  animation-name: p-right-in;
+  box-shadow: 0 0 2rem rgb(0 0 0 / 35%);
+}
+[data-screens='cover'][data-move='back']::view-transition-old(root) {
+  animation-name: p-right-out;
+  z-index: 1;
+  box-shadow: 0 0 2rem rgb(0 0 0 / 35%);
+}
+[data-screens='cover'][data-move='back']::view-transition-new(root) {
+  animation-name: p-under-in;
+}
+
+/* shift: both move a short way and fade, one after the other. */
+[data-screens='shift'][data-move='forward']::view-transition-old(root) {
+  animation-name: p-shift-out-left;
+}
+[data-screens='shift'][data-move='forward']::view-transition-new(root) {
+  animation-name: p-shift-in-right;
+}
+[data-screens='shift'][data-move='back']::view-transition-old(root) {
+  animation-name: p-shift-out-right;
+}
+[data-screens='shift'][data-move='back']::view-transition-new(root) {
+  animation-name: p-shift-in-left;
+}
+
+/* push: edge to edge, like one strip. */
+[data-screens='push'][data-move='forward']::view-transition-old(root) {
+  animation-name: p-left-out;
+}
+[data-screens='push'][data-move='forward']::view-transition-new(root) {
+  animation-name: p-right-in;
+}
+[data-screens='push'][data-move='back']::view-transition-old(root) {
+  animation-name: p-right-out;
+}
+[data-screens='push'][data-move='back']::view-transition-new(root) {
+  animation-name: p-left-in;
+}
+
+/* Tabs take two thirds of the time. */
+[data-move^='tab']::view-transition-group(*),
+[data-move^='tab']::view-transition-old(*),
+[data-move^='tab']::view-transition-new(*) {
+  animation-duration: calc(var(--move-time) * 0.67);
+}
+[data-tabs='fade'][data-move^='tab']::view-transition-old(root) {
+  animation-name: p-stay;
+}
+[data-tabs='fade'][data-move^='tab']::view-transition-new(root) {
+  animation-name: p-fade-in;
+}
+[data-tabs='slide'][data-move='tab-right']::view-transition-old(root) {
+  animation-name: p-shift-out-left;
+}
+[data-tabs='slide'][data-move='tab-right']::view-transition-new(root) {
+  animation-name: p-shift-in-right;
+}
+[data-tabs='slide'][data-move='tab-left']::view-transition-old(root) {
+  animation-name: p-shift-out-right;
+}
+[data-tabs='slide'][data-move='tab-left']::view-transition-new(root) {
+  animation-name: p-shift-in-left;
+}
+[data-tabs='rise'][data-move^='tab']::view-transition-old(root) {
+  animation-name: p-fade-out;
+}
+[data-tabs='rise'][data-move^='tab']::view-transition-new(root) {
+  animation-name: p-rise;
+}
+
+/* Desktop: at most a short fade. */
+@media (min-width: 1024px) {
+  html[data-move]::view-transition-old(root) {
+    animation: p-stay 150ms both;
+    box-shadow: none;
+    z-index: 0;
+  }
+  html[data-move]::view-transition-new(root) {
+    animation: p-fade-in 150ms both;
+    box-shadow: none;
+  }
+}
+
+@keyframes p-right-in {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes p-right-out {
+  to {
+    translate: 100% 0;
+  }
+}
+@keyframes p-left-in {
+  from {
+    translate: -100% 0;
+  }
+}
+@keyframes p-left-out {
+  to {
+    translate: -100% 0;
+  }
+}
+@keyframes p-under-out {
+  to {
+    translate: -25% 0;
+    filter: brightness(0.7);
+  }
+}
+@keyframes p-under-in {
+  from {
+    translate: -25% 0;
+    filter: brightness(0.7);
+  }
+}
+@keyframes p-shift-out-left {
+  35%,
+  to {
+    opacity: 0;
+  }
+  to {
+    translate: -2.5rem 0;
+  }
+}
+@keyframes p-shift-out-right {
+  35%,
+  to {
+    opacity: 0;
+  }
+  to {
+    translate: 2.5rem 0;
+  }
+}
+@keyframes p-shift-in-right {
+  from {
+    translate: 2.5rem 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0;
+  }
+}
+@keyframes p-shift-in-left {
+  from {
+    translate: -2.5rem 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0;
+  }
+}
+@keyframes p-stay {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes p-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes p-fade-out {
+  50%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes p-rise {
+  from {
+    translate: 0 1rem;
+    opacity: 0;
+  }
+}

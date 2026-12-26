@@ -1,8 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
+import './prototypeTransitions.ts'
 import { App } from './App.tsx'
 import './index.css'
+import './prototype.css'
+import { seedPrototype } from '../data/prototypeSeed.ts'
 import { followAppearance } from './appearance.ts'
 import { reloadOnNewVersion } from './reloadOnNewVersion.ts'
 
@@ -12,6 +15,8 @@ if (!root) throw new Error('index.html has no #root element')
 // Also before the first render: Firefox reads the manifest link soon after the page has loaded, and
 // only once.
 followAppearance()
+
+void seedPrototype()
 
 createRoot(root).render(
   <StrictMode>
