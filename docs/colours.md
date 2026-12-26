@@ -36,7 +36,7 @@ In a bouldering gym, one route has one colour of holds. Here a **Routine has one
 - Colour never carries meaning alone: a logged Set also shows its value, a trained day a check mark, a Routine its icon and name.
 - WCAG 2.2 AA: 4.5:1 for text, 3:1 for control borders, `accent` and `line`. The values below were checked for this in light and dark. Check again when a value changes.
 - Both Palettes ship, with the same tokens. In `src/app/index.css` each value is `light-dark(light, dark)`: the mode is the `color-scheme` of the page, and the Palette an attribute on `<html>`.
-- `surface` is also in `src/app/surfaces.ts`, for the system bars, and in `public/appearance.js`, for the first paint. A test keeps them equal.
+- `surface` and `card` are also in `src/app/surfaces.ts`, for the system bars, and `surface` in `public/appearance.js`, for the first paint. A test keeps them equal.
 
 ## The three colours of Sets, progress and Rest timer
 

@@ -1,0 +1,96 @@
+/*
+ * The movement between screens and tabs (docs/ui.md, "Motion"). screenTransitions.ts names it as
+ * data-move on <html>. motion.css moves the page sideways between tabs, and fades from 1024 px.
+ */
+
+/* The tabs stand still, and the mark under the icon slides to the new one. */
+:root[data-motion='full']:is(
+    [data-move='forward'],
+    [data-move='back'],
+    [data-move='to-left'],
+    [data-move='to-right']
+  ) {
+  [data-tab-bar] {
+    view-transition-name: tab-bar;
+  }
+
+  [data-tab-bar] [aria-current='page'] [data-tab-mark] {
+    view-transition-name: tab-mark;
+  }
+
+  &::view-transition-old(tab-bar) {
+    display: none;
+  }
+
+  &::view-transition-new(tab-bar) {
+    animation: none;
+  }
+
+  &::view-transition-group(tab-mark) {
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-spring);
+  }
+}
+
+/* The screen on top, which comes or goes, casts a shadow on the other. */
+:root[data-motion='full'][data-move='forward']::view-transition-new(root),
+:root[data-motion='full'][data-move='back']::view-transition-old(root) {
+  box-shadow: 0 0 2rem var(--color-backdrop);
+}
+
+/* A screen that is opened slides over the old one. Going back reverses that. */
+:root[data-motion='full']:is([data-move='forward'], [data-move='back']) {
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    animation: 300ms var(--ease-calm) both;
+    mix-blend-mode: normal;
+  }
+
+  &[data-move='forward'] {
+    &::view-transition-old(root) {
+      animation-name: screen-to-under;
+    }
+
+    &::view-transition-new(root) {
+      animation-name: screen-from-right;
+    }
+  }
+
+  &[data-move='back'] {
+    /* The one that leaves lies on top. */
+    &::view-transition-old(root) {
+      animation-name: screen-to-right;
+      z-index: 1;
+    }
+
+    &::view-transition-new(root) {
+      animation-name: screen-from-under;
+    }
+  }
+}
+
+@keyframes screen-from-right {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes screen-to-right {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes screen-to-under {
+  to {
+    translate: -25% 0;
+    filter: brightness(0.7);
+  }
+}
+
+@keyframes screen-from-under {
+  from {
+    translate: -25% 0;
+    filter: brightness(0.7);
+  }
+}
