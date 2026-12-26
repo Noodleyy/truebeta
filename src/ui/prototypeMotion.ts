@@ -139,7 +139,7 @@ reduced?.addEventListener('change', apply)
 desktop?.addEventListener('change', apply)
 
 /** Set while the router changes the screen: what comes and goes with a screen does not animate. */
-export const screenChange = { running: false }
+export const screenChange = { running: false, skip: false }
 
 // Sheets ----------------------------------------------------------------------------------------
 
@@ -244,6 +244,7 @@ export async function moveOn(
 ) {
   if (!nextMoves() || (to === 'set' && level() === 'fade')) return work()
   html.dataset.move = to
+  screenChange.skip = false
   const { finished, updateCallbackDone } = document.startViewTransition(work)
   const clear = () => {
     if (html.dataset.move === to) delete html.dataset.move

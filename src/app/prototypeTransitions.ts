@@ -121,7 +121,7 @@ export function connect(router: ReturnType<typeof createBrowserRouter>) {
   sessionStorage.setItem(key, JSON.stringify({ ...readPaths(), [index]: path }))
 
   // Subscribed before RouterProvider, so this runs before it starts the transition.
-  router.subscribe((next, details) => {
+  router.subscribe((next) => {
     const to = next.location.pathname
     if (next.navigation.state !== 'idle') return
     const nextIndex = historyIndex()
@@ -132,11 +132,9 @@ export function connect(router: ReturnType<typeof createBrowserRouter>) {
     const popped = pop
     const off = move === 'none' || style === 'none' || uaDidIt || reducedMotion()
 
-    // The router hands one object to all subscribers.
-    const mutable = details as { viewTransitionOpts?: unknown }
-    if (off || style === 'enter') mutable.viewTransitionOpts = undefined
-    else
-      mutable.viewTransitionOpts ??= { currentLocation: next.location, nextLocation: next.location }
+    // Dropping `viewTransitionOpts` here does nothing: each subscriber gets an object of its own.
+    // So the router starts its transition, and the function below makes that a plain change.
+    screenChange.skip = off || style === 'enter'
 
     if (move !== 'none') {
       scrolls.set(index, scrollY)
@@ -195,8 +193,13 @@ function enterOnly(move: Move) {
 // database. Until nothing has changed for 24 ms, at most 150 ms.
 if (typeof document.startViewTransition === 'function') {
   const original = document.startViewTransition.bind(document)
-  document.startViewTransition = ((update: () => Promise<void> | void) =>
-    original(async () => {
+  document.startViewTransition = ((update: () => Promise<void> | void) => {
+    if (screenChange.skip) {
+      screenChange.skip = false
+      const done = Promise.resolve(update())
+      return { ready: done, finished: done, updateCallbackDone: done, skipTransition() {} }
+    }
+    return original(async () => {
       screenChange.running = true
       try {
         await update()
@@ -204,7 +207,8 @@ if (typeof document.startViewTransition === 'function') {
       } finally {
         screenChange.running = false
       }
-    })) as typeof document.startViewTransition
+    })
+  }) as unknown as typeof document.startViewTransition
 }
 function quiet() {
   return new Promise<void>((resolve) => {
