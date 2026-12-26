@@ -41,6 +41,18 @@ From 1024 px the app has the desktop layout (`docs/screens.md`), so Firefox desk
 
 Offline/PWA tests (precache, opening offline, data surviving a reload) run only in Chromium, the only Playwright browser with full service worker support. Playwright's WebKit is not real iOS Safari: the 7-day storage limit, Home Screen install and `persist()` cannot be tested there. Manual testing on a real iOS device is parked: there is no device to test on.
 
+## Movement
+
+The whole suite runs with reduced motion, set in `playwright.config.ts`: that keeps it fast and reliable. A test that needs movement asks for it with `page.emulateMedia({ reducedMotion: 'no-preference' })`.
+
+- Tests of the movement of the app go in four spec files, one per subject: screens, sheets, lists and logging.
+- Such a test checks **that the right movement started, and how it ended**: the right screen, focus, scroll position and data, and no copy left behind. In the desktop layout the right movement is the fade.
+- It never checks durations, easing or frame rate, and never compares screenshots halfway.
+- A test that acts halfway pauses the animations first and finishes them later, so that a slow machine cannot make it flaky.
+- The axe scan does this itself: it switches to reduced motion, waits until every animation that has an end is finished, and puts the motion setting back. Finish what a test has paused before a scan, or the scan waits for it until the test times out.
+- In jsdom the motion code is off, because the browser functions are missing. Do not fake them to test movement. Unit tests cover the logic that needs no browser, such as the direction of a navigation.
+- **By hand, before a release that changes movement**: the user checks it on the Pixel 9 with gesture navigation, in the app installed by Chrome and by Firefox, on a try-out deploy (`docs/development.md`). No Playwright browser shows Android's own back animation, or how smooth it is on a phone. A double animation or visible stutter blocks the release.
+
 ## Running Playwright locally
 
 The full suite runs in CI only. Locally, run the specs your change affects, with 2 workers: `npm run e2e -- e2e/routines.spec.ts --workers=2`. The default is half the cores of the PC, and with several worktrees testing at once that makes tests time out.
@@ -70,7 +82,7 @@ The full suite runs in CI only. Locally, run the specs your change affects, with
 
 Target: WCAG 2.2 AA (see `docs/ui.md`). Decided in [Styling and component approach](https://github.com/Noodleyy/truebeta-archive/issues/13).
 
-- **Automated in end-to-end tests**: `@axe-core/playwright` scans every screen an e2e test visits, in both light and dark colour scheme (`colorScheme` emulation) and in both Palettes (the other Palette for contrast only). Any violation fails the test, and so CI.
+- **Automated in end-to-end tests**: `@axe-core/playwright` scans every screen an e2e test visits, in both light and dark colour scheme (`colorScheme` emulation) and in both Palettes (the other Palette for contrast only), when all movement has ended (see *Movement*). Any violation fails the test, and so CI.
 - **Lint**: `eslint-plugin-jsx-a11y-x` with its recommended rules.
 - **Component tests**: query by role and accessible name (see above). A control that cannot be found that way is an accessibility bug.
 - **Manual, now and then**: keyboard only, 200% zoom, and a screen reader (NVDA with Firefox on desktop, TalkBack on Android). Automated checks catch only part of WCAG.

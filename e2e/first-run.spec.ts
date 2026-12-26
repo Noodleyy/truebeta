@@ -12,6 +12,7 @@ test('a new athlete starts the first Routine from its hologram', async ({ page, 
 })
 
 test('the sheen stands still with reduced motion', async ({ page, expectScreen }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
   await goOnWithoutInstalling(page)
   // Decoration, so it has no role or name to find it by.

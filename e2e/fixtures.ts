@@ -10,21 +10,47 @@ export async function goOnWithoutInstalling(page: Page) {
   await page.getByRole('button', { name: 'Continue without installing' }).click()
 }
 
+/** Waits until nothing moves any more, except for what never ends. */
+async function animationsFinished(page: Page) {
+  await page.evaluate(async () => {
+    // What the page starts in answer to a change of a setting is there after a frame.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const running = () =>
+      document
+        .getAnimations()
+        .filter(
+          ({ effect, playState }) =>
+            playState !== 'finished' && effect?.getComputedTiming().endTime !== Infinity,
+        )
+    // Again, because the end of one can start another. A cancelled one rejects.
+    for (let animations = running(); animations.length > 0; animations = running()) {
+      await Promise.allSettled(animations.map(({ finished }) => finished))
+    }
+  })
+}
+
 /**
  * Scans in light and dark, and in both Palettes. Only the colours differ between those, so the
- * other Palette is scanned for contrast only.
+ * other Palette is scanned for contrast only. It scans with reduced motion and when all movement has
+ * ended, because colours halfway an animation have another contrast.
  */
 export async function expectNoAxeViolations(page: Page) {
   const wasDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  const wasReduced = await page.evaluate(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
   const chosen = await page.evaluate(() => document.documentElement.dataset.palette ?? 'sunset')
   const other = chosen === 'sunset' ? 'pastel' : 'sunset'
   const usePalette = (palette: string) =>
     page.evaluate((name) => void (document.documentElement.dataset.palette = name), palette)
 
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     for (const palette of [chosen, other]) {
       await usePalette(palette)
+      // A change of colour scheme or Palette can start movement too.
+      await animationsFinished(page)
       const axe = new AxeBuilder({ page })
       if (palette !== chosen) axe.withRules(['color-contrast'])
       const { violations } = await axe.analyze()
@@ -32,7 +58,10 @@ export async function expectNoAxeViolations(page: Page) {
     }
     await usePalette(chosen)
   }
-  await page.emulateMedia({ colorScheme: wasDark ? 'dark' : 'light' })
+  await page.emulateMedia({
+    colorScheme: wasDark ? 'dark' : 'light',
+    reducedMotion: wasReduced ? 'reduce' : 'no-preference',
+  })
 }
 
 /**
