@@ -145,6 +145,31 @@ test('a running Rest timer survives, and the Session card follows the layout', a
   await expect(card).toContainText(/Rest \d+:\d\d/)
 })
 
+test('a note beside History and the table beside Progress survive', async ({ page }) => {
+  await addExercise(page, 'Pull-up', 'Reps')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('button', { name: 'Start Pull day' }).click()
+  await page.getByRole('button', { name: 'Log set' }).click()
+
+  await mainNav(page).getByRole('link', { name: 'History' }).click()
+  await page.getByRole('list', { name: 'Sessions' }).getByRole('link').click()
+  const note = page.getByRole('textbox', { name: 'Note' })
+  await note.pressSequentially('Strong')
+  await cross(page, async () => {
+    await expect(note).toHaveValue('Strong')
+    await expect(note).toBeFocused()
+  })
+
+  await mainNav(page).getByRole('link', { name: 'Progress' }).click()
+  // Chosen, so that the phone layout shows it too.
+  await page.getByRole('list', { name: 'Exercises' }).getByRole('link').click()
+  await page.getByRole('button', { name: 'Show table' }).click()
+  await cross(page, async () => {
+    await expect(page.getByRole('table')).toBeVisible()
+  })
+})
+
 test('the summary right after finishing and an Undo message survive', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
@@ -164,9 +189,11 @@ test('the summary right after finishing and an Undo message survive', async ({ p
   const holds = page.getByTestId('falling-holds')
   await expect(holds).toBeAttached()
 
-  // Only just after finishing: the app forgets it on leaving the summary.
+  // Only just after finishing: the app forgets it on leaving the summary. It stands alone, without
+  // the list of History, on both sides.
   await cross(page, async () => {
     await expect(holds).toBeAttached()
+    await expect(page.getByRole('list', { name: 'Sessions' })).toHaveCount(0)
   })
 })
 

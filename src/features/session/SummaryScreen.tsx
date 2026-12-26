@@ -22,7 +22,7 @@ import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
-import { Screen } from '../../domain-ui/Screen.tsx'
+import { Screen, Subheading, useBesideList } from '../../domain-ui/Screen.tsx'
 import { TextArea } from '../../ui/TextArea.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useBusy } from '../../ui/useBusy.ts'
@@ -38,12 +38,11 @@ import {
 import { describeRpe } from './describeRpe.ts'
 import { FallingHolds } from './FallingHolds.tsx'
 import type { Finished, FromSummary } from './position.ts'
-import { useSessionId } from './useSessionId.ts'
 import { Card } from '../../ui/Card.tsx'
 
-export function SummaryScreen() {
+export function SummaryScreen({ id }: { id: string }) {
   useBusy()
-  const session = useSession(useSessionId())
+  const session = useSession(id)
   const exercises = useExercises()
   const routines = useRoutinesById()
   const finished = !!session && isKept(session)
@@ -110,6 +109,7 @@ function Summary({
   const [start, setStart] = useState(toDateTimeField(session.startedAt))
   const { error, saveEach } = useSave()
   const finished = useJustFinished(session.id)
+  const besideList = useBesideList()
 
   // Without a question first: History offers to undo it.
   const remove = () =>
@@ -211,7 +211,7 @@ function Summary({
       {logged.length > 0 && list('Logged', logged)}
       {notLogged.length > 0 && (
         <>
-          <h2 className="text-muted">Not logged</h2>
+          <Subheading className="text-muted">Not logged</Subheading>
           {list('Not logged', notLogged)}
         </>
       )}
@@ -233,7 +233,7 @@ function Summary({
           Icon={Pencil}
           variant="secondary"
         />
-        <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />
+        {!besideList && <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />}
       </div>
     </Screen>
   )

@@ -1,5 +1,11 @@
 import { expect, test } from './fixtures.ts'
-import { createExercise, editingPart, expectEditing, sessionRow } from './layout.ts'
+import {
+  besideListLevel,
+  createExercise,
+  editingPart,
+  expectEditing,
+  sessionRow,
+} from './layout.ts'
 
 test('a Routine gets an icon and a colour, which follow it through the app', async ({
   page,
@@ -40,7 +46,7 @@ test('a Routine gets an icon and a colour, which follow it through the app', asy
   await page.getByRole('link', { name: 'History' }).click()
   await expectScreen('History')
   await sessionRow(page, 'Pull day').click()
-  await expectScreen('Pull day')
+  await expectScreen('Pull day', besideListLevel(page))
 })
 
 test('Prescriptions are reordered by dragging and with the keyboard', async ({
