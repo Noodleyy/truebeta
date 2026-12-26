@@ -432,9 +432,9 @@
 
 /*
  * Where all may move, what is pressed also shrinks, and comes back with the spring: a button, and a
- * card whose row is pressed, or the closed card of a `<details>`. A row (`data-press-row`) never shrinks itself, and neither does a button
- * stretched over all of its parent. While pressed, an unseen `::after` keeps the old size, so that a
- * finger at the very edge still clicks.
+ * card whose row is pressed, or the closed card of a `<details>`. A row (`data-press-row`) never
+ * shrinks itself, and neither does a button stretched over all of its parent. While pressed, an
+ * unseen `::after` keeps the old size, so that a finger at the very edge still clicks.
  */
 @layer base {
   :root[data-motion='full'] {
