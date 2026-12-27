@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/Noodleyy/truebeta/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* add a dev site on Azure and try-out deploys from a PC ([#30](https://github.com/Noodleyy/truebeta/issues/30)) ([788ca7c](https://github.com/Noodleyy/truebeta/commit/788ca7c064f33f1722da477c9533a8d04253dbb7))
+* add the motion basics and a check mark that pops ([#46](https://github.com/Noodleyy/truebeta/issues/46)) ([d3e7020](https://github.com/Noodleyy/truebeta/commit/d3e70202db5d342a54f1b309952b10644c86e5e8))
+* animate moving between screens and tabs ([#49](https://github.com/Noodleyy/truebeta/issues/49)) ([3854065](https://github.com/Noodleyy/truebeta/commit/38540655e243289d0653f62d9ace42de43e5e1c4))
+* answer a press with a shrink and a shade ([#51](https://github.com/Noodleyy/truebeta/issues/51)) ([04e2041](https://github.com/Noodleyy/truebeta/commit/04e20419351629ebf4a7acbd5fdc6755278e56d2))
+* give the navigation bar in Chrome the colour of the tab bar ([#45](https://github.com/Noodleyy/truebeta/issues/45)) ([7e1de00](https://github.com/Noodleyy/truebeta/commit/7e1de0095ccb02310ad1ff3f15597439d7ecd427))
+* move the items of lists and the Undo message ([#48](https://github.com/Noodleyy/truebeta/issues/48)) ([3d59e6f](https://github.com/Noodleyy/truebeta/commit/3d59e6fcb10a4b8c781462c2c921c456426149b4))
+* move the logging screen on when a Set is logged ([#47](https://github.com/Noodleyy/truebeta/issues/47)) ([9e6ca62](https://github.com/Noodleyy/truebeta/commit/9e6ca626ddc70311e33949158cab6ce841e96585))
+* slide sheets in and out, and fade the Hold timer ([#50](https://github.com/Noodleyy/truebeta/issues/50)) ([f282396](https://github.com/Noodleyy/truebeta/commit/f282396641d89de9955a46da3793ab24c5d61858))
+
 ## [0.3.0](https://github.com/Noodleyy/truebeta/compare/v0.2.0...v0.3.0) (2026-12-26)
 
 
