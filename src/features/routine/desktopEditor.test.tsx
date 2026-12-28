@@ -7,11 +7,11 @@ import { addNewExercise, saveRoutine, startRoutine } from '../../test/routineSte
 const panel = () => screen.getByRole('region', { name: 'Editing' })
 const inPanel = () => within(panel())
 const row = (name: string) =>
-  within(screen.getByRole('grid', { name: 'Exercises' })).getByRole('button', {
+  within(screen.getByRole('list', { name: 'Exercises' })).getByRole('button', {
     name: new RegExp(`^${name}`),
   })
 const marked = () =>
-  within(screen.getByRole('grid', { name: 'Exercises' }))
+  within(screen.getByRole('list', { name: 'Exercises' }))
     .getAllByRole('button')
     .filter((each) => each.getAttribute('aria-current') === 'true')
     .map((each) => each.textContent)
@@ -98,13 +98,13 @@ describe('the panel beside the draft', () => {
     await user.tab()
     await heading('Side plank')
     await user.type(inPanel().getByRole('textbox', { name: 'New step' }), 'Knees{Enter}')
-    await inPanel().findByRole('row', { name: 'Knees' })
+    await inPanel().findByRole('listitem', { name: 'Knees' })
 
     // Left without saving the Routine: both are stored all the same.
     await user.click(screen.getByRole('link', { name: 'Home' }))
     await user.click(await screen.findByRole('link', { name: 'New routine' }))
     await user.click(await screen.findByRole('button', { name: 'Side plank' }))
-    expect(await inPanel().findByRole('row', { name: 'Knees' })).toBeDefined()
+    expect(await inPanel().findByRole('listitem', { name: 'Knees' })).toBeDefined()
   })
 
   it('leaves an unsaved Routine through the sidebar without a warning', async () => {

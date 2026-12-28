@@ -17,7 +17,7 @@ describe('Routines', () => {
     const reloaded = renderApp('/')
     await reloaded.user.click(await screen.findByRole('link', { name: 'Pull day' }))
 
-    const list = await screen.findByRole('grid', { name: 'Exercises' })
+    const list = await screen.findByRole('list', { name: 'Exercises' })
     expect(within(list).getByText('Weighted pull-up')).toBeDefined()
   })
 })
@@ -144,8 +144,8 @@ describe('saved Routines', () => {
     await saveRoutine(user)
 
     await user.click(await screen.findByRole('link', { name: 'Core and more' }))
-    const list = await screen.findByRole('grid', { name: 'Exercises' })
-    expect(within(list).getAllByRole('row')).toHaveLength(2)
+    const list = await screen.findByRole('list', { name: 'Exercises' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
     expect(screen.queryByRole('link', { name: 'Core' })).toBeNull()
   })
 

@@ -165,7 +165,7 @@ async function makeLadderRoutine(user: UserEvent) {
   const ladder = screen.getByRole('dialog', { name: 'Progression steps' })
   for (const step of ['Tuck', 'Straddle']) {
     await user.type(within(ladder).getByRole('textbox', { name: 'New step' }), `${step}{Enter}`)
-    await within(ladder).findByRole('row', { name: step })
+    await within(ladder).findByRole('listitem', { name: step })
   }
   await user.click(within(ladder).getByRole('button', { name: 'Close' }))
   await click(user, 'Done')

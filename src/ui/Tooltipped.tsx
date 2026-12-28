@@ -1,11 +1,4 @@
-import {
-  cloneElement,
-  useCallback,
-  useState,
-  type ComponentProps,
-  type ReactElement,
-  type Ref,
-} from 'react'
+import { useCallback, useState, type ComponentProps } from 'react'
 import { Focusable, Tooltip, TooltipTrigger } from 'react-aria-components'
 
 /*
@@ -41,15 +34,12 @@ const gap = 6
 export function Tooltipped({
   text,
   off = false,
-  pressable = false,
   children,
 }: {
   /** The accessible name of the button. */
   text: string
   /** While the button shows its word. It stays the same element. */
   off?: boolean
-  /** A React Aria button, which takes part by itself. */
-  pressable?: boolean
   children: ComponentProps<typeof Focusable>['children']
 }) {
   const [button, setButton] = useState<Element | null>(null)
@@ -80,11 +70,7 @@ export function Tooltipped({
       isOpen={open && !off}
       onOpenChange={(next) => setOpen(next && asksForName)}
     >
-      {pressable ? (
-        cloneElement(children as ReactElement<{ ref: Ref<Element> }>, { ref: setButton })
-      ) : (
-        <Focusable ref={setButton}>{children}</Focusable>
-      )}
+      <Focusable ref={setButton}>{children}</Focusable>
       {!off && (
         <Tooltip
           ref={openTooltip}

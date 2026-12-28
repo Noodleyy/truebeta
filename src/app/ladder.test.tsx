@@ -12,7 +12,7 @@ const circle = (name: string) => screen.findByRole('button', { name })
 const ladder = () => screen.getByRole('dialog', { name: 'Progression steps' })
 const steps = () =>
   within(ladder())
-    .queryAllByRole('row')
+    .queryAllByRole('listitem')
     .map((row) => row.getAttribute('aria-label'))
 
 /** A new Routine "Levers" with Front lever, its Prescription sheet open. */
@@ -26,7 +26,7 @@ async function openPrescription(user: UserEvent) {
 async function addSteps(user: UserEvent, ...names: string[]) {
   for (const name of names) {
     await user.type(within(ladder()).getByRole('textbox', { name: 'New step' }), `${name}{Enter}`)
-    await within(ladder()).findByRole('row', { name })
+    await within(ladder()).findByRole('listitem', { name })
   }
 }
 
@@ -61,7 +61,7 @@ describe('the Progression ladder of an Exercise', () => {
     await user.clear(name)
     await user.type(name, 'Straddle{Enter}')
 
-    await within(ladder()).findByRole('row', { name: 'Straddle' })
+    await within(ladder()).findByRole('listitem', { name: 'Straddle' })
     expect(steps()).toEqual(['Tuck', 'Straddle'])
   })
 
@@ -236,7 +236,7 @@ describe('the Progression step while logging', () => {
     const name = within(ladder()).getByRole('textbox', { name: 'New name for Straddle' })
     await user.clear(name)
     await user.type(name, 'Wide straddle{Enter}')
-    await within(ladder()).findByRole('row', { name: 'Wide straddle' })
+    await within(ladder()).findByRole('listitem', { name: 'Wide straddle' })
     await moveToTop(user, 'Wide straddle')
     await vi.waitFor(() => expect(steps()).toEqual(['Wide straddle', 'Tuck', 'Full']))
 

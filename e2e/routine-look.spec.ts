@@ -2,6 +2,7 @@ import { expect, test } from './fixtures.ts'
 import {
   besideListLevel,
   createExercise,
+  dragWithMouse,
   editingPart,
   expectEditing,
   sessionRow,
@@ -49,7 +50,7 @@ test('a Routine gets an icon and a colour, which follow it through the app', asy
   await expectScreen('Pull day', besideListLevel(page))
 })
 
-test('Prescriptions are reordered by dragging and with the keyboard', async ({
+test('Prescriptions are reordered by dragging and with the buttons', async ({
   page,
   expectScreen,
 }) => {
@@ -61,28 +62,21 @@ test('Prescriptions are reordered by dragging and with the keyboard', async ({
     await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
     await createExercise(page)
   }
-  const rows = page.getByRole('grid', { name: 'Exercises' }).getByRole('row')
+  const rows = page.getByRole('list', { name: 'Exercises' }).getByRole('listitem')
   await expect(rows).toContainText(['Row', 'Curl', 'Hang'])
 
-  await page.getByRole('button', { name: 'Drag Hang' }).press('Enter')
-  // Each key waits for the drop target it needs: the drag starts a moment after the key.
-  await expect(page.locator(':focus')).toHaveAccessibleName(/^Insert /)
-  await page.keyboard.press('Home')
-  await expect(page.getByRole('button', { name: 'Insert before Row' })).toBeFocused()
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Move Hang', exact: true }).click()
+  await page.getByRole('button', { name: 'Move up' }).click()
+  await page.getByRole('button', { name: 'Move up' }).click()
   await expect(rows).toContainText(['Hang', 'Row', 'Curl'])
+  await page.getByRole('button', { name: 'Move Hang', exact: true }).click()
 
-  // By dragging from its handle: Hang back to the end. The pointer takes hold of the row there; the
-  // button itself is for the keyboard and the screen reader.
-  const last = page.getByRole('row', { name: 'Curl' })
-  const box = (await last.boundingBox())!
-  const hang = page.getByRole('row', { name: 'Hang' })
-  const row = (await hang.boundingBox())!
-  const handle = (await page.getByRole('button', { name: 'Drag Hang' }).boundingBox())!
-  await hang.dragTo(last, {
-    sourcePosition: { x: handle.x - row.x + handle.width / 2, y: row.height / 2 },
-    targetPosition: { x: box.width / 2, y: box.height - 4 },
-  })
+  // By dragging the row: Hang back to the end.
+  await dragWithMouse(
+    page,
+    page.getByRole('listitem', { name: 'Hang' }),
+    page.getByRole('listitem', { name: 'Curl' }),
+  )
   await expect(rows).toContainText(['Row', 'Curl', 'Hang'])
 
   // A row still opens its Prescription, also with the keyboard.

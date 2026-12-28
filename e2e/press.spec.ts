@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { createExercise, finishPrescription, isDesktop, mainNav } from './layout.ts'
+import { createExercise, dragWithMouse, finishPrescription, isDesktop, mainNav } from './layout.ts'
 
 // What can be pressed answers a finger or a mouse button (docs/ui.md, "Motion").
 
@@ -200,14 +200,10 @@ test.describe('with movement', () => {
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await page.getByRole('textbox', { name: 'New exercise' }).fill('Dip')
     await createExercise(page)
-    const rows = page.getByRole('grid').getByRole('row')
+    const rows = page.getByRole('list', { name: 'Exercises' }).getByRole('listitem')
     await expect(rows).toHaveText([/Pull-up/, /Dip/])
 
-    // By its handle, which lets the pointer through to the row (docs/ui.md).
-    await rows.last().dragTo(rows.first(), {
-      sourcePosition: { x: 24, y: 28 },
-      targetPosition: { x: 100, y: 5 },
-    })
+    await dragWithMouse(page, rows.last(), rows.first())
     await expect(rows).toHaveText([/Dip/, /Pull-up/])
 
     await page.getByRole('button', { name: /^Dip/ }).click()

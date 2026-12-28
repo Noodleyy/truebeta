@@ -41,6 +41,12 @@ From 1024 px the app has the desktop layout (`docs/screens.md`), so Firefox desk
 
 Offline/PWA tests (precache, opening offline, data surviving a reload) run only in Chromium, the only Playwright browser with full service worker support. Playwright's WebKit is not real iOS Safari: the 7-day storage limit, Home Screen install and `persist()` cannot be tested there. Manual testing on a real iOS device is parked: there is no device to test on.
 
+## Reordering
+
+- A component test reorders with the buttons of the handle, by `moveToTop` in `src/test/reorder.ts`.
+- A browser test drags with the mouse in steps, by `dragWithMouse` in `e2e/layout.ts`: a drag starts only after a few pixels, which Playwright's `dragTo` does in one move.
+- Touch drags are in `e2e/reorder.spec.ts`, with real touch events sent through the Chrome DevTools Protocol, so they run in Mobile Chrome only. Dragging in Firefox on a phone is checked by hand.
+
 ## Movement
 
 The whole suite runs with reduced motion, set in `playwright.config.ts`: that keeps it fast and reliable. A test that needs movement asks for it with `page.emulateMedia({ reducedMotion: 'no-preference' })`.

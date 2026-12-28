@@ -1,15 +1,11 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
-import { expect } from 'vitest'
 
-/** Moves a row of a list that can be put in order to the top, with the keyboard. */
+/** Moves a row of a list that can be put in order to the top, with "Move up". */
 export async function moveToTop(user: UserEvent, name: string) {
-  screen.getByRole('button', { name: `Drag ${name}` }).focus()
-  await user.keyboard('{Enter}')
-  // React Aria starts the drag a frame later, and a key pressed before that is lost. It has
-  // started once a place to drop has the focus.
-  await waitFor(() =>
-    expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Insert /),
-  )
-  await user.keyboard('{Home}{Enter}')
+  const handle = screen.getByRole('button', { name: `Move ${name}` })
+  await user.click(handle)
+  const up = screen.getByRole('button', { name: 'Move up' })
+  while (up.getAttribute('aria-disabled') !== 'true') await user.click(up)
+  await user.click(handle)
 }

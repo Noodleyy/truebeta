@@ -1,12 +1,12 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { mainNav } from './layout.ts'
+import { dragWithMouse, mainNav } from './layout.ts'
 
 // The Routine editor in the desktop layout: what only a browser can tell. Firefox desktop runs it.
 
 const box = async (locator: Locator) => (await locator.boundingBox())!
 const panel = (page: Page) => page.getByRole('region', { name: 'Editing' })
-const rows = (page: Page) => page.getByRole('grid', { name: 'Exercises' }).getByRole('row')
+const rows = (page: Page) => page.getByRole('list', { name: 'Exercises' }).getByRole('listitem')
 
 async function addExercise(page: Page, name: string) {
   await page.getByRole('button', { name: 'Add exercise' }).click()
@@ -32,7 +32,7 @@ test('a panel of 24rem stands beside the list, with both ends of a range in it',
     await page.setViewportSize({ width, height: 800 })
     await expect(mainNav(page).getByRole('link', { name: 'Settings' })).toBeVisible()
     const aside = await box(panel(page))
-    const list = await box(page.getByRole('grid', { name: 'Exercises' }))
+    const list = await box(page.getByRole('list', { name: 'Exercises' }))
     expect(aside.width).toBe(384)
     expect(aside.x).toBeGreaterThan(list.x + list.width)
     // Nothing sticks out of the window or of the panel.
@@ -63,12 +63,8 @@ test('a row is dragged to reorder, with a grab cursor and a hover', async ({ pag
   await first.hover()
   expect(await first.evaluate((row) => getComputedStyle(row).backgroundColor)).not.toBe(before)
 
-  const curl = rows(page).filter({ hasText: 'Curl' })
-  const { width, height } = await box(curl)
   // By the row itself, where its name is.
-  await first
-    .getByRole('button', { name: /^Pull-up/ })
-    .dragTo(curl, { targetPosition: { x: width / 2, y: height - 4 } })
+  await dragWithMouse(page, first, rows(page).filter({ hasText: 'Curl' }))
   await expect(rows(page)).toContainText(['Dip', 'Curl', 'Pull-up'])
 })
 
