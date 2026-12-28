@@ -114,6 +114,23 @@ describe('the Rest timer', () => {
     )
   })
 
+  it('shows no time once it is done, and Close leaves the focus on the check button', async () => {
+    const { user } = renderApp('/')
+    await start(user, ['Pull-up', ['90', '120']])
+    await log(user, 1)
+
+    await wait(120)
+
+    expect(shown()).toBe('Rest donemin 1:30max 2:00')
+    const close = screen.getByRole('button', { name: 'Close rest timer' })
+    expect(close.textContent).toBe('Close')
+    await user.click(close)
+    await waitFor(() => expect(timer()).toBeNull())
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Log set' })),
+    )
+  })
+
   it('hides Added weight and Note while it shows', async () => {
     const { user } = renderApp('/')
     await start(user, ['Pull-up', ['90', '90']])

@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, goOnWithoutInstalling, test } from './fixtures.ts'
 import { createExercise, finishPrescription } from './layout.ts'
 
-// Lower than the logging screen needs, as in split screen.
+// Lower than the logging screen needs, as in split screen. A test of another size sets its own.
 test.use({ viewport: { width: 412, height: 560 } })
 
 const logButton = (page: Page) => page.getByRole('button', { name: 'Log set' })
@@ -98,4 +98,90 @@ test('on a low screen the check button stays above the tab bar', async ({ page, 
   await page.evaluate(() => scrollTo(0, 0))
   await logButton(page).click()
   await expect(page.getByRole('button', { name: 'Set 2, 5 reps' })).toBeVisible()
+})
+
+/** A Routine of one Exercise with a rest of 15 to 30 seconds, started. */
+async function startResting(page: Page, measure: 'Reps' | 'Seconds') {
+  await page.goto('/routines/new')
+  await goOnWithoutInstalling(page)
+  await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
+  if (measure === 'Seconds')
+    await page.getByRole('radio', { name: 'Seconds' }).check({ force: true })
+  await createExercise(page)
+  await page.getByRole('button', { name: /^Pull-up/ }).click()
+  await page.getByRole('button', { name: 'Increase rest from' }).click()
+  await page.getByRole('button', { name: 'Increase rest to' }).click()
+  await page.getByRole('button', { name: 'Increase rest to' }).click()
+  await finishPrescription(page)
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('button', { name: 'Start Pull day' }).click()
+}
+
+/** The buttons and links that a tap would not reach, and by how much the page scrolls. */
+const outOfReach = (page: Page) =>
+  page.evaluate(() => ({
+    scrolls: document.documentElement.scrollHeight - innerHeight,
+    buttons: [...document.querySelectorAll('main button, main a, [data-tab-bar] a')]
+      .filter((element) => element.checkVisibility({ checkVisibilityCSS: true }))
+      .filter((element) => {
+        const { top, bottom, left, width, height } = element.getBoundingClientRect()
+        const hit = document.elementFromPoint(left + width / 2, top + height / 2)
+        return top < 0 || bottom > innerHeight || !element.contains(hit)
+      })
+      .map((element) => element.getAttribute('aria-label') ?? element.textContent),
+  }))
+
+const box = async (locator: Locator) => (await locator.boundingBox())!
+
+test.describe('on a short phone', () => {
+  test.use({ viewport: { width: 412, height: 640 } })
+
+  for (const measure of ['Reps', 'Seconds'] as const) {
+    test(`everything is in view while resting, with ${measure}`, async ({ page, expectScreen }) => {
+      await startResting(page, measure)
+      // The clock of the app only stands still where it is put.
+      const start = Date.now()
+      const at = (seconds: number) => page.clock.setFixedTime(start + seconds * 1000)
+      await at(0)
+      await logButton(page).click()
+
+      const timer = page.getByRole('timer', { name: 'Rest timer' })
+      const skip = page.getByRole('button', { name: /^(Skip rest|Close rest timer)$/ })
+      const places: { x: number; y: number; width: number; height: number }[] = []
+      // Also on a narrower phone, where the words of the button have less room.
+      const narrowPlaces: typeof places = []
+      for (const [seconds, words] of [
+        [0, 'min 0:15'],
+        [15, 'You can go'],
+        [30, 'Rest done'],
+      ] as const) {
+        await at(seconds)
+        await expect(timer).toContainText(words)
+        await expectScreen('Pull-up')
+        expect(await outOfReach(page), words).toEqual({ scrolls: 0, buttons: [] })
+        expect(await free(logButton(page)), words).toBe(true)
+        places.push(await box(skip))
+        await page.setViewportSize({ width: 320, height: 640 })
+        narrowPlaces.push(await box(skip))
+        await page.setViewportSize({ width: 412, height: 640 })
+
+        // One row: the words, the ring and the button, from left to right.
+        const ring = await box(page.locator('[data-log="ring"] .rest-ring'))
+        const row = await box(page.locator('[data-log="ring"]'))
+        const text = await box(timer.getByText(words))
+        expect(text.x + text.width).toBeLessThanOrEqual(ring.x)
+        expect(places.at(-1)!.x).toBeGreaterThanOrEqual(ring.x + ring.width)
+        expect(ring.height).toBeGreaterThanOrEqual(112)
+        expect(ring.height).toBeLessThanOrEqual(192)
+        expect(ring.width).toBeLessThanOrEqual(row.width * 0.46 + 1)
+      }
+      expect(places[1]).toEqual(places[0])
+      expect(places[2]).toEqual(places[0])
+      expect(narrowPlaces[1]).toEqual(narrowPlaces[0])
+      expect(narrowPlaces[2]).toEqual(narrowPlaces[0])
+      await expect(skip).toHaveText('Close')
+    })
+  }
 })
