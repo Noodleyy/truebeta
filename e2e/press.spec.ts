@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { createExercise, finishPrescription, isDesktop } from './layout.ts'
+import { createExercise, finishPrescription, isDesktop, mainNav } from './layout.ts'
 
 // What can be pressed answers a finger or a mouse button (docs/ui.md, "Motion").
 
@@ -157,6 +157,36 @@ test.describe('with movement', () => {
     await expectShade(summary)
     await expect(card).toHaveCSS('scale', 'none')
     await release(page)
+  })
+
+  test('a tab held down makes the page no wider and no taller', async ({ page, expectScreen }) => {
+    test.skip(isDesktop(page), 'the desktop layout has no tabs')
+    await page.goto('/')
+    await expectScreen('Home')
+    const size = () =>
+      page.evaluate(() => {
+        const { scrollWidth, scrollHeight } = document.documentElement
+        return { scrollWidth, scrollHeight }
+      })
+    const before = await size()
+
+    for (const name of ['Home', 'History', 'Progress']) {
+      const tab = mainNav(page).getByRole('link', { name })
+      await press(page, tab)
+      await expectShade(tab)
+      // Back to the start of the shrinking, where the area that keeps the old size reaches furthest.
+      await tab.evaluate((element) => {
+        for (const animation of element.getAnimations()) {
+          animation.pause()
+          animation.currentTime = 0
+        }
+      })
+      expect(await size(), name).toEqual(before)
+      await tab.evaluate((element) =>
+        element.getAnimations().forEach((animation) => animation.finish()),
+      )
+      await release(page)
+    }
   })
 
   test('rows are still dragged, and choices and steppers still work', async ({
