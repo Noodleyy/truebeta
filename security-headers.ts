@@ -11,7 +11,9 @@ const contentSecurityPolicy = [
   "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
-  "frame-ancestors 'none'",
+  // PROTOTYPE: the app stands in a frame of a chosen height.
+  "frame-ancestors 'self'",
+  "frame-src 'self'",
   "object-src 'none'",
 ].join('; ')
 

@@ -3,7 +3,7 @@
  * Rest timer grows in and the rest glides to its place. "set" is the name of that View Transition.
  */
 
-:root[data-motion='full'][data-move='set'] {
+:root[data-motion='full']:is([data-move='set'], [data-move='rest-end']) {
   [data-log='dose'] {
     view-transition-name: log-dose;
   }
@@ -59,11 +59,11 @@
 
   /* The new picture is live, so a logged Set is seen to pop in it. */
 
-  &::view-transition-old(log-number) {
+  &[data-move='set']::view-transition-old(log-number) {
     animation: log-roll-out 150ms var(--ease-leaving) both;
   }
 
-  &::view-transition-new(log-number) {
+  &[data-move='set']::view-transition-new(log-number) {
     animation: log-roll-in 320ms var(--ease-spring) 100ms both;
   }
 

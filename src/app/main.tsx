@@ -1,10 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { registerSW } from 'virtual:pwa-register'
 import { App } from './App.tsx'
 import './index.css'
 import { followAppearance } from './appearance.ts'
-import { reloadOnNewVersion } from './reloadOnNewVersion.ts'
+import { fill, showFrame } from './prototypeFrame.ts'
 import { followMotionLevel } from '../ui/motion.ts'
 import { followLists } from '../ui/motionLists.ts'
 
@@ -17,13 +16,13 @@ followAppearance()
 followMotionLevel()
 followLists()
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
-
-reloadOnNewVersion(() => window.location.reload())
-// Caches the whole app for offline use. A new version waits until no tab is busy (useApplyUpdate).
-// Reloading is left to reloadOnNewVersion, which also reaches the tab of a first visit.
-registerSW({ onNeedReload: () => {} })
+// PROTOTYPE (issue 54): the page holds the controls, and the app in a frame. No service worker.
+const seed = new URLSearchParams(window.location.search).get('seed')
+if (window.top === window) showFrame(root)
+else if (seed) void fill(seed)
+else
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )

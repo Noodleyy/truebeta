@@ -74,17 +74,11 @@ export function ValueEntry({
           onClick={() => onChange(stepped(value, suggestion, 1))}
         />
         {/* Beside the number while resting, so that the check button stays in view. */}
-        {compact && start}
+        {compact ? start : <div className="proto-hold-beside">{start}</div>}
       </div>
-      {/* The field's own name says it to a screen reader. */}
-      {!compact && (
-        <p aria-hidden data-log="unit" className="-mt-3 text-muted">
-          {label.toLowerCase()}
-        </p>
-      )}
       {((!compact && start) || measured !== undefined) && (
         <div data-log="hold" className="flex flex-wrap justify-center gap-2">
-          {!compact && start}
+          {!compact && <div className="proto-hold-below">{start}</div>}
           {measured !== undefined && (
             <Button
               name={`Measured ${measured} s`}

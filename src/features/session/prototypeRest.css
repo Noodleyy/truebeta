@@ -1,0 +1,225 @@
+/* PROTOTYPE for issue 54, throwaway. */
+
+/* The slot takes what height is left over, so the ring gives way first, whatever else is there. */
+.proto-slot {
+  --slot-min: 7rem;
+  container-type: size;
+  flex: 1000 1 var(--slot-min);
+  min-height: var(--slot-min);
+  max-height: 21.5rem;
+}
+:root[data-variant='C'] .proto-slot {
+  --slot-min: 4.5rem;
+}
+
+/* With room: as in v0.4. */
+.proto-rest {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.proto-ring {
+  --size: min(75cqw, 18rem, 100cqh - 3.5rem);
+  --rim: 2.5rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+.proto-face {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% - var(--rim));
+  height: calc(100% - var(--rim));
+  text-align: center;
+}
+.proto-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.proto-time-in {
+  font-size: min(30cqw, 4.5rem);
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+[data-phase='done'] .proto-time-in {
+  font-size: min(16cqw, 1.875rem);
+}
+.proto-ends-in,
+.proto-ends-out {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.proto-words {
+  display: none;
+}
+
+/* Too little room for a readable ring above the button. */
+@container (max-height: 15.49rem) {
+  .proto-rest {
+    flex-direction: row;
+    gap: 0.75rem;
+  }
+  .proto-ring {
+    --rim: 1.5rem;
+  }
+
+  /* A: only the time in the ring, which stays in the middle. Words left, button right. */
+  :root[data-variant='A'] .proto-rest {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  :root[data-variant='A'] .proto-ring {
+    --size: min(100cqh, 38cqw);
+    grid-column: 2;
+    grid-row: 1;
+  }
+  :root[data-variant='A'] .proto-words {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    text-align: right;
+  }
+  :root[data-variant='A'] .proto-ends-out {
+    flex-direction: column;
+  }
+  :root[data-variant='A'] .proto-skip {
+    grid-column: 3;
+    justify-self: start;
+    flex-direction: column;
+    gap: 0;
+    padding: 0.375rem 0.75rem;
+  }
+  :root[data-variant='A'] :is(.proto-go-in, .proto-ends-in, .proto-time-out, .proto-icon) {
+    display: none;
+  }
+  :root[data-variant='A'] .proto-time-in {
+    font-size: 40cqw;
+  }
+  :root[data-variant='A'] [data-phase='done'] .proto-time-in {
+    display: none;
+  }
+  :root[data-variant='A'] [data-phase='done'] .proto-icon {
+    display: block;
+    width: 50cqw;
+    height: 50cqw;
+  }
+
+  /* B: the ring of v0.4 with all its words in it, smaller. */
+  :root[data-variant='B'] .proto-ring {
+    --size: min(100cqh, 50cqw);
+  }
+  :root[data-variant='B'] .proto-icon {
+    display: none;
+  }
+  :root[data-variant='B'] .proto-time-in {
+    font-size: 34cqw;
+  }
+  :root[data-variant='B'] [data-phase='done'] .proto-time-in {
+    font-size: 24cqw;
+  }
+  :root[data-variant='B'] :is(.proto-ends-in, .proto-go-in) {
+    font-size: max(0.75rem, 11cqw);
+    line-height: 1.15;
+  }
+  :root[data-variant='B'] [data-phase='ready'] .proto-ends-in {
+    display: none;
+  }
+
+  /* C: the time beside a small ring, as one line. */
+  :root[data-variant='C'] .proto-ring {
+    --size: min(100cqh, 8rem);
+    --rim: 1.25rem;
+  }
+  :root[data-variant='C'] :is(.proto-time-in, .proto-go-in, .proto-ends-in, .proto-done-out) {
+    display: none;
+  }
+  :root[data-variant='C'] .proto-icon {
+    width: 55cqw;
+    height: 55cqw;
+  }
+  :root[data-variant='C'] .proto-words {
+    display: block;
+    text-align: center;
+  }
+  :root[data-variant='C'] .proto-time-out {
+    font-size: 3rem;
+    line-height: 1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  :root[data-variant='C'] [data-phase='done'] .proto-time-out {
+    font-size: 1.5rem;
+  }
+  :root[data-variant='C'] .proto-go-out {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  :root[data-variant='C'] .proto-skip span {
+    display: none;
+  }
+}
+
+/* Only does something when the page scrolls: the check button stays above the tab bar. */
+@media (max-width: 1023px) {
+  [data-log='check'] {
+    position: sticky;
+    bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+    z-index: 1;
+    margin-block: -0.5rem;
+    padding-block: 0.5rem;
+    background: var(--color-surface);
+  }
+  html {
+    scroll-padding-bottom: 9rem;
+  }
+}
+
+/* The ring leaves as it came. */
+:root[data-motion='full']:is([data-move='set'], [data-move='rest-end'])::view-transition-old(
+    log-ring
+  ):only-child {
+  animation: proto-shrink-out 150ms var(--ease-leaving) both;
+}
+@keyframes proto-shrink-out {
+  to {
+    scale: 0.7;
+    opacity: 0;
+  }
+}
+
+/* Not resting on a short screen: the dose on one line, the Hold timer button beside the number. */
+.proto-hold-beside {
+  display: none;
+}
+@media (max-height: 45rem) and (max-width: 1023px) {
+  :root[data-idle='compact'] {
+    .proto-hold-beside {
+      display: contents;
+    }
+    .proto-hold-below,
+    [data-log='hold']:not(:has(> :nth-child(2))) {
+      display: none;
+    }
+    [data-log='dose'] {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: 0.75rem;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+  }
+}

@@ -256,15 +256,20 @@ function SessionLogger({
   const takeBack = () =>
     save(async () => {
       if (!logged) return
-      await takeBackSet(session.id, current.id, position.set)
-      setDraft(undefined)
-      onRemoved({
-        sessionExerciseId: current.id,
-        name: exercise.name,
-        index: position.set,
-        set: logged,
-        rest: takeRestTimerOf(session.id, current.id, position.set),
-      })
+      const change = async () => {
+        await takeBackSet(session.id, current.id, position.set)
+        setDraft(undefined)
+        onRemoved({
+          sessionExerciseId: current.id,
+          name: exercise.name,
+          index: position.set,
+          set: logged,
+          rest: takeRestTimerOf(session.id, current.id, position.set),
+        })
+      }
+      // Only when the rest goes along with it.
+      const ends = rest?.sessionExerciseId === current.id && rest.set === position.set
+      await (ends ? transitionWithin('rest-end', change) : change())
     })
 
   const addSet = () =>
@@ -320,7 +325,8 @@ function SessionLogger({
       />
 
       <form
-        className="flex flex-1 flex-col items-center justify-between gap-4"
+        id="log-form"
+        className="-mb-4 flex flex-1 flex-col items-center justify-between gap-4"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -360,32 +366,36 @@ function SessionLogger({
         />
 
         {error && <Alert>{error}</Alert>}
-        <div data-log="check" className="flex w-full items-center gap-2">
-          {logged && (
-            <IconButton
-              name={`Take back set ${position.set + 1}`}
-              Icon={Eraser}
-              variant="quiet"
-              onClick={() => void takeBack()}
-            />
-          )}
-          {/* Alone in its box, so that its shape stays when the button beside it comes and goes. */}
-          <div className="flex flex-1">
-            <IconButton
-              ref={logButton}
-              {...shortcutTarget('log')}
-              type="submit"
-              name="Log set"
-              Icon={Check}
-              variant="routine"
-              shape="wide"
-              className={clsx('flex-1', !resting && 'min-h-16')}
-              // Not `disabled`: it stays focusable, so that it can be found and explained.
-              aria-disabled={value === undefined}
-            />
-          </div>
-        </div>
+        {/* PROTOTYPE: keeps the Sets in the middle of what is left. */}
+        <div />
       </form>
+      {/* Outside the form, so that it can stick anywhere on the screen. */}
+      <div data-log="check" className="flex w-full items-center gap-2">
+        {logged && (
+          <IconButton
+            name={`Take back set ${position.set + 1}`}
+            Icon={Eraser}
+            variant="quiet"
+            onClick={() => void takeBack()}
+          />
+        )}
+        {/* Alone in its box, so that its shape stays when the button beside it comes and goes. */}
+        <div className="flex flex-1">
+          <IconButton
+            ref={logButton}
+            {...shortcutTarget('log')}
+            type="submit"
+            form="log-form"
+            name="Log set"
+            Icon={Check}
+            variant="routine"
+            shape="wide"
+            className={clsx('flex-1', !resting && 'min-h-16')}
+            // Not `disabled`: it stays focusable, so that it can be found and explained.
+            aria-disabled={value === undefined}
+          />
+        </div>
+      </div>
       {hold && <HoldTimer startedAt={hold.startedAt} target={hold.target} onStop={stopHold} />}
     </Screen>
   )

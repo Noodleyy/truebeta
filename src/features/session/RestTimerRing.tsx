@@ -1,91 +1,73 @@
+// PROTOTYPE for issue 54, throwaway. Three ways to make the Rest timer small, chosen by
+// `data-variant` on <html> (prototypeRest.css). The words are there twice: CSS shows one of them.
 import { clsx } from 'clsx'
 import { Check, SkipForward, Timer, X } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { stopRestTimer, useRestClock, type RestTimer } from '../../data/restTimer.ts'
 import { clock } from '../../ui/clock.ts'
 import { Button } from '../../ui/Button.tsx'
+import { transitionWithin } from '../../ui/motion.ts'
+import './prototypeRest.css'
 
-/** The Rest timer, large in the middle of the logging screen (docs/screens.md). */
 export function RestTimerRing({
   timer,
   onClose,
 }: {
   timer: RestTimer | undefined
-  /** After skipping or closing it: its button is gone then. */
   onClose: () => void
 }) {
   const view = useRestClock(timer)
-  const done = view?.phase === 'done'
-  return (
-    <>
-      {timer && view && (
-        <div data-log="ring" className="flex flex-col items-center gap-2">
-          <Ring timer={timer} view={view} />
-          <Button
-            name={done ? 'Close rest timer' : 'Skip rest'}
-            Icon={done ? X : SkipForward}
-            shape="wide"
-            className="px-4"
-            onClick={() => {
-              stopRestTimer()
-              onClose()
-            }}
-          >
-            {done ? 'Close' : 'Skip rest'}
-          </Button>
-        </div>
-      )}
-    </>
-  )
-}
-
-function Ring({
-  timer,
-  view,
-}: {
-  timer: RestTimer
-  view: NonNullable<ReturnType<typeof useRestClock>>
-}) {
+  if (!timer || !view) return null
+  const done = view.phase === 'done'
   const { min, max } = timer.rest
   const range = min !== max
-  const done = view.phase === 'done'
   const Icon = view.phase === 'resting' ? Timer : Check
+  const time = done ? 'Rest done' : clock(view.left)
+  const ends = range ? (
+    <>
+      <span className={clsx(view.phase === 'resting' && 'font-extrabold')}>min {clock(min)}</span>
+      <span className={clsx(view.phase !== 'resting' && 'font-extrabold')}>max {clock(max)}</span>
+    </>
+  ) : (
+    <span>rest {clock(max)}</span>
+  )
   return (
-    <div
-      role="timer"
-      aria-label="Rest timer"
-      className="grid aspect-square w-[min(75vw,18rem,32dvh)] min-w-48 place-items-center rounded-hold rest-ring"
-      style={
-        {
-          '--passed': `${view.passed * 100}%`,
-          '--minimum': `${(min / max) * 100}%`,
-          '--mark': range ? 'var(--color-text)' : 'transparent',
-        } as CSSProperties
-      }
-    >
-      <div className="@container flex aspect-square w-[calc(100%-2.5rem)] flex-col items-center justify-center rounded-hold rest-face p-2 text-center">
-        <Icon aria-hidden className="size-6" />
-        <p
-          className={clsx(
-            'leading-none font-extrabold tabular-nums',
-            done ? 'text-[length:min(16cqw,1.875rem)]' : 'text-[length:min(30cqw,4.5rem)]',
-          )}
+    <div data-log="ring" className="proto-slot">
+      <div className="proto-rest" data-phase={view.phase}>
+        <div
+          role="timer"
+          aria-label="Rest timer"
+          className="proto-ring rounded-hold rest-ring"
+          style={
+            {
+              '--passed': `${view.passed * 100}%`,
+              '--minimum': `${(min / max) * 100}%`,
+              '--mark': range ? 'var(--color-text)' : 'transparent',
+            } as CSSProperties
+          }
         >
-          {done ? 'Rest done' : clock(view.left)}
-        </p>
-        {view.phase === 'ready' && <p>You can go</p>}
-        {range ? (
-          <p className="flex flex-wrap justify-center gap-x-3 text-sm">
-            <span className={clsx(view.phase === 'resting' && 'font-extrabold')}>
-              min {clock(min)}
-            </span>
-            <span className={clsx(view.phase !== 'resting' && 'font-extrabold')}>
-              max {clock(max)}
-            </span>
-          </p>
-        ) : (
-          <p>rest {clock(max)}</p>
-        )}
+          <div className="proto-face rounded-hold rest-face">
+            <Icon aria-hidden className="proto-icon" />
+            <p className="proto-time-in">{time}</p>
+            {view.phase === 'ready' && <p className="proto-go-in">You can go</p>}
+            <p className="proto-ends-in">{ends}</p>
+          </div>
+        </div>
+        <div className="proto-words">
+          <p className="proto-time-out">{time}</p>
+          {view.phase === 'ready' && <p className="proto-go-out">You can go</p>}
+          <p className="proto-done-out">{done && 'Rest done'}</p>
+          <p className="proto-ends-out">{ends}</p>
+        </div>
+        <Button
+          name={done ? 'Close rest timer' : 'Skip rest'}
+          Icon={done ? X : SkipForward}
+          shape="wide"
+          className="proto-skip px-4"
+          onClick={() => void transitionWithin('rest-end', stopRestTimer).then(onClose)}
+        >
+          <span>{done ? 'Close' : 'Skip rest'}</span>
+        </Button>
       </div>
     </div>
   )
