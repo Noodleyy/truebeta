@@ -61,7 +61,7 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
   - Each row has a handle (Lucide `grip-vertical`), called "Move" and the name of the row. By touch only the handle drags, and only it has `touch-action: none`, so a swipe elsewhere scrolls. With a mouse the whole row drags. A drag starts after a few pixels, so that a click or a tap stays one.
   - A tap, a click or Enter on the handle opens "Move up" and "Move down" below the row, and closes them again, as does Escape, which then leaves a sheet around the list open. One row of a list has them open. They stay, with the focus, while the row moves; at an end of the list one is `aria-disabled`.
   - After each move a screen reader hears the new place, such as "Row, 2 of 5". There is no keyboard mode for dragging, and dnd-kit's own words for screen readers are not in the page.
-  - While dragging, dnd-kit moves the rows, on a phone only. After a move with the buttons, the list animations (*Motion*) do. Never both.
+  - While dragging, dnd-kit moves the rows, smoothly on a phone only. After a move with the buttons, the list animations (*Motion*) do. Never both.
 - Before any new UI library ships, check it against the CSP: it must not inject `<style>` elements. The Playwright CSP test proves this.
 
 Keyboard shortcuts exist on the logging screen only (`docs/screens.md`). What a shortcut works on carries `data-shortcuts`; a new control gets it only when its own keys may be taken away.
@@ -115,6 +115,7 @@ value(t) = 1 − e^(−decay·t) × (cos(speed·t) + decay / speed × sin(speed�
 | Next Exercise | Like a tab, from its side, without waiting for the pop | 200 ms calm |
 | List item added | Grows from 0.8 and fades in | 400 ms spring; fade 150 ms |
 | List item removed | Shrinks to 0.8 and fades out | 150 ms |
+| Rows make room for a dragged one | Move to their place | 200 ms calm |
 | Other items, also after a reorder | Move to their place | 400 ms spring |
 | Height of the list | Follows, so what is below moves along; never bounces | 250 ms calm |
 | Undo message | Makes its own room, and gives it back | 250 ms in, 200 ms out |

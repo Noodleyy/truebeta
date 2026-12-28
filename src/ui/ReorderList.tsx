@@ -59,7 +59,12 @@ export function ReorderList<T extends { id: string; name: string }>({
 }: {
   label: string
   items: T[]
-  onMove: (moved: Set<string>, targetId: string, position: 'before' | 'after') => void
+  /** Where the new order is stored later, it answers whether that worked. */
+  onMove: (
+    moved: Set<string>,
+    targetId: string,
+    position: 'before' | 'after',
+  ) => void | Promise<boolean>
   /** Buttons at the end of a row. */
   actions?: (item: T) => ReactNode
   /** What a row shows. Without it, the name. */
@@ -71,18 +76,18 @@ export function ReorderList<T extends { id: string; name: string }>({
     useSensor(TouchSensor, afterAFewPixels),
   )
   const [openId, setOpenId] = useState<string>()
-  const [place, setPlace] = useState('')
+  const [announcement, setAnnouncement] = useState('')
   // Drops so far. After one the rows stand where dnd-kit showed them, so the list counts as another
   // one, and the list animations (motionLists.ts) do not move them again.
   const [drops, setDrops] = useState(0)
 
   // The order shows at once, also where it is only there after storing it.
   const given = items.map((item) => item.id).join()
-  const [moved, setMoved] = useState<{ given: string; order: string[] }>()
-  if (moved && moved.given !== given) setMoved(undefined)
+  const [pending, setPending] = useState<{ given: string; order: string[] }>()
+  if (pending && pending.given !== given) setPending(undefined)
   const shown =
-    moved?.given === given
-      ? moved.order.flatMap((id) => items.find((item) => item.id === id) ?? [])
+    pending?.given === given
+      ? pending.order.flatMap((id) => items.find((item) => item.id === id) ?? [])
       : items
   const ids = shown.map((item) => item.id)
 
@@ -90,9 +95,15 @@ export function ReorderList<T extends { id: string; name: string }>({
     const item = shown[from]
     const target = shown[to]
     if (!item || !target || from === to) return false
-    setMoved({ given, order: arrayMove(ids, from, to) })
-    setPlace(`${item.name}, ${to + 1} of ${shown.length}`)
-    onMove(new Set([item.id]), target.id, to > from ? 'after' : 'before')
+    setPending({ given, order: arrayMove(ids, from, to) })
+    setAnnouncement(`${item.name}, ${to + 1} of ${shown.length}`)
+    const stored = onMove(new Set([item.id]), target.id, to > from ? 'after' : 'before')
+    void Promise.resolve(stored).then((worked) => {
+      if (worked !== false) return
+      // Back to what is stored.
+      setPending(undefined)
+      setAnnouncement('')
+    })
     return true
   }
 
@@ -116,7 +127,7 @@ export function ReorderList<T extends { id: string; name: string }>({
     <>
       {/* Before the list, so that what follows the list stays what follows it. */}
       <span aria-live="polite" className="sr-only">
-        {place}
+        {announcement}
       </span>
       <DndContext
         sensors={sensors}
@@ -212,7 +223,8 @@ function Row({
         isDragging && ['relative z-10 shadow-lg', tone === 'fill' ? 'bg-card' : 'bg-fill'],
       )}
     >
-      <div className="flex min-h-14 items-center gap-1 pr-1">
+      {/* Room at both ends for the focus ring, which the clipping of the list would cut. */}
+      <div className="flex min-h-14 items-center gap-1 px-1">
         <IconButton
           name={`Move ${name}`}
           Icon={GripVertical}

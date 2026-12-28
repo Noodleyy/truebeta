@@ -33,7 +33,7 @@ export function LadderSheet({
   const [renaming, setRenaming] = useState<ProgressionStep>()
   const [nameMissing, setNameMissing] = useState(false)
   const [refused, setRefused] = useState<string>()
-  const { error, save } = useSave()
+  const { error, save, saveEach } = useSave()
 
   const reset = () => {
     setName('')
@@ -66,7 +66,7 @@ export function LadderSheet({
           label="Steps"
           items={ladder}
           onMove={(moved, target, position) =>
-            void save(() => moveSteps(exercise.id, moved, target, position))
+            saveEach(() => moveSteps(exercise.id, moved, target, position))
           }
           actions={(step) => (
             <>

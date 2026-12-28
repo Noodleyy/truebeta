@@ -89,7 +89,7 @@ describe('a list to put in order', () => {
     expect(onMove).not.toHaveBeenCalled()
   })
 
-  it('works with the keyboard, and Escape closes the buttons only', async () => {
+  it('works with the keyboard', async () => {
     const user = userEvent.setup()
     render(<List />)
     handle('Full').focus()
@@ -99,12 +99,27 @@ describe('a list to put in order', () => {
     await user.keyboard('{Enter}{Enter}')
     expect(order()).toEqual(['Full', 'Tuck', 'Straddle'])
     expect(document.activeElement).toBe(button('Move up'))
+  })
 
-    // The first Escape may be for the tooltip of the button.
-    escape()
-    if (buttons().length > 0) expect(escape()).toBe(true)
+  it('closes the buttons on Escape, and takes it from a sheet around the list', async () => {
+    const user = userEvent.setup()
+    render(<List />)
+    await user.click(handle('Full'))
+    await user.click(button('Move up'))
+
+    expect(escape()).toBe(true)
     expect(buttons()).toEqual([])
     expect(document.activeElement).toBe(handle('Full'))
     expect(escape()).toBe(false)
+  })
+
+  it('goes back to the stored order when storing fails', async () => {
+    const user = userEvent.setup()
+    render(<ReorderList label="Steps" items={steps} onMove={() => Promise.resolve(false)} />)
+    await user.click(handle('Tuck'))
+    await user.click(button('Move down'))
+
+    await vi.waitFor(() => expect(order()).toEqual(['Tuck', 'Straddle', 'Full']))
+    expect(screen.queryByText('Tuck, 2 of 3')).toBeNull()
   })
 })
