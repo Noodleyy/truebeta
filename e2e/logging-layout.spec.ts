@@ -150,6 +150,8 @@ test.describe('on a short phone', () => {
       const timer = page.getByRole('timer', { name: 'Rest timer' })
       const skip = page.getByRole('button', { name: /^(Skip rest|Close rest timer)$/ })
       const places: { x: number; y: number; width: number; height: number }[] = []
+      // Also on a narrower phone, where the words of the button have less room.
+      const narrowPlaces: typeof places = []
       for (const [seconds, words] of [
         [0, 'min 0:15'],
         [15, 'You can go'],
@@ -161,6 +163,9 @@ test.describe('on a short phone', () => {
         expect(await outOfReach(page), words).toEqual({ scrolls: 0, buttons: [] })
         expect(await free(logButton(page)), words).toBe(true)
         places.push(await box(skip))
+        await page.setViewportSize({ width: 320, height: 640 })
+        narrowPlaces.push(await box(skip))
+        await page.setViewportSize({ width: 412, height: 640 })
 
         // One row: the words, the ring and the button, from left to right.
         const ring = await box(page.locator('[data-log="ring"] .rest-ring'))
@@ -174,6 +179,8 @@ test.describe('on a short phone', () => {
       }
       expect(places[1]).toEqual(places[0])
       expect(places[2]).toEqual(places[0])
+      expect(narrowPlaces[1]).toEqual(narrowPlaces[0])
+      expect(narrowPlaces[2]).toEqual(narrowPlaces[0])
       await expect(skip).toHaveText('Close')
     })
   }

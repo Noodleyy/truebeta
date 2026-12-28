@@ -50,15 +50,17 @@ export function RestTimerRing({
     // It takes the height that is left, before anything else does, and gives it up first.
     <div data-log="ring" className="[container-type:size] max-h-48 min-h-28 flex-[1000_1_7rem]">
       <div className="grid h-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
-        <Row timer={timer} view={view} />
-        {button('col-start-3 row-start-1 w-full max-w-24 flex-col justify-self-start px-1 py-2')}
+        <RingAndWords timer={timer} view={view} />
+        {button(
+          'col-start-3 row-start-1 w-full max-w-24 flex-col justify-self-start px-1 py-2 whitespace-nowrap',
+        )}
       </div>
     </div>
   )
 }
 
 /** The ring with only the time, and the words on its left. */
-function Row({ timer, view }: { timer: RestTimer; view: RestView }) {
+function RingAndWords({ timer, view }: { timer: RestTimer; view: RestView }) {
   const { min, max } = timer.rest
   const range = min !== max
   const done = view.phase === 'done'
