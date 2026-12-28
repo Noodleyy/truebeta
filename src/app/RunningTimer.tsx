@@ -1,4 +1,4 @@
-import { restSignalsHeldBack, useRestClock, useRestTimer } from '../data/restTimer.ts'
+import { restSignalsMuted, restSignalTimes, useRestClock, useRestTimer } from '../data/restTimer.ts'
 import { useSession } from '../data/sessions.ts'
 import { useTimerSignalAt } from '../data/useTimerSignalAt.ts'
 import { useWakeLock } from '../ui/useWakeLock.ts'
@@ -13,12 +13,9 @@ export function RunningTimer() {
   // The timer of a Session that was deleted meanwhile counts for nothing.
   const session = useSession(timer?.sessionId ?? '')
   useWakeLock(!!session && !!view && view.phase !== 'done')
-  const { min, max } = (session && timer?.rest) || {}
-  const after = (seconds: number | undefined) =>
-    seconds === undefined ? undefined : timer!.startedAt + seconds * 1000
-  // A range that starts at 0 gives no "go": that is the moment of the tap. Nor does a single value.
-  useTimerSignalAt('go', min && min !== max ? after(min) : undefined, restSignalsHeldBack)
-  useTimerSignalAt('finished', after(max), restSignalsHeldBack)
+  const times = session && timer ? restSignalTimes(timer) : undefined
+  useTimerSignalAt('go', times?.go, restSignalsMuted)
+  useTimerSignalAt('finished', times?.finished, restSignalsMuted)
   if (!session) return null
   // There from the start, so that a screen reader hears it change. It says the end only.
   return (

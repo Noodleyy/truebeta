@@ -5,6 +5,7 @@ import { deleteSession } from '../data/sessions.ts'
 import { fakeSignals } from '../test/fakeSignals.ts'
 import { renderApp } from '../test/renderApp.tsx'
 import { addNewExercise, saveRoutine, startRoutine } from '../test/routineSteps.ts'
+import { setVisibility } from '../test/setVisibility.ts'
 import { storedSessions } from '../test/storedSessions.ts'
 
 // The signals come from timeouts, so all timers are faked. They also move with the real time, so
@@ -15,10 +16,7 @@ beforeEach(() =>
     toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
   }),
 )
-afterEach(() => {
-  Reflect.deleteProperty(navigator, 'vibrate')
-  Reflect.deleteProperty(document, 'visibilityState')
-})
+afterEach(() => void Reflect.deleteProperty(navigator, 'vibrate'))
 
 const wait = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
 const click = (user: UserEvent, name: string | RegExp) =>
@@ -26,11 +24,6 @@ const click = (user: UserEvent, name: string | RegExp) =>
 const circle = (name: string) => screen.findByRole('button', { name })
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 const timer = () => screen.queryByRole('timer', { name: 'Rest timer' })
-
-function visibility(state: DocumentVisibilityState) {
-  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
-  act(() => void document.dispatchEvent(new Event('visibilitychange')))
-}
 
 /** The app with a Session of 3 sets, rest in seconds when given. The switch is on unless `off`. */
 async function start(
@@ -145,6 +138,7 @@ describe('the signals of the Rest timer', () => {
     await log(user)
 
     await stop(user)
+    await waitFor(() => expect(timer()).toBeNull())
     await wait(130)
 
     expect(signals()).toEqual([])
@@ -156,6 +150,7 @@ describe('the signals of the Rest timer', () => {
     await wait(95)
 
     await click(user, 'Close rest timer')
+    await waitFor(() => expect(timer()).toBeNull())
     await wait(5)
 
     expect(signals()).toEqual(['finished'])
@@ -177,11 +172,11 @@ describe('the signals of the Rest timer', () => {
   it('come neither while the app is hidden nor on coming back', async () => {
     const { user, signals } = await start(['90', '120'])
     await log(user)
-    visibility('hidden')
+    await setVisibility('hidden')
     await wait(95)
     expect(signals()).toEqual([])
 
-    visibility('visible')
+    await setVisibility('visible')
     await wait(1)
     expect(signals()).toEqual([])
 
@@ -199,6 +194,21 @@ describe('the signals of the Rest timer', () => {
     await wait(90)
 
     expect(signals()).toEqual([])
+  })
+
+  it('give no sound when the audio wakes too late for it', async () => {
+    const { user, fake } = await start(['90', '90'])
+    await log(user)
+    await wait(80)
+    const context = fake.contexts.at(-1)!
+    const resume = context.resume
+    context.resume = () => new Promise<void>((done) => void setTimeout(done, 900)).then(resume)
+
+    // The timeout comes 0.5 seconds late, and the audio 0.9 seconds after that.
+    act(() => void vi.setSystemTime(Date.now() + 500))
+    await wait(15)
+
+    expect(fake.sounded()).toEqual(['finished'])
   })
 
   it('do not come after a reload for a moment that has passed', async () => {
@@ -268,6 +278,43 @@ describe('the signals of the Hold timer', () => {
     await stopped()
     await wait(30)
     expect(signals()).toEqual(['go'])
+  })
+
+  it('give nothing more when stopped after the target', async () => {
+    const { user, signals } = await hold()
+    await click(user, 'Start hold timer')
+    await wait(18)
+    await click(user, 'Stop hold timer')
+    await stopped()
+    await wait(30)
+
+    expect(signals()).toEqual(['go', 'finished'])
+  })
+
+  it('come neither while the app is hidden nor on coming back', async () => {
+    const { user, signals } = await hold()
+    await click(user, 'Start hold timer')
+    await setVisibility('hidden')
+    await wait(8)
+
+    await setVisibility('visible')
+    await wait(1)
+    expect(signals()).toEqual([])
+    // The target is still to come.
+    await wait(10)
+    expect(signals()).toEqual(['finished'])
+  })
+
+  it('leave the timer as it is in a browser without sound', async () => {
+    const { user, fake } = await hold()
+    fake.contexts.at(-1)!.resume = () => Promise.reject(new Error('not allowed'))
+    await click(user, 'Start hold timer')
+
+    await wait(16)
+
+    expect(screen.getByRole('dialog', { name: 'Hold timer' }).textContent).toContain(
+      'Target reached',
+    )
   })
 
   it('keep a running rest quiet during the 5 seconds', async () => {

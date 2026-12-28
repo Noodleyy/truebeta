@@ -1,19 +1,16 @@
 // When a timer gives its Timer signal: at the moment it gets there by itself, and never late
 // (docs/screens.md).
 import { useEffect } from 'react'
-import { timerSignal, type TimerSignal } from './timerSignals.ts'
-
-/** A timeout that the browser held back longer than this gives nothing. */
-const tooLate = 1000
+import { timerSignal, tooLate, type TimerSignal } from './timerSignals.ts'
 
 /**
- * Gives `signal` when the clock reaches `at`, unless `heldBack` says no then. Nothing for a moment
+ * Gives `signal` when the clock reaches `at`, unless `muted` says yes then. Nothing for a moment
  * that has passed, so none on coming back or after a reload, and nothing while the app is hidden.
  */
 export function useTimerSignalAt(
   signal: TimerSignal,
   at: number | undefined,
-  heldBack?: () => boolean,
+  muted?: () => boolean,
 ) {
   useEffect(() => {
     if (at === undefined) return
@@ -23,8 +20,8 @@ export function useTimerSignalAt(
       const left = at - Date.now()
       if (document.visibilityState !== 'visible' || left <= 0) return
       timeout = setTimeout(() => {
-        if (document.visibilityState === 'visible' && Date.now() - at <= tooLate && !heldBack?.())
-          timerSignal(signal)
+        if (document.visibilityState === 'visible' && Date.now() - at <= tooLate && !muted?.())
+          timerSignal(signal, at)
       }, left)
     }
     wait()
@@ -34,5 +31,5 @@ export function useTimerSignalAt(
       clearTimeout(timeout)
       document.removeEventListener('visibilitychange', wait)
     }
-  }, [signal, at, heldBack])
+  }, [signal, at, muted])
 }
