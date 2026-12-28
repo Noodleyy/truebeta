@@ -1,6 +1,6 @@
 import { Check, Eraser } from 'lucide-react'
 import { clsx } from 'clsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { restAfter, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
@@ -29,6 +29,7 @@ import { ExerciseExtras } from './ExerciseExtras.tsx'
 import { useSessionExercises } from './SessionExercises.tsx'
 import { LogShortcuts } from './LogShortcuts.tsx'
 import { HoldTimer } from './HoldTimer.tsx'
+import './logCheck.css'
 import './logMotion.css'
 import { PlannedDose } from './PlannedDose.tsx'
 import { RestTimerRing } from './RestTimerRing.tsx'
@@ -109,6 +110,7 @@ function SessionLogger({
   const undoButton = useRef<HTMLButtonElement>(null)
   // A Set was chosen by hand and is not on screen yet.
   const choosing = useRef(false)
+  const formId = useId()
   const holdTimer = useHoldTimer()
   const { hold, logButton } = holdTimer
   const timer = useRestTimer()
@@ -120,6 +122,13 @@ function SessionLogger({
   useEffect(() => {
     if (isTakenBack(removed)) undoButton.current?.focus()
   }, [removed])
+  // The Rest timer coming pushes down what has the focus, maybe behind the check button.
+  useEffect(() => {
+    const focused = document.activeElement
+    if (desktop || !resting || focused?.closest('[data-log="check"]')) return
+    // jsdom has no scrolling.
+    focused?.scrollIntoView?.({ block: 'nearest' })
+  }, [desktop, resting])
   const lastByExercise = useLastTimes(session)
 
   const exerciseIndex = session.exercises.findIndex(
@@ -320,7 +329,9 @@ function SessionLogger({
       />
 
       <form
-        className="flex flex-1 flex-col items-center justify-between gap-4"
+        id={formId}
+        // The empty box keeps the free height as it was with the check button inside.
+        className="flex flex-1 flex-col items-center justify-between gap-4 after:-mt-4"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -360,32 +371,38 @@ function SessionLogger({
         />
 
         {error && <Alert>{error}</Alert>}
-        <div data-log="check" className="flex w-full items-center gap-2">
-          {logged && (
-            <IconButton
-              name={`Take back set ${position.set + 1}`}
-              Icon={Eraser}
-              variant="quiet"
-              onClick={() => void takeBack()}
-            />
-          )}
-          {/* Alone in its box, so that its shape stays when the button beside it comes and goes. */}
-          <div className="flex flex-1">
-            <IconButton
-              ref={logButton}
-              {...shortcutTarget('log')}
-              type="submit"
-              name="Log set"
-              Icon={Check}
-              variant="routine"
-              shape="wide"
-              className={clsx('flex-1', !resting && 'min-h-16')}
-              // Not `disabled`: it stays focusable, so that it can be found and explained.
-              aria-disabled={value === undefined}
-            />
-          </div>
-        </div>
       </form>
+      {/* Outside the form: inside it, it could not stick above the start of the form. */}
+      <div
+        data-log="check"
+        // The margins take back the padding, which keeps what scrolls under it apart.
+        className="sticky bottom-(--tab-bar-height) z-10 -my-2 flex items-center gap-2 bg-surface py-2 lg:static lg:z-auto lg:my-0 lg:bg-transparent lg:py-0"
+      >
+        {logged && (
+          <IconButton
+            name={`Take back set ${position.set + 1}`}
+            Icon={Eraser}
+            variant="quiet"
+            onClick={() => void takeBack()}
+          />
+        )}
+        {/* Alone in its box, so that its shape stays when the button beside it comes and goes. */}
+        <div className="flex flex-1">
+          <IconButton
+            ref={logButton}
+            {...shortcutTarget('log')}
+            type="submit"
+            form={formId}
+            name="Log set"
+            Icon={Check}
+            variant="routine"
+            shape="wide"
+            className={clsx('flex-1', !resting && 'min-h-16')}
+            // Not `disabled`: it stays focusable, so that it can be found and explained.
+            aria-disabled={value === undefined}
+          />
+        </div>
+      </div>
       {hold && <HoldTimer startedAt={hold.startedAt} target={hold.target} onStop={stopHold} />}
     </Screen>
   )
