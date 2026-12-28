@@ -154,6 +154,7 @@ A list of Sessions, newest first, each a card of its own: Routine icon, name and
 
 - **Routine**: name, icon, colour, and its Prescriptions in order. A Prescription is edited in a sheet, with minus and plus for both ends of each range. Added weight (kg, steps of 0.5) and rest (seconds, steps of 15) can also be typed and may be left empty, as may the four-digit tempo.
 - **Exercise**: name, Measure type as two large choices (Reps or Seconds, only while it has not been logged), and an optional Progression ladder. A step that a Routine or Session holds can be renamed and moved, but not removed.
+- **Uses added weight** is a switch in the sheet of a Prescription, above the Added weight field, on for a new Exercise. It belongs to the Exercise: it holds in every Routine and is stored at once, not with the Routine. Off hides the field. The planned Added weight stays, unused, in the Routine and shows again when the switch goes on; what was typed and cannot be stored counts as not typed. History, the summary and the Progress charts do not look at the switch.
 
 ### Editing a Routine on desktop
 
@@ -161,7 +162,7 @@ Decided in [the Routine editor and Settings](https://github.com/Noodleyy/truebet
 
 - The main column holds the name, the icon button, the list of Exercises, "Add exercise" and "Save routine". "Archive routine" or "Delete routine" stays in the header. All three have their word.
 - The panel shows one thing at a time: a Prescription with its Progression ladder below it, the icon and colour, or choosing and creating an Exercise. When nothing was chosen it is the first Exercise, and in a Routine without Exercises the choice list. Adding an Exercise opens its Prescription. The row of an open Prescription is marked.
-- There is no "Done": a change goes into the draft at once, and "Save routine" stores it. A typed Exercise name is stored when its field is left, and the ladder at once.
+- There is no "Done": a change goes into the draft at once, and "Save routine" stores it. A typed Exercise name is stored when its field is left, the ladder and "Uses added weight" at once.
 - While something typed cannot be stored, such as a range that ends below its start, the panel stays on that Prescription: choosing something else or saving shows what is wrong. Removing the Prescription still works.
 - Rows are dragged to reorder, with a grab cursor and a hover.
 - Choosing a row moves the focus to the panel, and Escape brings it back to the row.

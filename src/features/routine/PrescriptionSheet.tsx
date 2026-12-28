@@ -7,7 +7,12 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { renameExercise, type Exercise, type ProgressionStep } from '../../data/exercises.ts'
+import {
+  renameExercise,
+  setUsesAddedWeight,
+  type Exercise,
+  type ProgressionStep,
+} from '../../data/exercises.ts'
 import { stepEnds } from '../../data/ladder.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -17,6 +22,7 @@ import { capitalize } from '../../ui/capitalize.ts'
 import { SelectField } from '../../ui/SelectField.tsx'
 import { InPanel, Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
+import { Switch } from '../../ui/Switch.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { LadderSheet } from './LadderSheet.tsx'
@@ -70,6 +76,7 @@ export function PrescriptionSheet({
   // Place on the ladder; -1 for an end left open, or one that was removed since it was chosen.
   const place = (id: string) => ladder.findIndex((step) => step.id === id)
   const chosen = [stepFrom, stepTo].filter((id) => place(id) >= 0)
+  const usesAddedWeight = !exercise.noAddedWeight
   const addedWeight = readRange(addedWeightText)
   const rest = readRange(restText, { whole: true })
   const tempo = tempoText.trim()
@@ -77,7 +84,10 @@ export function PrescriptionSheet({
   const problem =
     (!isValid(sets) && reversed('sets')) ||
     (!isValid(amount) && reversed(unit)) ||
-    (addedWeight.problem && describeProblem('added weight', addedWeight.problem)) ||
+    // Hidden, it never blocks storing.
+    (usesAddedWeight &&
+      addedWeight.problem &&
+      describeProblem('added weight', addedWeight.problem)) ||
     (rest.problem && describeProblem('rest', rest.problem)) ||
     (tempo && !/^\d{4}$/.test(tempo) && 'Give the tempo as four digits, such as 3010.') ||
     (chosen.length === 2 && place(stepFrom) > place(stepTo) && reversed('Progression step')) ||
@@ -96,8 +106,9 @@ export function PrescriptionSheet({
 
   const changedPrescription = () => {
     const changed: Prescription = { ...prescription, sets, amount }
-    // Left out rather than stored as empty.
-    delete changed.addedWeight
+    // Left out rather than stored as empty. What is hidden and cannot be stored counts as not typed,
+    // so the planned Added weight stays.
+    if (!addedWeight.problem) delete changed.addedWeight
     delete changed.rest
     delete changed.tempo
     delete changed.step
@@ -107,6 +118,12 @@ export function PrescriptionSheet({
     if (rest.range) changed.rest = rest.range
     if (tempo) changed.tempo = tempo
     return changed
+  }
+
+  const turnAddedWeight = (uses: boolean) => {
+    // What goes out of view and cannot be stored is dropped, so that it does not come back.
+    if (!uses && addedWeight.problem) setAddedWeightText(toRangeText(prescription.addedWeight))
+    void save(() => setUsesAddedWeight(exercise.id, uses))
   }
 
   const done = async () => {
@@ -170,13 +187,17 @@ export function PrescriptionSheet({
           to={<StepSelect end="to" ladder={ladder} value={stepTo} onChange={setStepTo} />}
         />
       )}
-      <AmountRange
-        legend="Added weight (kg)"
-        label="added weight"
-        step={0.5}
-        text={addedWeightText}
-        onChange={setAddedWeightText}
-      />
+      {/* Of the Exercise, not of this Prescription: stored at once, like the ladder. */}
+      <Switch label="Uses added weight" checked={usesAddedWeight} onChange={turnAddedWeight} />
+      {usesAddedWeight && (
+        <AmountRange
+          legend="Added weight (kg)"
+          label="added weight"
+          step={0.5}
+          text={addedWeightText}
+          onChange={setAddedWeightText}
+        />
+      )}
       <AmountRange
         legend="Rest (s)"
         label="rest"

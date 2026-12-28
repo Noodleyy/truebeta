@@ -6,6 +6,7 @@ import {
   exportFileMarker,
   exportFileSchema,
   exportFileV1Schema,
+  exportFileV2Schema,
   type ExportFile,
 } from './exportFormat.ts'
 import { formatDay } from './formatDay.ts'
@@ -32,6 +33,8 @@ interface OlderVersion {
 const olderVersions: OlderVersion[] = [
   // Version 2 added the optional RPE: a version 1 file has nothing to fill in.
   { schema: exportFileV1Schema, upgrade: (file) => ({ ...file, formatVersion: 2 }) },
+  // Version 3 added that an Exercise does not use Added weight: left out, it does.
+  { schema: exportFileV2Schema, upgrade: (file) => ({ ...file, formatVersion: 3 }) },
 ]
 
 const isObject = (value: unknown): value is Unchecked =>
