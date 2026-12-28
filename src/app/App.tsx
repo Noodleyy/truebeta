@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { requestPersistenceAtStart } from '../data/storage.ts'
+import { prepareTimerSignalsOnTap } from '../data/timerSignals.ts'
 import { paths } from '../domain-ui/routes.ts'
 import { HomeScreen } from '../features/home/HomeScreen.tsx'
 import { EditRoutineScreen, NewRoutineScreen } from '../features/routine/RoutineScreen.tsx'
@@ -55,6 +56,7 @@ function createAppRouter() {
 export function App() {
   const [router] = useState(createAppRouter)
   useEffect(requestPersistenceAtStart, [])
+  useEffect(prepareTimerSignalsOnTap, [])
   useCheckForUpdates()
   useAppearanceOnPage()
   return (
