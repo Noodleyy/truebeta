@@ -64,7 +64,7 @@ From 1024 px ([desktop Home](https://github.com/Noodleyy/truebeta-archive/issues
 One Exercise fills the screen:
 
 - Progress through the Session's Exercises as round holds, the Exercise name, and small hints: the prescribed range, last time's value for this Set, and the rest.
-- One large number with minus and plus. It can also be typed.
+- One large number with minus and plus. It can also be typed. No unit stands under it: its accessible name has it. An Exercise without a Prescription and without history therefore shows none.
 - The Sets as circles: a logged Set shows its value, an empty one its number. Tapping one selects it for editing; a plus adds a Set.
 - Added weight, Progression step, RPE and a note on this Exercise as buttons that open a sheet.
 - RPE is optional: a whole number from 1 to 10. Choosing one closes the sheet, which can also clear it again. The "last time" hint shows last time's RPE beside its value, such as "Last time: 8 reps · RPE 7".
@@ -73,6 +73,8 @@ One Exercise fills the screen:
 - A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early. None of this changes the Routine.
 - An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets and note along, and can be undone from a short message until the next Set is logged.
 - A Session without Exercises, such as an empty one, opens with choosing an Exercise.
+
+Below 1024 px the check button stays in view above the tab bar, also when the page has to scroll, and what gets the focus is scrolled clear of it.
 
 The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/truebeta-archive/issues/9), where the field was shown empty.
 

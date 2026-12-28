@@ -10,7 +10,9 @@ export function TabBar() {
       aria-label="Main"
       // It stands still while screens move (screenTransitions.css).
       data-tab-bar
-      className="sticky bottom-0 border-t border-edge bg-card pb-[env(safe-area-inset-bottom)]"
+      // A pressed tab keeps its old size in an unseen area that reaches past the screen. `clip`, as
+      // `hidden` would make this a scroll container.
+      className="sticky bottom-0 overflow-clip border-t border-edge bg-card pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex">
         {sections.map(({ to, name, Icon }) => (
