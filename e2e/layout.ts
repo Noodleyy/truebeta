@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /**
  * The steps that differ per layout (docs/testing.md). From 1024 px the app has a sidebar, below it
@@ -91,3 +91,23 @@ export async function openExercises(page: Page, by: 'click' | 'keyboard' = 'clic
 /** Where the focus is after a change to the Exercises of a Session. */
 export const afterExerciseChange = (page: Page) =>
   page.getByRole('button', { name: isDesktop(page) ? 'Log set' : 'All exercises' })
+
+/**
+ * dnd-kit swallows clicks for 50 ms after a drag, so that the drag does not count as one. No person
+ * is that fast, a test is.
+ */
+export const clicksCountAgain = (page: Page) => page.waitForTimeout(100)
+
+/** Drags with the mouse, in steps: a drag only starts after a few pixels, and then goes on. */
+export async function dragWithMouse(page: Page, row: Locator, to: Locator) {
+  const from = (await row.boundingBox())!
+  const target = (await to.boundingBox())!
+  // By its middle left of centre, which is the content of a row and not one of its buttons.
+  const x = from.x + from.width / 3
+  // Waits, as `dragTo` does, until the row is there to be taken and nothing moves over it.
+  await row.hover({ position: { x: from.width / 3, y: from.height / 2 } })
+  await page.mouse.down()
+  await page.mouse.move(x, target.y + target.height / 2, { steps: 10 })
+  await page.mouse.up()
+  await clicksCountAgain(page)
+}

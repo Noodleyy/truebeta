@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { createExercise, expectEditing, isDesktop, openExercises } from './layout.ts'
+import { createExercise, dragWithMouse, expectEditing, isDesktop, openExercises } from './layout.ts'
 
 /** What was animated, and how: the properties, and whether it was a copy on its way out. */
 interface Move {
@@ -96,6 +96,33 @@ test('with reduced motion nothing in a list moves', async ({ page }) => {
 
   expect(await movesOf(page)).toEqual([])
   await expect(page.locator('x-leaving')).toHaveCount(0)
+})
+
+// In the list to put in order, dnd-kit moves the rows of a drag, and the list helper those of the
+// buttons. Never both.
+test('a row is moved by a drag or by the list animation, not by both', async ({ page }) => {
+  await watchMoves(page)
+  await page.goto('/routines/new')
+  for (const name of ['Dip', 'Plank']) {
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByRole('textbox', { name: 'New exercise' }).fill(name)
+    await createExercise(page)
+  }
+  const rows = page.getByRole('list', { name: 'Exercises' }).getByRole('listitem')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await movesOf(page)
+  const translated = async () =>
+    (await movesOf(page)).some((move) => move.properties.includes('translate'))
+
+  await dragWithMouse(page, rows.last(), rows.first())
+  await expect(rows).toHaveText([/Plank/, /Dip/])
+  expect(await translated()).toBe(false)
+  await expect(rows.first()).toHaveCSS('transform', 'none')
+
+  await page.getByRole('button', { name: 'Move Plank', exact: true }).click()
+  await page.getByRole('button', { name: 'Move down' }).click()
+  await expect(rows).toHaveText([/Dip/, /Plank/])
+  expect(await translated()).toBe(!isDesktop(page))
 })
 
 /** Counts the View Transitions, which is how a screen moves. */

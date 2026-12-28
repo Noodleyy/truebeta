@@ -52,18 +52,16 @@ describe('a button that shows only an icon', () => {
     expect(tooltip()?.textContent).toBe('Back')
   })
 
-  it('names the handle that drags a row, as a screen reader does', async () => {
+  it('names the handle of a row, as a screen reader does', async () => {
     const { user } = renderApp('/routines/new')
     await user.click(await screen.findByRole('button', { name: 'Add exercise' }))
     await user.type(screen.getByRole('textbox', { name: 'New exercise' }), 'Pull-up')
     await user.click(screen.getByRole('button', { name: 'Create exercise' }))
-    const handle = await screen.findByRole('button', { name: 'Drag Pull-up' })
+    const handle = await screen.findByRole('button', { name: 'Move Pull-up' })
 
-    // No mouse here: React Aria lets it through the handle, to drag the row itself.
-    handle.closest<HTMLElement>('[role=row]')?.focus()
-    while (document.activeElement !== handle) await user.keyboard('{ArrowRight}')
+    while (document.activeElement !== handle) await user.tab()
 
-    expect((await screen.findByRole('tooltip')).textContent).toBe('Drag Pull-up')
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Move Pull-up')
   })
 
   it('inside a dialog keeps the dialog open on the Escape that closes the tooltip', async () => {

@@ -115,7 +115,7 @@ test('Added weight and Progression steps are told apart in Progress', async ({
   for (const name of ['Tuck', 'Advanced straddle']) {
     await page.getByRole('textbox', { name: 'New step' }).fill(name)
     await page.getByRole('button', { name: 'Add step' }).click()
-    await expect(page.getByRole('row', { name })).toBeVisible()
+    await expect(page.getByRole('listitem', { name })).toBeVisible()
   }
   await closeLadder(page)
   await finishPrescription(page)

@@ -14,7 +14,7 @@ describe('what happened to the items of a list', () => {
     expect(itemChanges(['a', 'b'], ['b', 'a'], true)).toEqual({ added: [], removed: [] })
   })
 
-  test('nothing, such as when only the drop lines of a drag come and go', () => {
+  test('nothing, when the items are as they were', () => {
     expect(itemChanges(['a', 'b'], ['a', 'b'], true)).toBeUndefined()
   })
 

@@ -147,11 +147,11 @@ describe('the Routine colour through the app', () => {
 
 describe('the order of Prescriptions', () => {
   const rows = () =>
-    within(screen.getByRole('grid', { name: 'Exercises' }))
-      .getAllByRole('row')
+    within(screen.getByRole('list', { name: 'Exercises' }))
+      .getAllByRole('listitem')
       .map((row) => row.getAttribute('aria-label'))
 
-  it('is changed with the drag handle by keyboard, and saved', async () => {
+  it('is changed with the buttons of the handle, and saved', async () => {
     const { user } = renderApp('/')
     await startRoutine(user, 'Pull')
     await addNewExercise(user, 'Row', 'Reps')
@@ -159,14 +159,14 @@ describe('the order of Prescriptions', () => {
     await addNewExercise(user, 'Hang', 'Seconds')
     await saveRoutine(user)
     await user.click(await screen.findByRole('link', { name: 'Pull' }))
-    await screen.findByRole('grid', { name: 'Exercises' })
+    await screen.findByRole('list', { name: 'Exercises' })
 
     await moveToTop(user, 'Hang')
     await vi.waitFor(() => expect(rows()).toEqual(['Hang', 'Row', 'Curl']))
     await saveRoutine(user)
 
     await user.click(await screen.findByRole('link', { name: 'Pull' }))
-    await screen.findByRole('grid', { name: 'Exercises' })
+    await screen.findByRole('list', { name: 'Exercises' })
     expect(rows()).toEqual(['Hang', 'Row', 'Curl'])
   })
 })

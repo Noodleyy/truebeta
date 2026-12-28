@@ -148,7 +148,7 @@ async function addExercise(page: Page, name: string, measure: 'Reps' | 'Seconds'
   await openLadder(page)
   await page.getByRole('textbox', { name: 'New step' }).fill('Tuck')
   await page.getByRole('button', { name: 'Add step' }).click()
-  await expect(page.getByRole('row', { name: 'Tuck' })).toBeVisible()
+  await expect(page.getByRole('listitem', { name: 'Tuck' })).toBeVisible()
   await closeLadder(page)
   await finishPrescription(page)
 }

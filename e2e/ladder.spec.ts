@@ -2,6 +2,7 @@ import { expect, test } from './fixtures.ts'
 import {
   closeLadder,
   createExercise,
+  dragWithMouse,
   expectEditing,
   finishPrescription,
   openLadder,
@@ -26,29 +27,37 @@ test('a Progression ladder is made, put in order and logged', async ({
   const expectLadder = () => expectEditing(page, 'Progression steps', { expectScreen, expectSheet })
   await expectLadder()
 
-  const steps = page.getByRole('grid', { name: 'Steps' }).getByRole('row')
+  const steps = page.getByRole('list', { name: 'Steps' }).getByRole('listitem')
   for (const name of ['Tuck', 'Straddle', 'Full']) {
     await page.getByRole('textbox', { name: 'New step' }).fill(name)
     await page.getByRole('button', { name: 'Add step' }).click()
-    await expect(page.getByRole('row', { name })).toBeVisible()
+    await expect(page.getByRole('listitem', { name })).toBeVisible()
   }
   await expectLadder()
 
-  // With the keyboard: pick up Full and drop it before the first step.
-  await page.getByRole('button', { name: 'Drag Full' }).press('Enter')
-  // Each key waits for the drop target it needs: the drag starts a moment after the key.
-  await expect(page.locator(':focus')).toHaveAccessibleName(/^Insert /)
-  await page.keyboard.press('Home')
-  await expect(page.getByRole('button', { name: 'Insert before Tuck' })).toBeFocused()
-  await page.keyboard.press('Enter')
+  // With the buttons of the handle, from the keyboard.
+  await page.getByRole('button', { name: 'Move Full', exact: true }).press('Enter')
+  const up = page.getByRole('button', { name: 'Move up' })
+  await up.press('Enter')
+  await expect(steps).toHaveText(['Tuck', 'Full', 'Straddle'])
+  await expect(up).toBeFocused()
+  await up.press('Enter')
   await expect(steps).toHaveText(['Full', 'Tuck', 'Straddle'])
+  await expect(up).toHaveAttribute('aria-disabled', 'true')
+  await expect(up).toBeFocused()
+  await expectLadder()
+  // Escape closes the buttons only, and not the sheet around them.
+  await page.keyboard.press('Escape')
+  await expect(up).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Move Full', exact: true })).toBeFocused()
+  await expect(steps).toHaveCount(3)
 
   // By dragging the row: Full back to the end.
-  const last = page.getByRole('row', { name: 'Straddle' })
-  const box = (await last.boundingBox())!
-  await page
-    .getByRole('row', { name: 'Full' })
-    .dragTo(last, { targetPosition: { x: box.width / 2, y: box.height - 4 } })
+  await dragWithMouse(
+    page,
+    page.getByRole('listitem', { name: 'Full' }),
+    page.getByRole('listitem', { name: 'Straddle' }),
+  )
   await expect(steps).toHaveText(['Tuck', 'Straddle', 'Full'])
 
   await closeLadder(page)

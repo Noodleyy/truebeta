@@ -57,7 +57,11 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 - Thin wrappers around both live in `src/ui/`. Screens use the wrappers, not the raw elements or library components.
 - A card is `src/ui/Card.tsx` (`cardClass` where the component cannot wrap), never classes written out on a screen.
 - **A setting that is on or off** uses `src/ui/Switch.tsx`: a native checkbox with the role `switch`, in a row with its label and an optional line of explanation, both of which turn it too. The side of the knob shows the state, so colour is not needed. The knob is a border, not a background, so it stays in forced colours. A row that is a card of its own gets `cardClass()` as `className`.
-- **Reordering** (for example the Exercises of a Routine) uses React Aria `GridList` with `useDragAndDrop` and a visible drag handle (Lucide `grip-vertical`), so scrolling and dragging do not clash on touch. React Aria provides the keyboard and screen reader alternative, so there are no separate up/down buttons.
+- **Reordering** (for example the Exercises of a Routine) uses `src/ui/ReorderList.tsx`, built on `@dnd-kit/core` and `@dnd-kit/sortable`. Decided in the [spec of v0.5.0](https://github.com/Noodleyy/truebeta/issues/62). React Aria's drag and drop did not work by touch in Firefox for Android.
+  - Each row has a handle (Lucide `grip-vertical`), called "Move" and the name of the row. By touch only the handle drags, and only it has `touch-action: none`, so a swipe elsewhere scrolls. With a mouse the whole row drags. A drag starts after a few pixels, so that a click or a tap stays one.
+  - A tap, a click or Enter on the handle opens "Move up" and "Move down" below the row, and closes them again, as does Escape, which then leaves a sheet around the list open. One row of a list has them open. They stay, with the focus, while the row moves; at an end of the list one is `aria-disabled`.
+  - After each move a screen reader hears the new place, such as "Row, 2 of 5". There is no keyboard mode for dragging, and dnd-kit's own words for screen readers are not in the page.
+  - While dragging, dnd-kit moves the rows, smoothly on a phone only. After a move with the buttons, the list animations (*Motion*) do. Never both.
 - Before any new UI library ships, check it against the CSP: it must not inject `<style>` elements. The Playwright CSP test proves this.
 
 Keyboard shortcuts exist on the logging screen only (`docs/screens.md`). What a shortcut works on carries `data-shortcuts`; a new control gets it only when its own keys may be taken away.
@@ -112,6 +116,7 @@ value(t) = 1 − e^(−decay·t) × (cos(speed·t) + decay / speed × sin(speed�
 | Next Exercise | Like a tab, from its side, without waiting for the pop | 200 ms calm |
 | List item added | Grows from 0.8 and fades in | 400 ms spring; fade 150 ms |
 | List item removed | Shrinks to 0.8 and fades out | 150 ms |
+| Rows make room for a dragged one | Move to their place | 200 ms calm |
 | Other items, also after a reorder | Move to their place | 400 ms spring |
 | Height of the list | Follows, so what is below moves along; never bounces | 250 ms calm |
 | Undo message | Makes its own room, and gives it back | 250 ms in, 200 ms out |
@@ -145,7 +150,7 @@ Every button that shows only an icon at that moment tells its accessible name in
 - `src/ui/Tooltipped.tsx` wraps the button. `Button`, `IconButton` and `IconLink` bring it, so a screen gets it by using them; any other icon-only control wraps itself in it.
 - React Aria's tooltip, not the `title` attribute: after 500 ms under a mouse, at once when Tab or an arrow key moves the focus to the button, never on touch. Escape takes it away. Focus that the app or the browser places, such as on the Close button of a dialog that opens, shows none, so that one Escape still closes the dialog.
 - It stands in the `<dialog>`, `<nav>` or `<main>` of its button, in the browser's top layer. Inside a dialog, the Escape that closes it leaves the dialog open.
-- The handle that drags a row lets the mouse through to the row, so its tooltip shows on keyboard focus only.
+- The handle that drags a row has one like any button that shows only an icon.
 
 ## Icons
 

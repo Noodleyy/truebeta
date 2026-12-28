@@ -97,11 +97,7 @@ const emptied = new WeakMap<Node, Map<string | null, Element | undefined>>()
 const itemsOf = (list: Element) =>
   [...list.children].filter(
     (child): child is HTMLElement =>
-      child instanceof HTMLElement &&
-      child.localName !== copyTag &&
-      // The drop lines of React Aria come and go with a drag: its rows have a key, they do not.
-      !child.matches('[role="row"]:not([data-key])') &&
-      child.offsetParent !== null,
+      child instanceof HTMLElement && child.localName !== copyTag && child.offsetParent !== null,
   )
 
 /** Without transforms, and from the corner of the list, so that scrolling does not count. */
