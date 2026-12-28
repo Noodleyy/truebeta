@@ -56,6 +56,7 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 - **React Aria Components** is the one component library. Use it when a widget would otherwise need a lot of hand-written keyboard, focus or ARIA code. Do not add a second component library alongside it. Style it with Tailwind's `data-*` variants.
 - Thin wrappers around both live in `src/ui/`. Screens use the wrappers, not the raw elements or library components.
 - A card is `src/ui/Card.tsx` (`cardClass` where the component cannot wrap), never classes written out on a screen.
+- **A setting that is on or off** uses `src/ui/Switch.tsx`: a native checkbox with the role `switch`, in a row with its label and an optional line of explanation, both of which turn it too. The side of the knob shows the state, so colour is not needed. The knob is a border, not a background, so it stays in forced colours. A row that is a card of its own gets `cardClass()` as `className`.
 - **Reordering** (for example the Exercises of a Routine) uses React Aria `GridList` with `useDragAndDrop` and a visible drag handle (Lucide `grip-vertical`), so scrolling and dragging do not clash on touch. React Aria provides the keyboard and screen reader alternative, so there are no separate up/down buttons.
 - Before any new UI library ships, check it against the CSP: it must not inject `<style>` elements. The Playwright CSP test proves this.
 

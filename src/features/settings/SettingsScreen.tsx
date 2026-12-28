@@ -26,6 +26,7 @@ import {
 import { useExportFile } from '../../data/exportFile.ts'
 import { formatDay } from '../../data/formatDay.ts'
 import { useStorageProtection } from '../../data/storage.ts'
+import { useTimerSignals } from '../../data/timerSignals.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { Button } from '../../ui/Button.tsx'
@@ -33,12 +34,14 @@ import { ChoiceGroup } from '../../ui/ChoiceGroup.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen } from '../../domain-ui/Screen.tsx'
 import { StatusLine } from '../../ui/StatusLine.tsx'
+import { Switch } from '../../ui/Switch.tsx'
 import { useDesktop } from '../../ui/useDesktop.ts'
 import { useSave } from '../../ui/useSave.ts'
 import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
 import { AboutText } from './AboutText.tsx'
 import { useOfflineReady } from './useOfflineReady.ts'
 import { Card } from '../../ui/Card.tsx'
+import { cardClass } from '../../ui/cardClass.ts'
 
 export function SettingsScreen({ installSetting }: { installSetting: ReactNode }) {
   const offlineReady = useOfflineReady()
@@ -70,6 +73,7 @@ export function SettingsScreen({ installSetting }: { installSetting: ReactNode }
         )}
       </Card>
       <Appearance />
+      <TimerSignals />
       {!desktop && version}
     </Screen>
   )
@@ -124,6 +128,19 @@ function Appearance() {
         />
       </Card>
     </section>
+  )
+}
+
+function TimerSignals() {
+  const [on, turn] = useTimerSignals()
+  return (
+    <Switch
+      className={cardClass()}
+      label="Timer signals"
+      explanation="A sound when a rest or hold is over. Also vibrates in some browsers."
+      checked={on}
+      onChange={turn}
+    />
   )
 }
 
