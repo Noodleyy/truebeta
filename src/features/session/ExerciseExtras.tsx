@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import type { Exercise } from '../../data/exercises.ts'
 import type { SessionExercise } from '../../data/sessions.ts'
 import { AddedWeight } from './AddedWeight.tsx'
@@ -12,6 +13,7 @@ export function ExerciseExtras({
   exercise,
   step,
   resting,
+  checkButton,
 }: {
   sessionId: string
   current: SessionExercise
@@ -20,6 +22,7 @@ export function ExerciseExtras({
   step: string | undefined
   /** While the Rest timer shows, Added weight and the note give it room. */
   resting: boolean
+  checkButton: RefObject<HTMLButtonElement | null>
 }) {
   return (
     <div data-log="extras" className="flex flex-wrap justify-center gap-2">
@@ -29,7 +32,9 @@ export function ExerciseExtras({
         sessionId={sessionId}
         sessionExerciseId={current.id}
         value={current.addedWeight}
+        used={!exercise.noAddedWeight}
         hidden={resting}
+        nextFocus={checkButton}
       />
       {exercise.ladder && exercise.ladder.length > 0 && (
         <StepPicker

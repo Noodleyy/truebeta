@@ -67,12 +67,15 @@ One Exercise fills the screen:
 - One large number with minus and plus. It can also be typed. No unit stands under it: its accessible name has it. An Exercise without a Prescription and without history therefore shows none.
 - The Sets as circles: a logged Set shows its value, an empty one its number. Tapping one selects it for editing; a plus adds a Set.
 - Added weight, Progression step, RPE and a note on this Exercise as buttons that open a sheet.
+- An Exercise that does not use Added weight (*Editing*) has no button for it, and a new Session exercise of it starts without Added weight, whatever last time or the Prescription says: on starting a Routine, on adding and on swapping. A Session exercise that already holds an Added weight keeps its button, also when an old Session is edited, so that it can be seen and taken off. The button goes once the Added weight is taken off, and the focus goes to the check button.
 - RPE is optional: a whole number from 1 to 10. Choosing one closes the sheet, which can also clear it again. The "last time" hint shows last time's RPE beside its value, such as "Last time: 8 reps · RPE 7".
 - One main check button. It logs the Set and moves to the next empty Set, then to the next Exercise, then to the summary.
 - A logged Set that is selected can be taken back with a button beside the check button. Its place stays, empty, and the rest of the Exercise stays as it was. There is no question first: a short message offers to undo it, until a Set is logged or that Exercise is swapped. Removing and taking back share that message, so it holds the last one only.
 - A list button opens all Exercises of the Session: jump to one, add, swap, remove, or finish early. None of this changes the Routine.
 - An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets and note along, and can be undone from a short message until the next Set is logged.
 - A Session without Exercises, such as an empty one, opens with choosing an Exercise.
+
+**On a short screen** (below 1024 px wide and up to 45rem, that is 720 px, high) the dose, rest and "Last time" share one line also while not resting, and the button of the Hold timer stands beside the number, so that every button is in view. With a very long name, two rows of Sets, the Undo message or larger text the page may scroll.
 
 Below 1024 px the check button stays in view above the tab bar, also when the page has to scroll, and what gets the focus is scrolled clear of it.
 
@@ -110,7 +113,8 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/is
 - **Below 1024 px** it is one row: the words on the left, the ring in the middle with only the time in it, and Skip rest on the right, its icon above the word. Skip rest stays at the same place until the timer is gone. The ring takes the height that is left, between 7rem and 12rem and at most 46% of the row's width, so that it gives way first: from 640 px of app height the whole screen fits while resting. A very long name, two rows of Sets, the Undo message or larger text can still need a little scrolling; the check button stays in view then.
 - **From 1024 px** it is large, in the middle, with the words inside the ring and Skip rest below it.
 - With a range, both ends are written out ("min 1:30", "max 2:00"), the one being counted to in bold, with a line in the ring at the minimum. It counts down to the minimum, then shows "You can go" and counts down to the maximum. A single rest value ends there ("rest 1:30").
-- It ends quietly with **Rest done**, which stays until it is closed or a Set is logged. The button then says Close, and below 1024 px the ring holds a check mark. A screen reader hears "Rest done", also on another screen, and not the seconds.
+- It ends with **Rest done**, which stays until it is closed or a Set is logged. The button then says Close, and below 1024 px the ring holds a check mark. A screen reader hears "Rest done", also on another screen, and not the seconds. While the Timer signals switch is off it ends quietly.
+- With the switch on it gives the "go" signal at the minimum of a range and "finished" at the maximum or at a single rest value ([Timer signals](#timer-signals)). A range that starts at 0 gives no "go". During the 5 seconds to take position of a Hold timer it gives none.
 - Taking back the Set that started it stops it, and undoing brings it back.
 - On Skip rest, on Close and when that Set is taken back, the ring shrinks and fades while the rest of the screen glides to its place (`docs/ui.md`, *Motion*). The focus goes to the check button, or to Undo after taking back.
 - It shows on the logging screen of its Session only (on desktop the sidebar card shows the time left on every screen), and keeps running elsewhere, also over a reload. Only its start is kept, on the device: nothing goes into the database or the Export file, and the time is worked out from the clock.
@@ -120,14 +124,25 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/is
 
 Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/issues/107).
 
-- An Exercise with Hold time as its Measure type has a button to start it, below the number, and beside it while the Rest timer shows. The number can still be typed.
+- An Exercise with Hold time as its Measure type has a button to start it, below the number, and beside it while the Rest timer shows or on a short screen. The number can still be typed.
 - The large number is the **target**: it can be changed before the start. Without a number that can be logged it does not start.
 - One tap starts **5 seconds** to take position, over the whole screen. A tap cancels, which changes nothing, also not a running rest.
 - Then it counts up in large digits, from 1024 px large enough to read across a room, and a running Rest timer ends.
 - At the target the whole screen takes the Routine colour, with a large check mark and the running time below it. It flashes once, not with reduced motion. A screen reader hears "Target reached", and not the seconds.
 - A tap anywhere stops it, as does Escape. Stopped before the target, the measured time is filled in (whole seconds, at least 1). After it, the target is filled in, and a button offers the measured time.
 - It never logs: only the check button does.
+- With the Timer signals switch on, it gives "go" after the 5 seconds to take position and "finished" at the target.
 - While it runs, the screen stays on. It is not kept over a reload.
+
+## Timer signals
+
+A bell, with a vibration where the browser can do it, for the athlete who does not watch the screen. Two kinds: **go** and **finished**. The switch is in [Settings](#settings).
+
+- Only when a timer gets there by itself: not on Skip rest, Close, logging or taking back a Set, or stopping or cancelling a Hold timer.
+- On every screen while the app is in view. A timer whose Session was deleted gives none.
+- Never late: nothing while the app is hidden, nothing on coming back or after a reload for a moment that has passed, and nothing more than 1 second late.
+- A browser gives sound only after a tap, so after a reload there is no sound before one.
+- What is on the screen and what a screen reader hears are the same with and without them.
 
 ## Finishing
 
@@ -157,7 +172,7 @@ A list of Sessions, newest first, each a card of its own: Routine icon, name and
 
 - **Routine**: name, icon, colour, and its Prescriptions in order. A Prescription is edited in a sheet, with minus and plus for both ends of each range. Added weight (kg, steps of 0.5) and rest (seconds, steps of 15) can also be typed and may be left empty, as may the four-digit tempo.
 - **Exercise**: name, Measure type as two large choices (Reps or Seconds, only while it has not been logged), and an optional Progression ladder. A step that a Routine or Session holds can be renamed and moved, but not removed.
-- **Uses added weight** is a switch in the sheet of a Prescription, above the Added weight field, on for a new Exercise. It belongs to the Exercise: it holds in every Routine and is stored at once, not with the Routine. Off hides the field. The planned Added weight stays, unused, in the Routine and shows again when the switch goes on; what was typed and cannot be stored counts as not typed. History, the summary and the Progress charts do not look at the switch.
+- **Uses added weight** is a switch in the sheet of a Prescription, above the Added weight field, on for a new Exercise. It belongs to the Exercise: it holds in every Routine and is stored at once, not with the Routine. Off hides the field, and the button on the logging screen (*Logging a Session*). The planned Added weight stays, unused, in the Routine and shows again when the switch goes on; what was typed and cannot be stored counts as not typed. History, the summary and the Progress charts do not look at the switch.
 
 ### Editing a Routine on desktop
 
@@ -188,7 +203,7 @@ A used Exercise or Routine can only be Archived, an unused one only deleted (a s
 
 ## Settings
 
-Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). An **Appearance** block chooses the Palette and the mode (`docs/colours.md`). A switch **Timer signals** follows Appearance, with "A sound when a rest or hold is over. Also vibrates in some browsers." It is off at first and kept on this device only, like the Palette: it is not in the database or the Export file. Turning it on gives the "finished" signal once, a bell with a vibration where the browser can do it, so that the athlete knows what to expect and can set the volume. The timers give no signal yet ([spec of v0.5.0](https://github.com/Noodleyy/truebeta/issues/62)). **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`. The Settings screen itself ends with "TrueBeta" and the version number.
+Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). An **Appearance** block chooses the Palette and the mode (`docs/colours.md`). A switch **Timer signals** follows Appearance, with "A sound when a rest or hold is over. Also vibrates in some browsers." It is off at first and kept on this device only, like the Palette: it is not in the database or the Export file. Turning it on gives the "finished" signal once, a bell with a vibration where the browser can do it, so that the athlete knows what to expect and can set the volume. **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`. The Settings screen itself ends with "TrueBeta" and the version number.
 
 From 1024 px it is two columns: storage, backup, installing and offline status, then Appearance and Timer signals, on the left, and the text of About this app with "TrueBeta" and the version below it on the right, in 20rem. It has no link to About and no back button. About this app keeps its own URL.
 
