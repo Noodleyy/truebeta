@@ -1,0 +1,587 @@
+<!doctype html>
+<!-- PROTOTYPE for issue #60, throwaway. Which tones and vibration patterns are the Timer signal? -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Prototype: Timer signals</title>
+    <style>
+      :root {
+        --surface: #fbf5f7;
+        --card: #fff;
+        --text: #251233;
+        --muted: #62506e;
+        --edge: #87748f;
+        --fill: #f1e6ee;
+        --accent: #4a2382;
+        --on: #fff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface: #150c22;
+          --card: #231735;
+          --text: #faf0fb;
+          --muted: #c2b0cf;
+          --edge: #917fa1;
+          --fill: #392a4e;
+          --accent: #ffb199;
+          --on: #3a0f00;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 34rem;
+        padding: 1rem 1rem 3rem;
+        background: var(--surface);
+        color: var(--text);
+        font:
+          1rem/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 2rem 0 0.5rem;
+      }
+      p {
+        margin: 0.25rem 0 0.75rem;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      button {
+        min-height: 3rem;
+        padding: 0.5rem 0.9rem;
+        border: 0;
+        border-radius: 0.9rem;
+        background: var(--fill);
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        touch-action: manipulation;
+      }
+      button:active {
+        opacity: 0.65;
+      }
+      button:disabled {
+        opacity: 0.45;
+      }
+      button[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--on);
+      }
+      .card {
+        background: var(--card);
+        border: 2px solid transparent;
+        border-radius: 1.1rem;
+        padding: 0.8rem;
+        margin: 0.6rem 0;
+      }
+      .card.on {
+        border-color: var(--accent);
+      }
+      .card h3 {
+        margin: 0;
+        font-size: 1.05rem;
+      }
+      .card p {
+        margin: 0.1rem 0 0.6rem;
+      }
+      .row {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+      .row > button {
+        flex: 1;
+      }
+      #clock {
+        font-size: 3.2rem;
+        font-weight: 800;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+      }
+      #phase {
+        text-align: center;
+        min-height: 1.5em;
+      }
+      #log {
+        margin: 0;
+        padding: 0.7rem;
+        background: var(--card);
+        border-radius: 0.9rem;
+        font:
+          0.8rem/1.5 ui-monospace,
+          monospace;
+        white-space: pre-wrap;
+        min-height: 4rem;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--fill);
+      }
+      .check span {
+        flex: 1;
+      }
+      .check button {
+        min-width: 3.4rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Timer signals</h1>
+    <p class="muted">
+      Prototype. One sound means “go”, two mean “finished”. Set the media volume as you have it in
+      the gym.
+    </p>
+
+    <h2>1. Choose a pair</h2>
+    <div id="pairs"></div>
+    <p>Loudness, for every pair:</p>
+    <div class="row" id="levels"></div>
+    <p style="margin-top: 1rem">Can you tell them apart without looking?</p>
+    <div class="row">
+      <button id="quiz">Play one at random</button
+      ><button id="reveal" disabled>What was it?</button>
+    </div>
+
+    <h2>2. Choose a vibration</h2>
+    <p class="muted" id="canVibrate"></p>
+    <div id="patterns"></div>
+
+    <h2>3. Try it as a timer</h2>
+    <p class="muted">
+      Plays the chosen pair and vibration by itself, as the app would. Nothing sounds while the page
+      is hidden, and never late. The screen stays on.
+    </p>
+    <div class="card">
+      <div id="clock">0:00</div>
+      <div id="phase" role="status">No timer running</div>
+    </div>
+    <div class="row" id="timers"></div>
+    <div class="row" style="margin-top: 0.5rem"><button id="stop">Stop</button></div>
+
+    <h2>4. Check on this phone</h2>
+    <p class="muted">In Firefox and in Chrome. Leave out what you do not want to try.</p>
+    <div id="checks"></div>
+    <div class="row" style="margin-top: 0.8rem">
+      <button id="copy">Copy choices and answers</button>
+    </div>
+
+    <h2>What happened</h2>
+    <pre id="log"></pre>
+
+    <script>
+      // A note: at and length in seconds, f in Hz (f2: glides there), parts: [multiple of f, share].
+      // Most energy is above 700 Hz, as phone speakers hardly play below that.
+      const bell = [
+        [1, 0.55],
+        [2, 0.2],
+        [2.76, 0.15],
+        [5.4, 0.1],
+      ]
+      const wood = [
+        [1, 0.7],
+        [4, 0.3],
+      ]
+      const beep = [
+        [1, 0.7],
+        [3, 0.2],
+        [5, 0.1],
+      ]
+      const horn = [
+        [1, 0.3],
+        [1.5, 0.3],
+        [2, 0.2],
+        [3, 0.2],
+      ]
+      const pure = [[1, 1]]
+      const pairs = [
+        {
+          id: 'A',
+          name: 'Bell',
+          text: 'Soft start, rings out. Finished goes up.',
+          go: [{ at: 0, f: 1047, length: 0.9, parts: bell }],
+          finished: [
+            { at: 0, f: 1047, length: 0.5, parts: bell },
+            { at: 0.22, f: 1568, length: 1.1, parts: bell },
+          ],
+        },
+        {
+          id: 'B',
+          name: 'Beep',
+          text: 'Like an interval timer. Finished is the same beep twice.',
+          go: [{ at: 0, f: 1000, length: 0.18, parts: beep, flat: true }],
+          finished: [
+            { at: 0, f: 1000, length: 0.18, parts: beep, flat: true },
+            { at: 0.3, f: 1000, length: 0.18, parts: beep, flat: true },
+          ],
+        },
+        {
+          id: 'C',
+          name: 'Wood',
+          text: 'Short and dry, like a marimba. Finished goes down.',
+          go: [{ at: 0, f: 1175, length: 0.3, parts: wood }],
+          finished: [
+            { at: 0, f: 1175, length: 0.3, parts: wood },
+            { at: 0.2, f: 784, length: 0.45, parts: wood },
+          ],
+        },
+        {
+          id: 'D',
+          name: 'Chirp',
+          text: 'Go sweeps up. Finished sweeps up, then down.',
+          go: [{ at: 0, f: 900, f2: 1900, length: 0.2, parts: pure, flat: true }],
+          finished: [
+            { at: 0, f: 900, f2: 1900, length: 0.2, parts: pure, flat: true },
+            { at: 0.28, f: 1900, f2: 700, length: 0.3, parts: pure, flat: true },
+          ],
+        },
+        {
+          id: 'E',
+          name: 'Horn',
+          text: 'The most forceful. Finished is short, then long and lower.',
+          go: [{ at: 0, f: 740, length: 0.4, parts: horn, flat: true }],
+          finished: [
+            { at: 0, f: 740, length: 0.2, parts: horn, flat: true },
+            { at: 0.3, f: 587, length: 0.6, parts: horn, flat: true },
+          ],
+        },
+      ]
+      const levels = [
+        ['Soft', 0.3],
+        ['Normal', 0.6],
+        ['Loud', 0.95],
+      ]
+      const patterns = [
+        {
+          id: '1',
+          name: 'Short',
+          text: 'Go 100 ms. Finished 100 ms twice.',
+          go: [100],
+          finished: [100, 100, 100],
+        },
+        {
+          id: '2',
+          name: 'Firm',
+          text: 'Go 300 ms. Finished 300 ms twice.',
+          go: [300],
+          finished: [300, 150, 300],
+        },
+        {
+          id: '3',
+          name: 'Short or long',
+          text: 'Go 150 ms. Finished 800 ms, once.',
+          go: [150],
+          finished: [800],
+        },
+        {
+          id: '4',
+          name: 'Very long',
+          text: 'Go 300 ms. Finished 1200 ms. For the test with touch feedback off.',
+          go: [300],
+          finished: [1200],
+        },
+      ]
+      const timers = [
+        {
+          name: 'Rest, 15 s',
+          steps: [
+            [10, 'go', 'You can go'],
+            [15, 'finished', 'Rest done'],
+          ],
+        },
+        {
+          name: 'Hold, 5 + 10 s',
+          steps: [
+            [5, 'go', 'Hold'],
+            [15, 'finished', 'Target reached'],
+          ],
+        },
+        {
+          name: 'Rest, 2 to 3 min',
+          steps: [
+            [120, 'go', 'You can go'],
+            [180, 'finished', 'Rest done'],
+          ],
+        },
+      ]
+      const checks = [
+        ['musicOn', 'Music plays on during the tones'],
+        ['overMusic', 'I hear the tones over the music'],
+        ['afterMinutes', 'Both tones came in the 2 to 3 min rest, without a tap'],
+        ['soundMute', 'Sound with the phone on Mute'],
+        ['soundVibrate', 'Sound with the phone on Vibrate'],
+        ['soundDnd', 'Sound in Do Not Disturb'],
+        ['vibMute', 'Vibrates on Mute', 1],
+        ['vibVibrate', 'Vibrates on Vibrate', 1],
+        ['vibDnd', 'Vibrates in Do Not Disturb', 1],
+        ['vibTouch', 'Vibrates with touch feedback off, Firm', 1],
+        ['vibTouchLong', 'The same, Very long, Finished', 1],
+      ]
+
+      const $ = (id) => document.getElementById(id)
+      const canVibrate = 'vibrate' in navigator
+      const state = { pair: 'A', level: 'Normal', pattern: '2', answers: {} }
+      const chosen = () => pairs.find((p) => p.id === state.pair)
+      const chosenPattern = () => patterns.find((p) => p.id === state.pattern)
+      let lines = []
+      function log(text) {
+        lines = [`${new Date().toTimeString().slice(0, 8)}  ${text}`, ...lines].slice(0, 30)
+        $('log').textContent = lines.join('\n')
+      }
+
+      function schedule(ctx, notes, level, start) {
+        let end = 0
+        for (const note of notes) {
+          const t = start + note.at,
+            stop = t + note.length
+          const envelope = ctx.createGain()
+          envelope.connect(ctx.destination)
+          envelope.gain.setValueAtTime(0, t)
+          envelope.gain.linearRampToValueAtTime(level, t + 0.008)
+          if (note.flat) envelope.gain.setValueAtTime(level, stop - 0.03)
+          // A decay to 1% for struck sounds, then silence, so that nothing clicks.
+          else envelope.gain.exponentialRampToValueAtTime(level * 0.01, stop - 0.03)
+          envelope.gain.linearRampToValueAtTime(0, stop)
+          for (const [multiple, share] of note.parts) {
+            const tone = ctx.createOscillator(),
+              gain = ctx.createGain()
+            tone.frequency.setValueAtTime(note.f * multiple, t)
+            if (note.f2) tone.frequency.exponentialRampToValueAtTime(note.f2 * multiple, stop)
+            gain.gain.value = share
+            tone.connect(gain).connect(envelope)
+            tone.start(t)
+            tone.stop(stop)
+          }
+          end = Math.max(end, note.at + note.length)
+        }
+        return end
+      }
+
+      let ctx, sleep
+      // Asleep between signals, as the app would do it: what is tested is whether it wakes without a tap.
+      async function play(kind, pair = chosen(), pattern = chosenPattern(), quiet = false) {
+        const asked = performance.now()
+        ctx ??= new AudioContext()
+        clearTimeout(sleep)
+        let sound = 'sound'
+        const awake = await Promise.race([
+          ctx.resume().then(
+            () => true,
+            () => false,
+          ),
+          new Promise((r) => setTimeout(r, 1000, false)),
+        ])
+        if (awake) {
+          const length = schedule(
+            ctx,
+            pair[kind],
+            levels.find(([n]) => n === state.level)[1],
+            ctx.currentTime + 0.03,
+          )
+          clearTimeout(sleep)
+          sleep = setTimeout(() => ctx.suspend(), length * 1000 + 500)
+        } else sound = 'NO SOUND: the browser wants a tap first'
+        const vibration = canVibrate
+          ? navigator.vibrate(pattern[kind])
+            ? 'vibration accepted'
+            : 'VIBRATION REFUSED'
+          : 'no vibration here'
+        if (!quiet)
+          log(
+            `${kind}, ${pair.id}${pattern.id}: ${sound} (${Math.round(performance.now() - asked)} ms), ${vibration}`,
+          )
+      }
+
+      let run
+      async function start(timer) {
+        end()
+        const mine = { from: performance.now(), next: 0, timer }
+        run = mine
+        // Wakes the sound within the tap. The rest then goes without one.
+        ctx ??= new AudioContext()
+        ctx.resume().then(() => {
+          clearTimeout(sleep)
+          sleep = setTimeout(() => ctx.suspend(), 500)
+        })
+        log(`${timer.name}: started`)
+        $('phase').textContent = timer.name
+        mine.tick = setInterval(() => tick(mine), 100)
+        try {
+          const lock = await navigator.wakeLock.request('screen')
+          if (run === mine) mine.lock = lock
+          else lock.release()
+        } catch {
+          log('The screen may go off: no wake lock')
+        }
+      }
+      function tick(mine) {
+        const passed = (performance.now() - mine.from) / 1000
+        $('clock').textContent =
+          `${Math.floor(passed / 60)}:${String(Math.floor(passed % 60)).padStart(2, '0')}`
+        while (mine.next < mine.timer.steps.length && passed >= mine.timer.steps[mine.next][0]) {
+          const [at, kind, words] = mine.timer.steps[mine.next++]
+          $('phase').textContent = words
+          if (document.hidden) log(`${kind}: none, page hidden`)
+          else if (passed - at > 1) log(`${kind}: none, ${(passed - at).toFixed(1)} s late`)
+          else play(kind)
+        }
+        if (mine.next === mine.timer.steps.length) end()
+      }
+      function end() {
+        if (!run) return
+        clearInterval(run.tick)
+        run.lock?.release()
+        run = undefined
+      }
+
+      function button(text, onClick, pressed) {
+        const b = document.createElement('button')
+        b.textContent = text
+        b.onclick = onClick
+        if (pressed !== undefined) b.setAttribute('aria-pressed', pressed)
+        return b
+      }
+      function card(item, isOn, choose, tryIt) {
+        const div = document.createElement('div')
+        div.className = isOn ? 'card on' : 'card'
+        div.innerHTML = `<h3>${item.id}. ${item.name}</h3><p class="muted">${item.text}</p><div class="row"></div>`
+        div.lastChild.append(
+          button('Go', () => {
+            choose()
+            tryIt('go')
+          }),
+          button('Finished', () => {
+            choose()
+            tryIt('finished')
+          }),
+        )
+        return div
+      }
+      function render() {
+        $('pairs').replaceChildren(
+          ...pairs.map((p) =>
+            card(
+              p,
+              p.id === state.pair,
+              () => {
+                state.pair = p.id
+                render()
+              },
+              (kind) => play(kind, p),
+            ),
+          ),
+        )
+        $('levels').replaceChildren(
+          ...levels.map(([name]) =>
+            button(
+              name,
+              () => {
+                state.level = name
+                render()
+                play('go')
+              },
+              name === state.level,
+            ),
+          ),
+        )
+        $('canVibrate').textContent = canVibrate
+          ? 'Only the vibration, without the sound. Hold the phone, and also try it lying on a bench or in a pocket.'
+          : 'This browser cannot vibrate. Open this page in Chrome to choose.'
+        $('patterns').replaceChildren(
+          ...(canVibrate
+            ? patterns.map((p) =>
+                card(
+                  p,
+                  p.id === state.pattern,
+                  () => {
+                    state.pattern = p.id
+                    render()
+                  },
+                  (kind) =>
+                    log(
+                      `${kind}, vibration ${p.id}: ${navigator.vibrate(p[kind]) ? 'accepted' : 'REFUSED'}`,
+                    ),
+                ),
+              )
+            : []),
+        )
+        $('checks').replaceChildren(
+          ...checks
+            .filter((c) => canVibrate || !c[2])
+            .map(([id, text]) => {
+              const row = document.createElement('div')
+              row.className = 'check'
+              const label = document.createElement('span')
+              label.textContent = text
+              const answer = (value) => {
+                const b = button(
+                  value,
+                  () => {
+                    state.answers[id] = state.answers[id] === value ? undefined : value
+                    render()
+                  },
+                  state.answers[id] === value,
+                )
+                b.setAttribute('aria-label', `${text}: ${value}`)
+                return b
+              }
+              row.append(label, answer('Yes'), answer('No'))
+              return row
+            }),
+        )
+      }
+      $('timers').append(...timers.map((t) => button(t.name, () => start(t))))
+      $('stop').onclick = () => {
+        if (run) log('stopped')
+        end()
+        $('phase').textContent = 'No timer running'
+      }
+      let secret
+      $('quiz').onclick = () => {
+        secret = Math.random() < 0.5 ? 'go' : 'finished'
+        $('reveal').textContent = 'What was it?'
+        $('reveal').disabled = false
+        play(secret, chosen(), chosenPattern(), true)
+      }
+      $('reveal').onclick = () => {
+        $('reveal').textContent = secret === 'go' ? 'Go' : 'Finished'
+      }
+      $('copy').onclick = async () => {
+        const browser = /Firefox/.test(navigator.userAgent) ? 'Firefox' : 'Chrome'
+        const answers = checks
+          .map(([id, text]) => state.answers[id] && `- ${text}: ${state.answers[id]}`)
+          .filter(Boolean)
+        const text = [
+          `${browser}: pair ${state.pair} (${chosen().name}), ${state.level}${canVibrate ? `, vibration ${state.pattern} (${chosenPattern().name})` : ''}`,
+          ...answers,
+          '',
+          ...lines.slice(0, 12),
+        ].join('\n')
+        try {
+          await navigator.clipboard.writeText(text)
+          $('copy').textContent = 'Copied'
+        } catch {
+          log(text)
+        }
+        setTimeout(() => {
+          $('copy').textContent = 'Copy choices and answers'
+        }, 2000)
+      }
+      render()
+    </script>
+  </body>
+</html>
