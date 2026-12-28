@@ -1,3 +1,4 @@
+import { clsx } from 'clsx'
 import { Check, Minus, Plus, Timer } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button, IconButton } from '../../ui/Button.tsx'
@@ -16,6 +17,7 @@ export function ValueEntry({
   suggestion,
   onChange,
   compact,
+  holdBeside,
   holdTimer,
   holdButtonRef,
 }: {
@@ -29,6 +31,8 @@ export function ValueEntry({
   onChange: (text: string) => void
   /** Smaller, while the Rest timer is the focus. */
   compact: boolean
+  /** The button of the Hold timer beside the number, not below it. */
+  holdBeside: boolean
   /** Only with Hold time as the Measure type. */
   holdTimer:
     | {
@@ -55,7 +59,17 @@ export function ValueEntry({
   const measured = holdTimer?.measured
   return (
     <>
-      <div data-log="value" className="flex items-center justify-center gap-2">
+      <div
+        data-log="value"
+        className={clsx(
+          'flex items-center justify-center gap-2',
+          // The large number gives way on a narrow phone, down to 6rem. Then the row wraps, as it
+          // has to with larger text.
+          holdBeside &&
+            !compact &&
+            'flex-wrap [&>input]:max-w-36 [&>input]:flex-1 [&>input]:basis-24',
+        )}
+      >
         <IconButton
           name={`Decrease ${label.toLowerCase()}`}
           Icon={Minus}
@@ -73,12 +87,12 @@ export function ValueEntry({
           Icon={Plus}
           onClick={() => onChange(stepped(value, suggestion, 1))}
         />
-        {/* Beside the number while resting, so that the check button stays in view. */}
-        {compact && start}
+        {/* While resting and on a short phone, so that the check button stays in view. */}
+        {holdBeside && start}
       </div>
-      {((!compact && start) || measured !== undefined) && (
+      {((!holdBeside && start) || measured !== undefined) && (
         <div data-log="hold" className="flex flex-wrap justify-center gap-2">
-          {!compact && start}
+          {!holdBeside && start}
           {measured !== undefined && (
             <Button
               name={`Measured ${measured} s`}
