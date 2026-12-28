@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import packageJson from '../../../package.json' with { type: 'json' }
 // eslint-disable-next-line no-restricted-imports -- for records that would take many screens to make
 import { db } from '../../data/db.ts'
+import { readImportFile } from '../../data/importFile.ts'
 import sample from '../../test/fixtures/export-v1.json' with { type: 'json' }
+import sampleV3 from '../../test/fixtures/export-v3.json' with { type: 'json' }
 import { renderApp } from '../../test/renderApp.tsx'
 
 /** jsdom cannot download: this keeps what the browser would have saved. */
@@ -60,6 +62,21 @@ describe('saving a backup', () => {
     })
   })
 
+  it('makes a file that reads back as the same records', async () => {
+    await db.table('exercises').bulkAdd(sampleV3.exercises)
+    await db.table('routines').bulkAdd(sampleV3.routines)
+    await db.table('sessions').bulkAdd(sampleV3.sessions)
+    const { user } = renderApp('/settings')
+
+    const { exercises, routines, sessions } = readImportFile(JSON.stringify(await savedFile(user)))
+
+    expect({ exercises, routines, sessions }).toEqual({
+      exercises: sampleV3.exercises,
+      routines: sampleV3.routines,
+      sessions: sampleV3.sessions,
+    })
+  })
+
   it('saves a file named after the local date and time', async () => {
     const { user } = renderApp('/settings')
 
@@ -69,7 +86,7 @@ describe('saving a backup', () => {
     expect(downloads[0]!.name).toBe('truebeta-2026-03-05-0907.json')
     expect(JSON.parse(await downloads[0]!.blob.text())).toEqual({
       format: 'truebeta-export',
-      formatVersion: 2,
+      formatVersion: 3,
       exportedAt: new Date(2026, 2, 5, 9, 7).getTime(),
       appVersion: packageJson.version,
       exercises: [],

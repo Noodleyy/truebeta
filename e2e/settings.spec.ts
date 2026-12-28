@@ -36,6 +36,8 @@ test('Timer signals stay on after a reload', async ({ page, expectScreen }) => {
   await page.reload()
   await expectScreen('Settings')
   await expect(timerSignals).toBeChecked()
+  // This tap prepares the audio, under the CSP too.
+  await page.getByRole('heading', { name: 'Appearance' }).click()
 })
 
 test('the switch shows its state when colours are forced', async ({ page, expectScreen }) => {
