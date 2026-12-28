@@ -1,3 +1,4 @@
+import { clsx } from 'clsx'
 import { Check, Minus, Plus, Timer } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button, IconButton } from '../../ui/Button.tsx'
@@ -58,8 +59,17 @@ export function ValueEntry({
   const measured = holdTimer?.measured
   return (
     <>
-      {/* Wraps rather than squeeze the number, as with larger text. */}
-      <div data-log="value" className="flex flex-wrap items-center justify-center gap-2">
+      <div
+        data-log="value"
+        className={clsx(
+          'flex items-center justify-center gap-2',
+          // The large number gives way on a narrow phone, down to 6rem. Then the row wraps, as it
+          // has to with larger text.
+          holdBeside &&
+            !compact &&
+            'flex-wrap [&>input]:max-w-36 [&>input]:flex-1 [&>input]:basis-24',
+        )}
+      >
         <IconButton
           name={`Decrease ${label.toLowerCase()}`}
           Icon={Minus}

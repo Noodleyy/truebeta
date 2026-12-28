@@ -112,6 +112,7 @@ test.describe('on a short phone', () => {
     await page.getByRole('button', { name: 'Log set' }).click()
     await expect(page.getByRole('button', { name: 'Set 1, 10 seconds' })).toBeVisible()
     await page.getByRole('button', { name: 'Skip rest' }).click()
+    await expect(page.getByRole('timer', { name: 'Rest timer' })).toBeHidden()
     await page.goto('/')
     await page.getByRole('button', { name: 'Start Pull day' }).click()
 
@@ -137,6 +138,11 @@ test.describe('on a short phone', () => {
     await page.keyboard.press('Escape')
     await expect(timer).toBeHidden()
     await expect(start).toBeFocused()
+
+    // On a narrow phone the number gives way, and the button stays beside it.
+    await page.setViewportSize({ width: 320, height: 640 })
+    expect(await besideNumber(page, 'Seconds')).toBe(true)
+    await page.setViewportSize({ width: 412, height: 640 })
 
     // Larger text: the number keeps its room, and the page may scroll.
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))

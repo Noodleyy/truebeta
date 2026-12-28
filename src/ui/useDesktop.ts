@@ -6,14 +6,14 @@ export const desktopQuery = '(min-width: 64rem)'
 const shortPhoneQuery = '(max-height: 45rem) and (width < 64rem)'
 
 function useMediaQuery(query: string) {
-  const media = () => window.matchMedia?.(query)
+  const media = useCallback(() => window.matchMedia?.(query), [query])
   const subscribe = useCallback(
     (listener: () => void) => {
-      const list = window.matchMedia?.(query)
+      const list = media()
       list?.addEventListener?.('change', listener)
       return () => list?.removeEventListener?.('change', listener)
     },
-    [query],
+    [media],
   )
   return useSyncExternalStore(subscribe, () => media()?.matches === true)
 }

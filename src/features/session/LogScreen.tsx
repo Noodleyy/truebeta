@@ -120,7 +120,7 @@ function SessionLogger({
   const rest = timer?.sessionId === session.id ? timer : undefined
   const resting = rest !== undefined
   // The dose and the button of the Hold timer make room, so that the check button stays in view.
-  const tight = resting || shortPhone
+  const makeRoom = resting || shortPhone
   // The button that took the Set back is gone: the way to undo it is next.
   useEffect(() => {
     if (isTakenBack(removed)) undoButton.current?.focus()
@@ -319,7 +319,7 @@ function SessionLogger({
         lastTime={hint}
         lastRpe={last.rpe}
         measureType={measureType}
-        compact={tight}
+        compact={makeRoom}
       />
       <RestTimerRing timer={rest} onClose={() => logButton.current?.focus()} />
       {/* Outside the form: its sheets have forms of their own. */}
@@ -348,7 +348,7 @@ function SessionLogger({
           suggestion={suggestion}
           onChange={changeDraft}
           compact={resting}
-          holdBeside={tight}
+          holdBeside={makeRoom}
           holdButtonRef={holdTimer.startButton}
           holdTimer={
             measureType === 'seconds'
