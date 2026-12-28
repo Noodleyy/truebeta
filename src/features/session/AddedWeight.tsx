@@ -32,7 +32,7 @@ export function AddedWeight({
 }) {
   const [open, setOpen] = useState(false)
   const shows = used || value !== undefined
-  // The weight is stored and the sheet closes in either order: only after both can the focus move.
+  // The Added weight is stored and the sheet closes in either order: only after both can the focus move.
   const gone = !shows && !open
   const wasGone = useRef(gone)
   useEffect(() => {

@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '../../test/renderApp.tsx'
 import { addNewExercise, saveRoutine, startRoutine } from '../../test/routineSteps.ts'
-import { usesAddedWeight } from '../../test/usesAddedWeight.ts'
+import { storeUsesAddedWeight } from '../../test/storeUsesAddedWeight.ts'
 
 const click = (user: UserEvent, name: string | RegExp) =>
   user.click(screen.getByRole('button', { name }))
@@ -48,7 +48,7 @@ describe('logging an Exercise that does not use Added weight', () => {
   it('shows no button for it, and starts without the planned one', async () => {
     const { user } = renderApp('/')
     await planPlank(user)
-    await usesAddedWeight(false)
+    await storeUsesAddedWeight(false)
     await start(user)
 
     expect(addedWeightButton()).toBeNull()
@@ -61,13 +61,13 @@ describe('logging an Exercise that does not use Added weight', () => {
     expect((await screen.findByRole('list', { name: 'Logged' })).textContent).toBe('Plank5 reps')
   })
 
-  it('keeps the button of a weight that is recorded, until it is taken off', async () => {
+  it('keeps the button of an Added weight that is recorded, until it is taken off', async () => {
     const { user } = renderApp('/')
     await planPlank(user)
     await start(user)
     await circle('Added weight, 10 kg')
 
-    await usesAddedWeight(false)
+    await storeUsesAddedWeight(false)
     await setAddedWeightTo(user, '12.5')
     await circle('Added weight, 12.5 kg')
     await setAddedWeightTo(user, '')
@@ -75,13 +75,13 @@ describe('logging an Exercise that does not use Added weight', () => {
     await expectButtonGone()
   })
 
-  it('keeps logged weight in History and Progress, and lets an old Session change it', async () => {
+  it('keeps logged Added weight in History and Progress, and lets an old Session change it', async () => {
     const { user } = renderApp('/')
     await planPlank(user)
     await start(user)
     await click(user, 'Log set')
     await circle('Set 1, 5 reps')
-    await usesAddedWeight(false)
+    await storeUsesAddedWeight(false)
     await follow(user, 'Back')
 
     await follow(user, 'Progress')
@@ -101,14 +101,14 @@ describe('logging an Exercise that does not use Added weight', () => {
     await expectButtonGone()
   })
 
-  it('has the button again once the switch is on', async () => {
+  it('has the button again once the Exercise uses it again', async () => {
     const { user } = renderApp('/')
     await planPlank(user)
-    await usesAddedWeight(false)
+    await storeUsesAddedWeight(false)
     await start(user)
     expect(addedWeightButton()).toBeNull()
 
-    await usesAddedWeight(true)
+    await storeUsesAddedWeight(true)
 
     await circle('Added weight, none')
   })
