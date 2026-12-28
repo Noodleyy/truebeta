@@ -48,13 +48,13 @@ export function prepareTimerSignalsOnTap() {
   }
 }
 
-interface Audio {
+interface Speaker {
   context: AudioContext
   /** Whether the browser has let it run once. */
   prepared: boolean
   sleep?: ReturnType<typeof setTimeout>
 }
-let audio: Audio | undefined
+let audio: Speaker | undefined
 
 function prepare() {
   try {
@@ -65,27 +65,39 @@ function prepare() {
   const made = audio
   if (made.prepared) return
   void wake(made).then((awake) => {
-    if (!awake) return
-    made.prepared = true
-    sleepAfter(made, 0)
+    // A signal that was asked for meanwhile has set its own, later, sleep.
+    if (awake && made.sleep === undefined) sleepAfter(made, 0)
   })
 }
 
 /** Whether it runs now. A browser that wants a tap first answers late or never: that is a no. */
-async function wake({ context, sleep }: Audio) {
-  clearTimeout(sleep)
+async function wake(made: Speaker) {
+  clearTimeout(made.sleep)
+  delete made.sleep
+  let late = false
+  const resumed = async () => {
+    await made.context.resume()
+    made.prepared = true
+    // Too late for a signal, and nothing else would suspend it.
+    if (late) sleepAfter(made, 0)
+    return true
+  }
+  const tooLong = () =>
+    new Promise<boolean>((resolve) =>
+      setTimeout(() => {
+        late = true
+        resolve(false)
+      }, 1000),
+    )
   try {
-    return await Promise.race([
-      context.resume().then(() => true),
-      new Promise<boolean>((resolve) => setTimeout(resolve, 1000, false)),
-    ])
+    return await Promise.race([resumed(), tooLong()])
   } catch {
     return false
   }
 }
 
 /** Suspends it a moment after `seconds`, until the next signal. */
-function sleepAfter(made: Audio, seconds: number) {
+function sleepAfter(made: Speaker, seconds: number) {
   clearTimeout(made.sleep)
   made.sleep = setTimeout(() => void made.context.suspend().catch(() => {}), (seconds + 0.5) * 1000)
 }
@@ -116,7 +128,6 @@ const vibrations: Record<TimerSignal, number[]> = { go: [300], finished: [300, 1
 async function sound(signal: TimerSignal) {
   const made = audio
   if (!made || !(await wake(made))) return
-  made.prepared = true
   try {
     const start = made.context.currentTime + 0.03
     for (const note of notes[signal]) ring(made.context, start + note.at, note)

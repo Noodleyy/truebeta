@@ -99,15 +99,19 @@ describe('the Timer signals', () => {
   it('never sound late, when the browser does not wake the audio', async () => {
     const { fake } = await turnedOn()
     const [context] = fake.contexts
-    let wake = () => {}
-    context!.resume = () => new Promise<void>((resolve) => void (wake = resolve))
+    await pass(5000)
+    let answer = () => {}
+    const resume = context!.resume
+    context!.resume = () => new Promise<void>((resolve) => void (answer = resolve)).then(resume)
 
     await ask('go')
     await pass(2000)
-    wake()
+    answer()
     await pass()
 
     expect(fake.sounded()).toEqual(['finished'])
+    await pass(1000)
+    expect(context!.state).toBe('suspended')
   })
 
   it.each([

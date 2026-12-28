@@ -71,7 +71,7 @@ export function fakeSignals() {
         if (last && at - last[0]! < apart / 2) last.push(at)
         else signals.push([at])
       }
-      return signals.map((of) => signal(of.length))
+      return signals.map((times) => signal(times.length))
     },
     vibrated: () => vibrate.mock.calls.map(([pattern]) => signal(Math.ceil(pattern.length / 2))),
   }
