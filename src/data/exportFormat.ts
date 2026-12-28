@@ -1,6 +1,6 @@
 // The Export file's format (docs/export-format.md): version 3, and versions 1 and 2 to upgrade
-// from. Any change to what is accepted here is a new version with its own schema. Strict: an unknown field is
-// an error.
+// from. Any change to what is accepted here is a new version with its own schema. Strict: an unknown
+// field is an error.
 import * as v from 'valibot'
 
 export const exportFileMarker = 'truebeta-export'

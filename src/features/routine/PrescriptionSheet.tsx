@@ -120,6 +120,12 @@ export function PrescriptionSheet({
     return changed
   }
 
+  const turnAddedWeight = (uses: boolean) => {
+    // What goes out of view and cannot be stored is dropped, so that it does not come back.
+    if (!uses && addedWeight.problem) setAddedWeightText(toRangeText(prescription.addedWeight))
+    void save(() => setUsesAddedWeight(exercise.id, uses))
+  }
+
   const done = async () => {
     if (problem || !(await rename())) return
     onDone(changedPrescription())
@@ -182,11 +188,7 @@ export function PrescriptionSheet({
         />
       )}
       {/* Of the Exercise, not of this Prescription: stored at once, like the ladder. */}
-      <Switch
-        label="Uses added weight"
-        checked={usesAddedWeight}
-        onChange={(uses) => void save(() => setUsesAddedWeight(exercise.id, uses))}
-      />
+      <Switch label="Uses added weight" checked={usesAddedWeight} onChange={turnAddedWeight} />
       {usesAddedWeight && (
         <AmountRange
           legend="Added weight (kg)"

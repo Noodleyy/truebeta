@@ -95,9 +95,14 @@ describe('the switch for Added weight', () => {
     expect(sheet().getByRole('alert')).toBeDefined()
 
     await turn(user, false)
+    await vi.waitFor(() => expect(sheet().queryByRole('alert')).toBeNull())
+    // Nor does it come back in the sheet that stayed open.
+    await turn(user, true)
+    await vi.waitFor(() => expect(weight('from')!.value).toBe('7.5'))
     expect(sheet().queryByRole('alert')).toBeNull()
+    await turn(user, false)
     await click(user, 'Done')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     // What could not be stored counts as not typed: the plan is as it was.
     await click(user, /^Plank/)
