@@ -4,7 +4,7 @@ import { db } from '../data/db.ts'
 
 const options = {
   variant: ['A', 'B', 'C'],
-  height: ['full', '850', '780', '700', '640', '560'],
+  height: ['640', '560', '700', '780', '850', 'full'],
   rest: ['running', 'nearly', 'range over', 'single', 'none'],
   name: ['short', 'long'],
   sets: ['5', '8'],
@@ -187,6 +187,12 @@ export function showFrame(root: HTMLElement) {
     button('↻', 'Start again', load),
     button('⚙', 'Options', () => (panel.hidden = !panel.hidden)),
   )
+  // In the app itself these keys choose a Set, so only while the focus is outside the frame.
+  window.addEventListener('keydown', ({ key, target }) => {
+    if (target instanceof HTMLSelectElement) return
+    if (key === 'ArrowLeft') cycle(-1)
+    if (key === 'ArrowRight') cycle(1)
+  })
   bar.append(panel, line)
   root.replaceChildren(frame, bar)
   frame.src = seedUrl()
