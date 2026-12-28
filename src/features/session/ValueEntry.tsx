@@ -16,6 +16,7 @@ export function ValueEntry({
   suggestion,
   onChange,
   compact,
+  holdBeside,
   holdTimer,
   holdButtonRef,
 }: {
@@ -29,6 +30,8 @@ export function ValueEntry({
   onChange: (text: string) => void
   /** Smaller, while the Rest timer is the focus. */
   compact: boolean
+  /** The button of the Hold timer beside the number, not below it. */
+  holdBeside: boolean
   /** Only with Hold time as the Measure type. */
   holdTimer:
     | {
@@ -55,7 +58,8 @@ export function ValueEntry({
   const measured = holdTimer?.measured
   return (
     <>
-      <div data-log="value" className="flex items-center justify-center gap-2">
+      {/* Wraps rather than squeeze the number, as with larger text. */}
+      <div data-log="value" className="flex flex-wrap items-center justify-center gap-2">
         <IconButton
           name={`Decrease ${label.toLowerCase()}`}
           Icon={Minus}
@@ -73,12 +77,12 @@ export function ValueEntry({
           Icon={Plus}
           onClick={() => onChange(stepped(value, suggestion, 1))}
         />
-        {/* Beside the number while resting, so that the check button stays in view. */}
-        {compact && start}
+        {/* While resting and on a short phone, so that the check button stays in view. */}
+        {holdBeside && start}
       </div>
-      {((!compact && start) || measured !== undefined) && (
+      {((!holdBeside && start) || measured !== undefined) && (
         <div data-log="hold" className="flex flex-wrap justify-center gap-2">
-          {!compact && start}
+          {!holdBeside && start}
           {measured !== undefined && (
             <Button
               name={`Measured ${measured} s`}
