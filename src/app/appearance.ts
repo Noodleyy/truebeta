@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { onAppearanceChange, readMode, readPalette } from '../data/appearance.ts'
+import { readMode, readPalette } from '../data/appearance.ts'
+import { onDeviceChoice } from '../data/deviceChoice.ts'
 import { manifestFile, surfaces } from './surfaces.ts'
 
 /**
@@ -30,7 +31,7 @@ export function followAppearance() {
 
   apply()
   phone?.addEventListener('change', apply)
-  const stop = onAppearanceChange(apply)
+  const stop = onDeviceChoice(apply)
   return () => {
     phone?.removeEventListener('change', apply)
     stop()

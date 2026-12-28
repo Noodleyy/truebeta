@@ -18,3 +18,37 @@ test('Settings opens from Home, and About from Settings', async ({ page, expectS
   await page.getByRole('link', { name: 'Back' }).click()
   await expectScreen('Settings')
 })
+
+test('Timer signals stay on after a reload', async ({ page, expectScreen }) => {
+  await page.goto('/settings')
+  const timerSignals = page.getByRole('switch', { name: 'Timer signals' })
+  await expect(timerSignals).not.toBeChecked()
+  const box = (await timerSignals.boundingBox())!
+  // The whole row turns it, not only the control.
+  const row = (await page.locator('label').filter({ has: timerSignals }).boundingBox())!
+  expect(row.height).toBeGreaterThanOrEqual(44)
+  expect(row.width).toBeGreaterThan(box.width)
+
+  await page.getByText('Timer signals').click()
+  await expect(timerSignals).toBeChecked()
+  await expectScreen('Settings')
+
+  await page.reload()
+  await expectScreen('Settings')
+  await expect(timerSignals).toBeChecked()
+})
+
+test('the switch shows its state when colours are forced', async ({ page, expectScreen }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto('/settings')
+  await expectScreen('Settings')
+  const timerSignals = page.getByRole('switch', { name: 'Timer signals' })
+  const off = await timerSignals.screenshot()
+
+  await timerSignals.check()
+  // Away, so that no hover shade and no focus outline make the difference.
+  await timerSignals.blur()
+  await page.mouse.move(0, 0)
+
+  expect((await timerSignals.screenshot()).equals(off)).toBe(false)
+})

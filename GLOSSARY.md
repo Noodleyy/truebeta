@@ -70,6 +70,10 @@ _Avoid_: Break, pause, countdown
 The clock the athlete starts to measure the Hold time of one Set; it proposes a number and never logs it.
 _Avoid_: Stopwatch, countdown
 
+**Timer signal**:
+The sound, with a vibration where possible, that tells the athlete that a Rest timer or Hold timer has reached a point; off until the athlete turns it on.
+_Avoid_: Alarm, notification, alert
+
 ### Appearance
 
 **Palette**:
