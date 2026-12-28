@@ -19,6 +19,8 @@ export interface Exercise extends StoredRecord {
   measureType: MeasureType
   /** The Progression steps, easiest first. Left out without any. */
   ladder?: ProgressionStep[]
+  /** It does not use Added weight, in any Routine. Left out means that it does. */
+  noAddedWeight?: boolean
   /** Archived: out of the choice lists, but kept. */
   archived?: boolean
 }
@@ -40,6 +42,10 @@ export function createExercise(fields: {
 
 export function renameExercise(id: string, name: string): Promise<void> {
   return updateRecord(db.exercises, id, { name })
+}
+
+export function setUsesAddedWeight(id: string, uses: boolean): Promise<void> {
+  return updateRecord(db.exercises, id, { noAddedWeight: !uses })
 }
 
 /**

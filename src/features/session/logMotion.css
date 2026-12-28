@@ -24,10 +24,6 @@
     view-transition-name: log-number;
   }
 
-  [data-log='unit'] {
-    view-transition-name: log-unit;
-  }
-
   [data-log='hold'] {
     view-transition-name: log-hold;
   }

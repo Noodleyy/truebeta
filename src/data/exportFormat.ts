@@ -1,6 +1,6 @@
-// The Export file's format (docs/export-format.md): version 2, and version 1 to upgrade from. Any
-// change to what is accepted here is a new version with its own schema. Strict: an unknown field is
-// an error.
+// The Export file's format (docs/export-format.md): version 3, and versions 1 and 2 to upgrade
+// from. Any change to what is accepted here is a new version with its own schema. Strict: an unknown
+// field is an error.
 import * as v from 'valibot'
 
 export const exportFileMarker = 'truebeta-export'
@@ -24,12 +24,17 @@ const storedRecord = {
   deletedAt: v.nullable(time),
 }
 
-const exercise = v.strictObject({
+const exerciseV2 = v.strictObject({
   ...storedRecord,
   name,
   measureType,
   ladder: v.exactOptional(v.array(v.strictObject({ id, name }))),
   archived: v.exactOptional(v.boolean()),
+})
+
+const exercise = v.strictObject({
+  ...exerciseV2.entries,
+  noAddedWeight: v.exactOptional(v.boolean()),
 })
 
 const range = v.strictObject({ min: amount, max: amount })
@@ -88,15 +93,21 @@ export const exportFileV1Schema = v.strictObject({
   formatVersion: v.literal(1),
   exportedAt: time,
   appVersion: v.string(),
-  exercises: v.array(exercise),
+  exercises: v.array(exerciseV2),
   routines: v.array(routine),
   sessions: v.array(sessionV1),
 })
 
-export const exportFileSchema = v.strictObject({
+export const exportFileV2Schema = v.strictObject({
   ...exportFileV1Schema.entries,
   formatVersion: v.literal(2),
   sessions: v.array(session),
+})
+
+export const exportFileSchema = v.strictObject({
+  ...exportFileV2Schema.entries,
+  formatVersion: v.literal(3),
+  exercises: v.array(exercise),
 })
 
 export type ExportFile = v.InferOutput<typeof exportFileSchema>
