@@ -75,8 +75,22 @@ test('on a low screen the check button stays above the tab bar', async ({ page, 
   await expect(page.getByRole('button', { name: 'Set 1, 5 reps' })).toBeVisible()
   await expect(page.getByRole('timer', { name: 'Rest timer' })).toBeVisible()
 
+  // The ring pushed the number down, which kept the focus.
+  const number = page.getByRole('textbox', { name: 'Reps' })
+  await expect(number).toBeFocused()
+  await expect
+    .poll(async () => {
+      const row = await page.locator('[data-log="check"]').boundingBox()
+      const field = await number.boundingBox()
+      return field!.y + field!.height - row!.y
+    })
+    .toBeLessThanOrEqual(1)
+
   await expectFreeAllTheWay(page)
+  // The button is in view already, so the focus on it does not move the page.
+  await number.blur()
   await logButton(page).focus()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
   await expectFocusInView(page, 'Shift+Tab')
   await page.evaluate(() => scrollTo(0, 0))
   await expectFocusInView(page, 'Tab')

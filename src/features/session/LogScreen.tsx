@@ -122,6 +122,13 @@ function SessionLogger({
   useEffect(() => {
     if (isTakenBack(removed)) undoButton.current?.focus()
   }, [removed])
+  // The Rest timer coming pushes down what has the focus, maybe behind the check button.
+  useEffect(() => {
+    const focused = document.activeElement
+    if (desktop || !resting || focused?.closest('[data-log="check"]')) return
+    // jsdom has no scrolling.
+    focused?.scrollIntoView?.({ block: 'nearest' })
+  }, [desktop, resting])
   const lastByExercise = useLastTimes(session)
 
   const exerciseIndex = session.exercises.findIndex(
@@ -323,7 +330,8 @@ function SessionLogger({
 
       <form
         id={formId}
-        className="flex flex-1 flex-col items-center justify-between gap-4"
+        // The empty box keeps the free height as it was with the check button inside.
+        className="flex flex-1 flex-col items-center justify-between gap-4 after:-mt-4"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -368,7 +376,7 @@ function SessionLogger({
       <div
         data-log="check"
         // The margins take back the padding, which keeps what scrolls under it apart.
-        className="flex items-center gap-2 max-lg:sticky max-lg:bottom-(--tab-bar-height) max-lg:z-10 max-lg:-my-2 max-lg:bg-surface max-lg:py-2"
+        className="sticky bottom-(--tab-bar-height) z-10 -my-2 flex items-center gap-2 bg-surface py-2 lg:static lg:z-auto lg:my-0 lg:bg-transparent lg:py-0"
       >
         {logged && (
           <IconButton
