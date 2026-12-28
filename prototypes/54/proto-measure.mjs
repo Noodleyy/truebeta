@@ -15,7 +15,7 @@ async function run(type, name) {
       const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: 'reduce' })
       const page = await context.newPage()
       page.on('console', (m) => /content.security/i.test(m.text()) && console.log('CSP', m.text()))
-      await page.goto(`${base}/?${new URLSearchParams(c)}`)
+      await page.goto(`${base}/?${new URLSearchParams({ ...c, screen: c.height })}`)
       const app = page.frameLocator('iframe')
       await app.getByRole('button', { name: 'Log set' }).waitFor()
       if (undo) { await app.getByRole('button', { name: /^Set 1,/ }).click(); await app.getByRole('button', { name: /^Take back/ }).click(); await app.getByRole('button', { name: 'Undo' }).waitFor() }

@@ -3,8 +3,8 @@
 import { db } from '../data/db.ts'
 
 const options = {
-  variant: ['A', 'B', 'C'],
-  height: ['640', '560', '700', '780', '850', 'full'],
+  variant: ['A', 'B', 'C', 'v0.4'],
+  screen: ['full', '850', '780', '700', '640', '560'],
   rest: ['running', 'nearly', 'range over', 'single', 'none'],
   name: ['short', 'long'],
   sets: ['5', '8'],
@@ -120,24 +120,25 @@ export function showFrame(root: HTMLElement) {
       html.dataset.idle = choice.idle
       html.style.fontSize = choice.text
     }
-    frame.style.height = choice.height === 'full' ? '100dvh' : `${choice.height}px`
+    frame.style.height = choice.screen === 'full' ? '100dvh' : `${choice.screen}px`
   }
   frame.addEventListener('load', look)
 
+  // In the empty part of the app's header, so that the app keeps the full height.
   const bar = document.createElement('div')
-  bar.className =
-    'fixed inset-x-0 bottom-0 z-50 mx-auto max-w-[412px] bg-text p-1 text-sm text-surface'
+  bar.className = 'pointer-events-none fixed inset-x-0 top-5 z-50 mx-auto max-w-[412px] text-sm'
   const panel = document.createElement('div')
   panel.hidden = true
+  panel.className = 'pointer-events-auto mx-2 mt-2 bg-text p-2 text-surface'
   const line = document.createElement('div')
-  line.className = 'flex items-center gap-1'
+  line.className = 'pointer-events-auto mr-[4.25rem] ml-auto flex w-max bg-text text-surface'
   const label = document.createElement('p')
-  label.className = 'flex-1 text-center'
+  label.className = 'px-2 pt-2'
   const button = (text: string, name: string, onClick: () => void) => {
     const element = document.createElement('button')
     element.textContent = text
     element.ariaLabel = name
-    element.className = 'min-h-10 min-w-10 border border-surface px-2 font-bold'
+    element.className = 'min-h-10 min-w-9 border border-surface px-1 font-bold'
     element.addEventListener('click', onClick)
     return element
   }
@@ -146,13 +147,13 @@ export function showFrame(root: HTMLElement) {
     choice[key] = value
     window.history.replaceState(null, '', `?${new URLSearchParams(choice)}`)
     look()
-    if (!['variant', 'height', 'text', 'idle'].includes(key)) load()
+    if (!['variant', 'screen', 'text', 'idle'].includes(key)) load()
   }
   const load = () => frame.contentWindow?.location.replace(seedUrl())
   const seedUrl = () => `/?seed=${encodeURIComponent(JSON.stringify(choice))}`
   const cycle = (by: number) => {
-    const at = options.variant.indexOf(choice.variant) + by + 3
-    change('variant', options.variant[at % 3]!)
+    const at = options.variant.indexOf(choice.variant) + by + options.variant.length
+    change('variant', options.variant[at % options.variant.length]!)
   }
 
   for (const [key, values] of Object.entries(options) as [Key, string[]][]) {
@@ -175,25 +176,26 @@ export function showFrame(root: HTMLElement) {
     const height = frame.contentWindow?.innerHeight ?? 0
     const over = (page?.documentElement.scrollHeight ?? 0) - height
     const ring = Math.round(page?.querySelector('.proto-ring')?.getBoundingClientRect().width ?? 0)
-    label.textContent = `${names[choice.variant]} · ${height} px, ${
+    letter.textContent = choice.variant
+    label.textContent = `${names[choice.variant] ?? choice.variant} · ${height} px, ${
       over > 0 ? `scrolls ${over}` : 'fits'
     }${ring ? `, ring ${ring}` : ''}`
   }, 300)
 
+  const letter = button(choice.variant, 'Options', () => (panel.hidden = !panel.hidden))
   line.append(
     button('‹', 'Previous layout', () => cycle(-1)),
-    label,
+    letter,
     button('›', 'Next layout', () => cycle(1)),
-    button('↻', 'Start again', load),
-    button('⚙', 'Options', () => (panel.hidden = !panel.hidden)),
   )
+  panel.append(label, button('Start again', 'Start again', load))
   // In the app itself these keys choose a Set, so only while the focus is outside the frame.
   window.addEventListener('keydown', ({ key, target }) => {
     if (target instanceof HTMLSelectElement) return
     if (key === 'ArrowLeft') cycle(-1)
     if (key === 'ArrowRight') cycle(1)
   })
-  bar.append(panel, line)
+  bar.append(line, panel)
   root.replaceChildren(frame, bar)
   frame.src = seedUrl()
   look()

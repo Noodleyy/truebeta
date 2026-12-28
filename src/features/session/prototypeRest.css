@@ -8,6 +8,9 @@
   min-height: var(--slot-min);
   max-height: 21.5rem;
 }
+:root[data-variant='v0.4'] .proto-slot {
+  --slot-min: 11rem;
+}
 :root[data-variant='C'] .proto-slot {
   --slot-min: 4.5rem;
 }
@@ -66,13 +69,16 @@
   display: none;
 }
 
-/* Too little room for a readable ring above the button. */
-@container (max-height: 15.49rem) {
-  .proto-rest {
+/* A, B and C at every height, to compare them on a whole phone. */
+:root:not([data-variant='v0.4']) .proto-slot {
+  max-height: 12rem;
+}
+@container (min-height: 0) {
+  :root:not([data-variant='v0.4']) .proto-rest {
     flex-direction: row;
     gap: 0.75rem;
   }
-  .proto-ring {
+  :root:not([data-variant='v0.4']) .proto-ring {
     --rim: 1.5rem;
   }
 
@@ -82,7 +88,7 @@
     grid-template-columns: 1fr auto 1fr;
   }
   :root[data-variant='A'] .proto-ring {
-    --size: min(100cqh, 38cqw);
+    --size: min(100cqh, 46cqw);
     grid-column: 2;
     grid-row: 1;
   }
@@ -131,7 +137,7 @@
     font-size: 24cqw;
   }
   :root[data-variant='B'] :is(.proto-ends-in, .proto-go-in) {
-    font-size: max(0.75rem, 11cqw);
+    font-size: clamp(0.75rem, 11cqw, 0.875rem);
     line-height: 1.15;
   }
   :root[data-variant='B'] [data-phase='ready'] .proto-ends-in {
