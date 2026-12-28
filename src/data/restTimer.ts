@@ -60,15 +60,21 @@ export function useRestTimer(): RestTimer | undefined {
   return parse(useSyncExternalStore(subscribe, readRaw))
 }
 
+/** Whether this Set started the timer. */
+export const startedBy = (
+  timer: RestTimer | undefined,
+  sessionId: string,
+  sessionExerciseId: string,
+  set: number,
+): timer is RestTimer =>
+  timer?.sessionId === sessionId &&
+  timer.sessionExerciseId === sessionExerciseId &&
+  timer.set === set
+
 /** Stops the timer if this Set started it, and gives it, so that it can be brought back. */
 export function takeRestTimerOf(sessionId: string, sessionExerciseId: string, set: number) {
   const timer = parse(readRaw())
-  if (
-    timer?.sessionId !== sessionId ||
-    timer.sessionExerciseId !== sessionExerciseId ||
-    timer.set !== set
-  )
-    return undefined
+  if (!startedBy(timer, sessionId, sessionExerciseId, set)) return undefined
   stopRestTimer()
   return timer
 }

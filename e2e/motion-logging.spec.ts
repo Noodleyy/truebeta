@@ -158,26 +158,41 @@ test('logging a Set moves the screen on, to the next Set and the next Exercise',
 const restTimer = (page: Page) => page.getByRole('timer', { name: 'Rest timer' })
 
 /** The three ways to end a rest, each from a rest that runs, and where the focus goes. */
-const endings = [
-  { way: 'Skip rest', button: 'Skip rest', focus: 'Log set' },
-  { way: 'Close', button: 'Close rest timer', focus: 'Log set' },
-  { way: 'taking back its Set', button: 'Take back set 1', focus: 'Undo' },
+const endings: {
+  way: string
+  button: string
+  focus: string
+  /** Brings a running rest to where the button shows. */
+  prepare: (page: Page) => Promise<unknown>
+}[] = [
+  { way: 'Skip rest', button: 'Skip rest', focus: 'Log set', prepare: async () => {} },
+  {
+    way: 'Close',
+    button: 'Close rest timer',
+    focus: 'Log set',
+    // As if the rest passed long ago.
+    prepare: async (page) => {
+      await page.evaluate(() => {
+        const timer = JSON.parse(localStorage.getItem('rest-timer')!) as object
+        localStorage.setItem('rest-timer', JSON.stringify({ ...timer, startedAt: 0 }))
+      })
+      await page.reload()
+    },
+  },
+  {
+    way: 'taking back its Set',
+    button: 'Take back set 1',
+    focus: 'Undo',
+    prepare: (page) => set(page, 'Set 1, 5 reps').click(),
+  },
 ]
 
-/** Logs a Set, and leaves the screen as it is where the button to end its rest is. */
-async function restFor(page: Page, button: string) {
+/** Logs a Set, and leaves the screen where the button to end its rest is. */
+async function restFor(page: Page, { button, prepare }: (typeof endings)[number]) {
   await logSet(page).click()
   await expect(restTimer(page)).toBeVisible()
   await settled(page)
-  if (button === 'Take back set 1') await set(page, 'Set 1, 5 reps').click()
-  if (button === 'Close rest timer') {
-    // As if the rest passed long ago.
-    await page.evaluate(() => {
-      const timer = JSON.parse(localStorage.getItem('rest-timer')!) as object
-      localStorage.setItem('rest-timer', JSON.stringify({ ...timer, startedAt: 0 }))
-    })
-    await page.reload()
-  }
+  await prepare(page)
   await expect(page.getByRole('button', { name: button })).toBeVisible()
   await settled(page)
 }
@@ -190,11 +205,12 @@ async function expectRestOver(page: Page, focus: string) {
   await settled(page)
 }
 
-for (const { way, button, focus } of endings) {
+for (const ending of endings) {
+  const { way, button, focus } = ending
   test(`the ring of the Rest timer leaves with movement on ${way}`, async ({ page }) => {
     await watchMovement(page)
     await startSession(page)
-    await restFor(page, button)
+    await restFor(page, ending)
     const before = (await seen(page)).transitions.length
 
     await page.getByRole('button', { name: button }).click()
@@ -218,7 +234,7 @@ for (const { way, button, focus } of endings) {
   test(`with reduced motion nothing moves on ${way}`, async ({ page }) => {
     await watchMovement(page)
     await startSession(page)
-    await restFor(page, button)
+    await restFor(page, ending)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
     const before = (await seen(page)).transitions.length
@@ -229,6 +245,24 @@ for (const { way, button, focus } of endings) {
     expect((await seen(page)).transitions).toHaveLength(before)
   })
 }
+
+test('taking back a Set that did not start the rest leaves the ring', async ({ page }) => {
+  await watchMovement(page)
+  await startSession(page)
+  for (const next of ['Set 2, empty', 'Set 3, empty']) {
+    await logSet(page).click()
+    await expect(set(page, next)).toHaveAttribute('aria-current', 'true')
+    await settled(page)
+  }
+  await set(page, 'Set 1, 5 reps').click()
+  await settled(page)
+
+  await page.getByRole('button', { name: 'Take back set 1' }).click()
+
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+  await expect(restTimer(page)).toBeVisible()
+  expect(await moves(page)).not.toContain('rest-end')
+})
 
 test('another Exercise on screen does not pop its logged Sets', async ({ page }) => {
   await watchMovement(page)

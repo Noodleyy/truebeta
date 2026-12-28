@@ -3,7 +3,7 @@ import { clsx } from 'clsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
-import { restAfter, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
+import { restAfter, startedBy, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -277,7 +277,7 @@ function SessionLogger({
         })
       }
       // Only the Set that started the rest takes the ring along.
-      const endsRest = rest?.sessionExerciseId === current.id && rest.set === position.set
+      const endsRest = startedBy(rest, session.id, current.id, position.set)
       await (endsRest ? transitionWithin('rest-end', store) : store())
     })
 
