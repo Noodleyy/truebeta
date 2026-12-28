@@ -55,6 +55,16 @@ export const stopRestTimer = () => writeRaw(null)
 
 const parse = (raw: string | null) => (raw === null ? undefined : (JSON.parse(raw) as RestTimer))
 
+let holds = 0
+
+/** Keeps a running rest from giving a Timer signal, while a Hold timer shows. Returns how to end that. */
+export function holdBackRestSignals() {
+  holds += 1
+  return () => void (holds -= 1)
+}
+
+export const restSignalsHeldBack = () => holds > 0
+
 /** The one that runs or has just ended, until it is closed. */
 export function useRestTimer(): RestTimer | undefined {
   return parse(useSyncExternalStore(subscribe, readRaw))
