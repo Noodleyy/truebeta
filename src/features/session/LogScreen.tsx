@@ -3,7 +3,7 @@ import { clsx } from 'clsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
-import { restAfter, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
+import { restAfter, startedBy, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -268,15 +268,20 @@ function SessionLogger({
   const takeBack = () =>
     save(async () => {
       if (!logged) return
-      await takeBackSet(session.id, current.id, position.set)
-      setDraft(undefined)
-      onRemoved({
-        sessionExerciseId: current.id,
-        name: exercise.name,
-        index: position.set,
-        set: logged,
-        rest: takeRestTimerOf(session.id, current.id, position.set),
-      })
+      const store = async () => {
+        await takeBackSet(session.id, current.id, position.set)
+        setDraft(undefined)
+        onRemoved({
+          sessionExerciseId: current.id,
+          name: exercise.name,
+          index: position.set,
+          set: logged,
+          rest: takeRestTimerOf(session.id, current.id, position.set),
+        })
+      }
+      // Only the Set that started the rest takes the ring along.
+      const endsRest = startedBy(rest, session.id, current.id, position.set)
+      await (endsRest ? transitionWithin('rest-end', store) : store())
     })
 
   const addSet = () =>

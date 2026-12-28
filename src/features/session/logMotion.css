@@ -1,9 +1,10 @@
 /*
  * The logging screen from one Set to the next (docs/ui.md, "Motion"): the number rolls up, a new
- * Rest timer grows in and the rest glides to its place. "set" is the name of that View Transition.
+ * Rest timer grows in and the rest glides to its place. "set" is the name of that View Transition,
+ * and "rest-end" of the one where the Rest timer leaves and the rest glides.
  */
 
-:root[data-motion='full'][data-move='set'] {
+:root[data-motion='full']:is([data-move='set'], [data-move='rest-end']) {
   [data-log='dose'] {
     view-transition-name: log-dose;
   }
@@ -55,17 +56,23 @@
 
   /* The new picture is live, so a logged Set is seen to pop in it. */
 
-  &::view-transition-old(log-number) {
+  /* Only when another number comes: not when a rest ends, where it only changes its size. */
+  &[data-move='set']::view-transition-old(log-number) {
     animation: log-roll-out 150ms var(--ease-leaving) both;
   }
 
-  &::view-transition-new(log-number) {
+  &[data-move='set']::view-transition-new(log-number) {
     animation: log-roll-in 320ms var(--ease-spring) 100ms both;
   }
 
   /* Only when there was none before. */
   &::view-transition-new(log-ring):only-child {
     animation: log-grow-in 416ms var(--ease-spring) both;
+  }
+
+  /* Only when there is none after. */
+  &[data-move='rest-end']::view-transition-old(log-ring):only-child {
+    animation: log-shrink-away 150ms var(--ease-leaving) both;
   }
 }
 
@@ -79,6 +86,13 @@
 @keyframes log-roll-in {
   from {
     translate: 0 60%;
+    opacity: 0;
+  }
+}
+
+@keyframes log-shrink-away {
+  to {
+    scale: 0.7;
     opacity: 0;
   }
 }

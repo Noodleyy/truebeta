@@ -116,6 +116,7 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/is
 - It ends with **Rest done**, which stays until it is closed or a Set is logged. The button then says Close, and below 1024 px the ring holds a check mark. A screen reader hears "Rest done", also on another screen, and not the seconds. While the Timer signals switch is off it ends quietly.
 - With the switch on it gives the "go" signal at the minimum of a range and "finished" at the maximum or at a single rest value ([Timer signals](#timer-signals)). A range that starts at 0 gives no "go". During the 5 seconds to take position of a Hold timer it gives none.
 - Taking back the Set that started it stops it, and undoing brings it back.
+- On Skip rest, on Close and when that Set is taken back, the ring shrinks and fades while the rest of the screen glides to its place (`docs/ui.md`, *Motion*). The focus goes to the check button, or to Undo after taking back.
 - It shows on the logging screen of its Session only (on desktop the sidebar card shows the time left on every screen), and keeps running elsewhere, also over a reload. Only its start is kept, on the device: nothing goes into the database or the Export file, and the time is worked out from the clock.
 - While it counts, the screen stays on, on every screen of the app, unless its Session is deleted. A device that refuses that has the same timer.
 

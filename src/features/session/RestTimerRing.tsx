@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { stopRestTimer, useRestClock, type RestTimer } from '../../data/restTimer.ts'
 import { clock } from '../../ui/clock.ts'
 import { Button } from '../../ui/Button.tsx'
+import { transitionWithin } from '../../ui/motion.ts'
 import { useDesktop } from '../../ui/useDesktop.ts'
 
 type RestView = NonNullable<ReturnType<typeof useRestClock>>
@@ -30,10 +31,12 @@ export function RestTimerRing({
       Icon={done ? X : SkipForward}
       shape="wide"
       className={className}
-      onClick={() => {
-        stopRestTimer()
-        onClose()
-      }}
+      onClick={() =>
+        void transitionWithin('rest-end', () => {
+          stopRestTimer()
+          onClose()
+        })
+      }
     >
       {done ? 'Close' : 'Skip rest'}
     </Button>
