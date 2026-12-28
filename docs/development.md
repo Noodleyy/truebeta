@@ -34,8 +34,9 @@ npm run deploy:dev -- p28 --html path/to/file.html  # one HTML prototype
 
 - It builds the checkout as it is, uncommitted changes included, and ends with the address.
 - A preview name is 1 to 16 small letters (a to z) and digits. Agents working at the same time use a name each, so they do not overwrite each other.
-- A prototype needs a name that no build of the app has used: the app's service worker would keep answering on that address.
+- A prototype needs a name that no build of the app has used: the app's service worker would keep answering on that address. When it has to reuse one (below), open it in a private tab.
+- **All preview environments in use**: deploy over the oldest one, under its name. That is the one with the earliest `last-modified` header (`curl -sI <address>`). The token cannot list the environments, so try `tryout` and the names of earlier tickets and prototypes, such as `p54`; an unused name answers 404. Say afterwards which one was replaced.
 - **Once per PC**: copy the token from the Azure portal (the Static Web App, *Manage deployment token*) into the user environment variable `AZURE_STATIC_WEB_APPS_API_TOKEN`, then open a new terminal. In PowerShell: `setx AZURE_STATIC_WEB_APPS_API_TOKEN "<token>"`. Never put it in a file of the repo.
 - The first deploy downloads Microsoft's upload program, `StaticSitesClient`, into `~/.swa/`. The CLI checks it against the checksum published beside the download.
-- A failed upload often says no more than that it failed. The usual causes are a wrong or reset token, and all preview environments being in use.
+- A failed upload often says no more than that it failed. The usual causes are a wrong or reset token, and all preview environments being in use (above).
 - On Android, a site installs from the browser's menu, as the live app does.

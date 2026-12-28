@@ -50,7 +50,7 @@ CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `d
 
 Origin, routing, CSP coding rules, the host, how releases go live, and the dev and try-out sites: see `docs/deployment.md`. Testing on an Android phone, and try-out deploys: see `docs/development.md`.
 
-Agents may deploy to preview environments with `npm run deploy:dev`, without asking, under a name of their own (such as `ticket28`) when others may be working. Never to the dev site or the live site: no `swa deploy` by hand, no other use of the token.
+Agents may deploy to preview environments with `npm run deploy:dev`, without asking, under a name of their own (such as `ticket28`) when others may be working. When all preview environments are in use, redeploy over the oldest one, also without asking (`docs/development.md`, *Try-out deploys*). Never to the dev site or the live site: no `swa deploy` by hand, no other use of the token.
 
 ## Shipping after `/implement`
 
