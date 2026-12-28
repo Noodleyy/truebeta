@@ -55,6 +55,27 @@ export const stopRestTimer = () => writeRaw(null)
 
 const parse = (raw: string | null) => (raw === null ? undefined : (JSON.parse(raw) as RestTimer))
 
+let mutes = 0
+
+/** Mutes the Timer signals of a running rest, while a Hold timer shows. Returns how to end that. */
+export function muteRestSignals() {
+  mutes += 1
+  return () => void (mutes -= 1)
+}
+
+export const restSignalsMuted = () => mutes > 0
+
+/**
+ * When a rest gets to its minimum ("go") and to its maximum ("finished"). No "go" for a single rest
+ * value, nor for a range that starts at 0: that is the moment of the tap.
+ */
+export function restSignalTimes({ startedAt, rest: { min, max } }: RestTimer) {
+  return {
+    go: min > 0 && min < max ? startedAt + min * 1000 : undefined,
+    finished: startedAt + max * 1000,
+  }
+}
+
 /** The one that runs or has just ended, until it is closed. */
 export function useRestTimer(): RestTimer | undefined {
   return parse(useSyncExternalStore(subscribe, readRaw))
