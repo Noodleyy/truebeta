@@ -25,7 +25,7 @@ async function watchMovement(page: Page) {
     document.startViewTransition = (update) => {
       const transition = start(update)
       const move = document.documentElement.dataset.move ?? ''
-      if (['set', 'to-left', 'to-right'].includes(move)) {
+      if (['set', 'to-left', 'to-right', 'rest-end'].includes(move)) {
         const entry = { move, animations: [] as string[] }
         seen.transitions.push(entry)
         transition.ready.then(
@@ -154,6 +154,81 @@ test('logging a Set moves the screen on, to the next Set and the next Exercise',
   await expect(page.getByRole('list', { name: 'Logged', exact: true })).toContainText('5 · 5 · 5')
   expect(await moves(page)).toEqual(['set', 'set'])
 })
+
+const restTimer = (page: Page) => page.getByRole('timer', { name: 'Rest timer' })
+
+/** The three ways to end a rest, each from a rest that runs, and where the focus goes. */
+const endings = [
+  { way: 'Skip rest', button: 'Skip rest', focus: 'Log set' },
+  { way: 'Close', button: 'Close rest timer', focus: 'Log set' },
+  { way: 'taking back its Set', button: 'Take back set 1', focus: 'Undo' },
+]
+
+/** Logs a Set, and leaves the screen as it is where the button to end its rest is. */
+async function restFor(page: Page, button: string) {
+  await logSet(page).click()
+  await expect(restTimer(page)).toBeVisible()
+  await settled(page)
+  if (button === 'Take back set 1') await set(page, 'Set 1, 5 reps').click()
+  if (button === 'Close rest timer') {
+    // As if the rest passed long ago.
+    await page.evaluate(() => {
+      const timer = JSON.parse(localStorage.getItem('rest-timer')!) as object
+      localStorage.setItem('rest-timer', JSON.stringify({ ...timer, startedAt: 0 }))
+    })
+    await page.reload()
+  }
+  await expect(page.getByRole('button', { name: button })).toBeVisible()
+  await settled(page)
+}
+
+/** The rest is gone, the screen is as without one, and the focus is where the athlete goes on. */
+async function expectRestOver(page: Page, focus: string) {
+  await expect(restTimer(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: focus })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Exercise note, none' })).toBeVisible()
+  await settled(page)
+}
+
+for (const { way, button, focus } of endings) {
+  test(`the ring of the Rest timer leaves with movement on ${way}`, async ({ page }) => {
+    await watchMovement(page)
+    await startSession(page)
+    await restFor(page, button)
+    const before = (await seen(page)).transitions.length
+
+    await page.getByRole('button', { name: button }).click()
+
+    await expectRestOver(page, focus)
+    const after = (await seen(page)).transitions.slice(before)
+    expect(after.map(({ move }) => move)).toEqual(['rest-end'])
+    const animations = after[0]!.animations.join()
+    if (isDesktop(page)) {
+      // The fade: the whole page, and no part of it by itself.
+      expect(animations).toContain('::view-transition-old(root)')
+      expect(animations).not.toContain('log-')
+    } else {
+      expect(animations).toContain('::view-transition-old(log-ring) log-shrink-away')
+      // The rest glides to its place.
+      expect(animations).toContain('::view-transition-group(log-check)')
+      expect(animations).not.toContain('log-roll')
+    }
+  })
+
+  test(`with reduced motion nothing moves on ${way}`, async ({ page }) => {
+    await watchMovement(page)
+    await startSession(page)
+    await restFor(page, button)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+    const before = (await seen(page)).transitions.length
+
+    await page.getByRole('button', { name: button }).click()
+
+    await expectRestOver(page, focus)
+    expect((await seen(page)).transitions).toHaveLength(before)
+  })
+}
 
 test('another Exercise on screen does not pop its logged Sets', async ({ page }) => {
   await watchMovement(page)

@@ -265,15 +265,20 @@ function SessionLogger({
   const takeBack = () =>
     save(async () => {
       if (!logged) return
-      await takeBackSet(session.id, current.id, position.set)
-      setDraft(undefined)
-      onRemoved({
-        sessionExerciseId: current.id,
-        name: exercise.name,
-        index: position.set,
-        set: logged,
-        rest: takeRestTimerOf(session.id, current.id, position.set),
-      })
+      const store = async () => {
+        await takeBackSet(session.id, current.id, position.set)
+        setDraft(undefined)
+        onRemoved({
+          sessionExerciseId: current.id,
+          name: exercise.name,
+          index: position.set,
+          set: logged,
+          rest: takeRestTimerOf(session.id, current.id, position.set),
+        })
+      }
+      // Only the Set that started the rest takes the ring along.
+      const endsRest = rest?.sessionExerciseId === current.id && rest.set === position.set
+      await (endsRest ? transitionWithin('rest-end', store) : store())
     })
 
   const addSet = () =>
