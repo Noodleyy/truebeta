@@ -1,8 +1,9 @@
 import { clsx } from 'clsx'
 import { Check } from 'lucide-react'
 import { useEffect } from 'react'
-import { stopRestTimer } from '../../data/restTimer.ts'
+import { muteRestSignals, stopRestTimer } from '../../data/restTimer.ts'
 import { useNow } from '../../data/useNow.ts'
+import { useTimerSignalAt } from '../../data/useTimerSignalAt.ts'
 import { TapScreen } from '../../ui/TapScreen.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
 
@@ -39,6 +40,10 @@ export function HoldTimer({
   const reached = view.phase === 'target'
   const begun = view.phase !== 'lead'
   useWakeLock(true)
+  useTimerSignalAt('go', startedAt + leadIn * 1000)
+  useTimerSignalAt('finished', startedAt + (leadIn + target) * 1000)
+  // A "go" of the rest would sound like the start of the hold.
+  useEffect(() => muteRestSignals(), [])
   // Not before: cancelling while taking position leaves the rest as it was.
   useEffect(() => {
     if (begun) stopRestTimer()
