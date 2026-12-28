@@ -39,7 +39,7 @@ async function saveExportFile(): Promise<number> {
   const exportedAt = Date.now()
   const file: ExportFile = {
     format: exportFileMarker,
-    formatVersion: 2,
+    formatVersion: 3,
     exportedAt,
     appVersion: __APP_VERSION__,
     ...records,

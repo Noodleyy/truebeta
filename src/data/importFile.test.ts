@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import sample from '../test/fixtures/export-v1.json' with { type: 'json' }
 import sampleV2 from '../test/fixtures/export-v2.json' with { type: 'json' }
+import sampleV3 from '../test/fixtures/export-v3.json' with { type: 'json' }
 import { db } from './db.ts'
 import {
   ImportError,
@@ -64,6 +65,23 @@ describe('merging the version 2 sample file', () => {
 
     expect(() => readImportFile(JSON.stringify(file))).toThrow(
       `Session of ${sessionDay} is not valid: check “exercises.0.rpe”.`,
+    )
+  })
+})
+
+describe('merging the version 3 sample file', () => {
+  it('stores which Exercise goes without Added weight', async () => {
+    await mergeImportFile(readImportFile(JSON.stringify(sampleV3)))
+
+    expect((await everything()).exercises).toEqual(sampleV3.exercises)
+  })
+
+  it('refuses an unknown field in an Exercise', () => {
+    const file = structuredClone(sampleV3)
+    Object.assign(file.exercises[0]!, { mood: 'good' })
+
+    expect(() => readImportFile(JSON.stringify(file))).toThrow(
+      'Exercise “Front lever hold” is not valid: check “mood”.',
     )
   })
 })
@@ -302,7 +320,7 @@ describe('a file that cannot be imported', () => {
   })
 
   it('asks to update the app when the format is newer', () => {
-    const message = refusalOf((file) => Object.assign(file, { formatVersion: 3, extra: true }))
+    const message = refusalOf((file) => Object.assign(file, { formatVersion: 4, extra: true }))
 
     expect(message).toBe(
       'This backup comes from a newer version of the app. Update the app first, then open it again.',
