@@ -115,18 +115,20 @@ export function useLastTimes(session: Session) {
 
 /**
  * Added weight and Progression step start from last time, otherwise from the low end of the
- * Prescription; a step that neither gives is the first of the ladder.
+ * Prescription; a step that neither gives is the first of the ladder. An Exercise that does not use
+ * Added weight starts without it.
  */
 function prefill(
   fresh: SessionExercise,
   previous: SessionExercise | undefined,
-  ladder: Exercise['ladder'] = [],
+  exercise: Exercise | undefined,
   prescription?: Prescription,
 ): SessionExercise {
   const filled = { ...fresh }
+  const ladder = exercise?.ladder ?? []
   // Going without last time counts too: the Prescription is only for a first time.
   const addedWeight = previous ? previous.addedWeight : prescription?.addedWeight?.min
-  if (addedWeight) filled.addedWeight = addedWeight
+  if (addedWeight && !exercise?.noAddedWeight) filled.addedWeight = addedWeight
   const step =
     ladder.find((each) => each.id === previous?.step) ??
     stepEnds(ladder, prescription?.step)[0] ??
@@ -153,7 +155,7 @@ export async function startSession(routine: Routine): Promise<Session> {
     routineId: routine.id,
     prescriptions,
     exercises: exercises.map((each, index) =>
-      prefill(each, last.get(each.id), known[index]?.ladder, prescriptions[index]),
+      prefill(each, last.get(each.id), known[index], prescriptions[index]),
     ),
   })
 }
@@ -187,7 +189,7 @@ async function placeExercise(
       exercises: place(session.exercises, fresh),
     }))
   const exercise = await db.exercises.get(exerciseId)
-  const added = prefill(fresh, last?.get(fresh.id), exercise?.ladder)
+  const added = prefill(fresh, last?.get(fresh.id), exercise)
   await changeRecord(db.sessions, sessionId, ({ exercises }) => ({
     exercises: place(exercises, added),
   }))

@@ -19,9 +19,13 @@ export function useTimerSignals() {
   return [on, turn] as const
 }
 
-export function timerSignal(signal: TimerSignal) {
+/** A signal that comes longer than this after its moment is not given. */
+export const tooLate = 1000
+
+/** `due` is the moment it belongs to: waking the audio can take until it is too late for the sound. */
+export function timerSignal(signal: TimerSignal, due = Date.now()) {
   if (choice.read() === 'off') return
-  void sound(signal)
+  void sound(signal, due)
   try {
     navigator.vibrate(vibrations[signal])
   } catch {
@@ -125,10 +129,14 @@ const bell = [
 const peak = 0.6
 const vibrations: Record<TimerSignal, number[]> = { go: [300], finished: [300, 150, 300] }
 
-async function sound(signal: TimerSignal) {
+async function sound(signal: TimerSignal, due: number) {
   const made = audio
   if (!made || !(await wake(made))) return
   try {
+    if (Date.now() - due > tooLate || document.visibilityState !== 'visible') {
+      sleepAfter(made, 0)
+      return
+    }
     const start = made.context.currentTime + 0.03
     for (const note of notes[signal]) ring(made.context, start + note.at, note)
     sleepAfter(made, Math.max(...notes[signal].map(({ at, length }) => at + length)))

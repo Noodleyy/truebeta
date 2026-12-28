@@ -3,7 +3,7 @@ import { clsx } from 'clsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
-import { restAfter, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
+import { restAfter, startedBy, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -22,7 +22,7 @@ import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { transitionWithin } from '../../ui/motion.ts'
 import { useBusy } from '../../ui/useBusy.ts'
-import { useDesktop } from '../../ui/useDesktop.ts'
+import { useDesktop, useShortPhone } from '../../ui/useDesktop.ts'
 import { useSave } from '../../ui/useSave.ts'
 import { ChooseFirst } from './ChooseFirst.tsx'
 import { ExerciseExtras } from './ExerciseExtras.tsx'
@@ -115,9 +115,12 @@ function SessionLogger({
   const { hold, logButton } = holdTimer
   const timer = useRestTimer()
   const desktop = useDesktop()
+  const shortPhone = useShortPhone()
   // Shown in the Session whose Set started it.
   const rest = timer?.sessionId === session.id ? timer : undefined
   const resting = rest !== undefined
+  // The dose and the button of the Hold timer make room, so that the check button stays in view.
+  const makeRoom = resting || shortPhone
   // The button that took the Set back is gone: the way to undo it is next.
   useEffect(() => {
     if (isTakenBack(removed)) undoButton.current?.focus()
@@ -265,15 +268,20 @@ function SessionLogger({
   const takeBack = () =>
     save(async () => {
       if (!logged) return
-      await takeBackSet(session.id, current.id, position.set)
-      setDraft(undefined)
-      onRemoved({
-        sessionExerciseId: current.id,
-        name: exercise.name,
-        index: position.set,
-        set: logged,
-        rest: takeRestTimerOf(session.id, current.id, position.set),
-      })
+      const store = async () => {
+        await takeBackSet(session.id, current.id, position.set)
+        setDraft(undefined)
+        onRemoved({
+          sessionExerciseId: current.id,
+          name: exercise.name,
+          index: position.set,
+          set: logged,
+          rest: takeRestTimerOf(session.id, current.id, position.set),
+        })
+      }
+      // Only the Set that started the rest takes the ring along.
+      const endsRest = startedBy(rest, session.id, current.id, position.set)
+      await (endsRest ? transitionWithin('rest-end', store) : store())
     })
 
   const addSet = () =>
@@ -316,7 +324,7 @@ function SessionLogger({
         lastTime={hint}
         lastRpe={last.rpe}
         measureType={measureType}
-        compact={resting}
+        compact={makeRoom}
       />
       <RestTimerRing timer={rest} onClose={() => logButton.current?.focus()} />
       {/* Outside the form: its sheets have forms of their own. */}
@@ -326,6 +334,7 @@ function SessionLogger({
         exercise={exercise}
         step={step}
         resting={resting}
+        checkButton={logButton}
       />
 
       <form
@@ -345,6 +354,7 @@ function SessionLogger({
           suggestion={suggestion}
           onChange={changeDraft}
           compact={resting}
+          holdBeside={makeRoom}
           holdButtonRef={holdTimer.startButton}
           holdTimer={
             measureType === 'seconds'

@@ -42,7 +42,7 @@ Buttons, cards, fields and messages have the slightly irregular outline of a cli
 - Mobile first: base styles target the phone, and `min-width` breakpoints widen from there.
 - Desktop layout starts at 1024 px, Tailwind's `lg` (64rem). Below it the app is one centred column; what it shows from there: see `docs/screens.md`.
 - A screen with a second column passes `aside` to `Screen` (20rem beside the column of 42rem), and `false` below 1024 px, so that its content stays mounted. `wideAside` makes it 24rem. It stands below the header; what lies above both columns goes in `above`. A `Sheet` inside `InPanel` is a section of that panel instead of a dialog, so one component serves both layouts.
-- What is only widths, columns or hover is CSS (`lg:`). React asks `useDesktop` (`src/ui/useDesktop.ts`) only where the content differs, and never swaps a screen on it: crossing 1024 px keeps the screen mounted.
+- What is only widths, columns or hover is CSS (`lg:`). React asks `useDesktop` (`src/ui/useDesktop.ts`) only where the content differs, and never swaps a screen on it: crossing 1024 px keeps the screen mounted. `useShortPhone`, beside it, does the same for the short screen of logging (`docs/screens.md`).
 - A screen that is a part of another, such as the summary beside History, takes its heading level and its document title from `PartContext` (`src/domain-ui/Screen.tsx`). The `<main>` is around the parts (`src/app/ListDetail.tsx`), so that neither part mounts anew at 1024 px.
 - Desktop styles of a screen also need the frame around it (`in-data-frame:`), which the iOS install screen does not have.
 - Touch targets are at least 44×44 CSS px.
@@ -112,6 +112,7 @@ value(t) = 1 − e^(−decay·t) × (cos(speed·t) + decay / speed × sin(speed�
 | Press on a row in a shared card | The shade only | |
 | Logged Set, and the check mark at the target of the Hold timer | Pops from 0.6 to full size | 480 ms spring |
 | Next Set | The number rolls up, the Rest timer grows in from 0.7, the rest glides | Glide 300 ms; number 150 ms out, 320 ms spring in; Rest timer 416 ms spring |
+| Rest timer leaves, on Skip rest, on Close and when its Set is taken back | Shrinks to 0.7 and fades, the rest glides | 150 ms leaving; glide 300 ms calm |
 | Next Exercise | Like a tab, from its side, without waiting for the pop | 200 ms calm |
 | List item added | Grows from 0.8 and fades in | 400 ms spring; fade 150 ms |
 | List item removed | Shrinks to 0.8 and fades out | 150 ms |

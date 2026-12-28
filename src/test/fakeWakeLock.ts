@@ -1,5 +1,5 @@
-import { act } from '@testing-library/react'
 import { vi } from 'vitest'
+import { setVisibility } from './setVisibility.ts'
 
 /** A browser that hands out wake locks and releases them when the app is hidden. */
 export function fakeWakeLock() {
@@ -19,13 +19,10 @@ export function fakeWakeLock() {
     return Promise.resolve(lock)
   })
   Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
-  const setVisibility = async (state: DocumentVisibilityState) => {
-    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
-    if (state === 'hidden') for (const lock of [...held]) await lock.release()
-    await act(async () => {
-      document.dispatchEvent(new Event('visibilitychange'))
-      await Promise.resolve()
-    })
+  const releaseAll = async () => {
+    for (const lock of [...held]) await lock.release()
   }
-  return { held, request, setVisibility }
+  const hideOrShow = (state: DocumentVisibilityState) =>
+    setVisibility(state, state === 'hidden' ? releaseAll : undefined)
+  return { held, request, setVisibility: hideOrShow }
 }
