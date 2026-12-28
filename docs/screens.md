@@ -107,9 +107,12 @@ On the logging screen, at any width:
 Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/issues/107).
 
 - Logging an empty Set starts the rest of its Prescription, also when the next Set is of another Exercise. Logging during a rest starts it again, and a Set without a rest stops it. The last empty Set of the Session starts none. Correcting a logged Set changes nothing.
-- It shows **large, in the middle** of the logging screen: a ring in the hold shape that fills as the rest passes, the time left inside it and **Skip rest** below it. It lies over nothing: the number, the Sets and the check button stay usable below it. Meanwhile the number is smaller, the dose, rest and "Last time" share one line, and the Added weight and note buttons are hidden.
+- It shows on the logging screen as a ring in the hold shape that fills as the rest passes, with the time left inside it and **Skip rest**. It lies over nothing: the number, the Sets and the check button stay usable below it. Meanwhile the number is smaller, the dose, rest and "Last time" share one line, and the Added weight and note buttons are hidden.
+- **Below 1024 px** it is one row: the words on the left, the ring in the middle with only the time in it, and Skip rest on the right, its icon above the word. Skip rest stays at the same place until the timer is gone. The ring takes the height that is left, between 7rem and 12rem and at most 46% of the row's width, so that it gives way first: from 640 px of app height the whole screen fits while resting. A very long name, two rows of Sets, the Undo message or larger text can still need a little scrolling; the check button stays in view then.
+- **From 1024 px** it is large, in the middle, with the words inside the ring and Skip rest below it.
 - With a range, both ends are written out ("min 1:30", "max 2:00"), the one being counted to in bold, with a line in the ring at the minimum. It counts down to the minimum, then shows "You can go" and counts down to the maximum. A single rest value ends there ("rest 1:30").
-- It ends quietly with **Rest done**, which stays until it is closed or a Set is logged. A screen reader hears that, also on another screen, and not the seconds.
+- It ends with **Rest done**, which stays until it is closed or a Set is logged. The button then says Close, and below 1024 px the ring holds a check mark. A screen reader hears "Rest done", also on another screen, and not the seconds. While the Timer signals switch is off it ends quietly.
+- With the switch on it gives the "go" signal at the minimum of a range and "finished" at the maximum or at a single rest value ([Timer signals](#timer-signals)). A range that starts at 0 gives no "go". During the 5 seconds to take position of a Hold timer it gives none.
 - Taking back the Set that started it stops it, and undoing brings it back.
 - It shows on the logging screen of its Session only (on desktop the sidebar card shows the time left on every screen), and keeps running elsewhere, also over a reload. Only its start is kept, on the device: nothing goes into the database or the Export file, and the time is worked out from the clock.
 - While it counts, the screen stays on, on every screen of the app, unless its Session is deleted. A device that refuses that has the same timer.
@@ -125,7 +128,18 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/is
 - At the target the whole screen takes the Routine colour, with a large check mark and the running time below it. It flashes once, not with reduced motion. A screen reader hears "Target reached", and not the seconds.
 - A tap anywhere stops it, as does Escape. Stopped before the target, the measured time is filled in (whole seconds, at least 1). After it, the target is filled in, and a button offers the measured time.
 - It never logs: only the check button does.
+- With the Timer signals switch on, it gives "go" after the 5 seconds to take position and "finished" at the target.
 - While it runs, the screen stays on. It is not kept over a reload.
+
+## Timer signals
+
+A bell, with a vibration where the browser can do it, for the athlete who does not watch the screen. Two kinds: **go** and **finished**. The switch is in [Settings](#settings).
+
+- Only when a timer gets there by itself: not on Skip rest, Close, logging or taking back a Set, or stopping or cancelling a Hold timer.
+- On every screen while the app is in view. A timer whose Session was deleted gives none.
+- Never late: nothing while the app is hidden, nothing on coming back or after a reload for a moment that has passed, and nothing more than 1 second late.
+- A browser gives sound only after a tap, so after a reload there is no sound before one.
+- What is on the screen and what a screen reader hears are the same with and without them.
 
 ## Finishing
 
@@ -186,7 +200,7 @@ A used Exercise or Routine can only be Archived, an unused one only deleted (a s
 
 ## Settings
 
-Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). An **Appearance** block chooses the Palette and the mode (`docs/colours.md`). A switch **Timer signals** follows Appearance, with "A sound when a rest or hold is over. Also vibrates in some browsers." It is off at first and kept on this device only, like the Palette: it is not in the database or the Export file. Turning it on gives the "finished" signal once, a bell with a vibration where the browser can do it, so that the athlete knows what to expect and can set the volume. The timers give no signal yet ([spec of v0.5.0](https://github.com/Noodleyy/truebeta/issues/62)). **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`. The Settings screen itself ends with "TrueBeta" and the version number.
+Shows short status lines for storage and offline use, and offers installing, and saving and opening a backup (`docs/export-format.md`). An **Appearance** block chooses the Palette and the mode (`docs/colours.md`). A switch **Timer signals** follows Appearance, with "A sound when a rest or hold is over. Also vibrates in some browsers." It is off at first and kept on this device only, like the Palette: it is not in the database or the Export file. Turning it on gives the "finished" signal once, a bell with a vibration where the browser can do it, so that the athlete knows what to expect and can set the volume. **About this app** opens from here: what the app is, that data stays on this device, and the version. See `docs/first-run-install-update.md`. The Settings screen itself ends with "TrueBeta" and the version number.
 
 From 1024 px it is two columns: storage, backup, installing and offline status, then Appearance and Timer signals, on the left, and the text of About this app with "TrueBeta" and the version below it on the right, in 20rem. It has no link to About and no back button. About this app keeps its own URL.
 
