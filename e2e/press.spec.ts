@@ -182,6 +182,9 @@ test.describe('with movement', () => {
         }
       })
       expect(await size(), name).toEqual(before)
+      await tab.evaluate((element) =>
+        element.getAnimations().forEach((animation) => animation.finish()),
+      )
       await release(page)
     }
   })
