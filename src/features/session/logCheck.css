@@ -1,0 +1,17 @@
+/*
+ * Below 1024 px the check button sticks above the tab bar. What gets the focus is scrolled clear of
+ * both: the page counts the room they take. The check button's row is 5rem at most.
+ */
+@media (width < 64rem) {
+  :root:has([data-log='check']) {
+    --log-check-room: 5rem;
+
+    scroll-padding-bottom: calc(var(--tab-bar-height) + var(--log-check-room));
+  }
+
+  /* What lies in that room itself is in view already: the focus on it must not scroll the page. */
+  [data-log='check'] button,
+  :root:has([data-log='check']) [data-tab-bar] a {
+    scroll-margin-bottom: calc(-1 * (var(--tab-bar-height) + var(--log-check-room)));
+  }
+}

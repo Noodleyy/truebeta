@@ -302,6 +302,13 @@
   }
 }
 
+/* The height of the tab bar, for what sticks above it. Its links are 3.5rem, plus its border. */
+@layer base {
+  :root {
+    --tab-bar-height: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+  }
+}
+
 @layer base {
   [data-routine-colour='1'] {
     --routine-fill: var(--color-routine-1-fill);
