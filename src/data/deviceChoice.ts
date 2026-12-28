@@ -28,7 +28,7 @@ export function deviceChoice<T extends string>(key: string, values: readonly [T,
     for (const listener of listeners) listener()
   }
 
-  return { read, choose, use: () => useSyncExternalStore(onDeviceChoice, read) }
+  return { read, choose, useValue: () => useSyncExternalStore(onDeviceChoice, read) }
 }
 
 /** Calls `listener` after any choice. Returns how to stop. */

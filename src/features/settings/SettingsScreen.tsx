@@ -132,14 +132,14 @@ function Appearance() {
 }
 
 function TimerSignals() {
-  const [on, turn] = useTimerSignals()
+  const [on, setOn] = useTimerSignals()
   return (
     <Switch
       className={cardClass()}
       label="Timer signals"
       explanation="A sound when a rest or hold is over. Also vibrates in some browsers."
       checked={on}
-      onChange={turn}
+      onChange={setOn}
     />
   )
 }

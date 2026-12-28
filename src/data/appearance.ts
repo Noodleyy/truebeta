@@ -14,5 +14,5 @@ export const readPalette = palette.read
 export const readMode = mode.read
 export const choosePalette = palette.choose
 export const chooseMode = mode.choose
-export const usePalette = palette.use
-export const useMode = mode.use
+export const usePalette = palette.useValue
+export const useMode = mode.useValue

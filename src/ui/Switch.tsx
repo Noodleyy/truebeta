@@ -44,7 +44,7 @@ export function Switch({
         onChange={(event) => onChange(event.target.checked)}
         aria-labelledby={labelId}
         aria-describedby={explanation ? explanationId : undefined}
-        className="flex h-7 w-12 shrink-0 appearance-none items-center rounded-full border-2 border-edge bg-fill px-0.5 outline-offset-2 before:rounded-full before:border-10 before:border-edge checked:border-accent checked:bg-accent checked:before:ml-auto checked:before:border-on-accent"
+        className="flex h-7 w-12 shrink-0 appearance-none items-center rounded-full border-2 border-edge bg-fill px-0.5 outline-offset-2 before:rounded-full before:border-[0.625rem] before:border-edge checked:border-accent checked:bg-accent checked:before:ml-auto checked:before:border-on-accent"
       />
     </label>
   )

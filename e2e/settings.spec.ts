@@ -37,3 +37,18 @@ test('Timer signals stay on after a reload', async ({ page, expectScreen }) => {
   await expectScreen('Settings')
   await expect(timerSignals).toBeChecked()
 })
+
+test('the switch shows its state when colours are forced', async ({ page, expectScreen }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto('/settings')
+  await expectScreen('Settings')
+  const timerSignals = page.getByRole('switch', { name: 'Timer signals' })
+  const off = await timerSignals.screenshot()
+
+  await timerSignals.check()
+  // Away, so that no hover shade and no focus outline make the difference.
+  await timerSignals.blur()
+  await page.mouse.move(0, 0)
+
+  expect((await timerSignals.screenshot()).equals(off)).toBe(false)
+})
