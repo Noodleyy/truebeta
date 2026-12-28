@@ -67,6 +67,7 @@ One Exercise fills the screen:
 - One large number with minus and plus. It can also be typed. No unit stands under it: its accessible name has it. An Exercise without a Prescription and without history therefore shows none.
 - The Sets as circles: a logged Set shows its value, an empty one its number. Tapping one selects it for editing; a plus adds a Set.
 - Added weight, Progression step, RPE and a note on this Exercise as buttons that open a sheet.
+- An Exercise that does not use Added weight (*Editing*) has no button for it, and a new Session exercise of it starts without a weight, whatever last time or the Prescription says: on starting a Routine, on adding and on swapping. A Session exercise that already holds an Added weight keeps its button, also when an old Session is edited, so that it can be seen and taken off. The button goes once the weight is taken off, and the focus goes to the check button.
 - RPE is optional: a whole number from 1 to 10. Choosing one closes the sheet, which can also clear it again. The "last time" hint shows last time's RPE beside its value, such as "Last time: 8 reps · RPE 7".
 - One main check button. It logs the Set and moves to the next empty Set, then to the next Exercise, then to the summary.
 - A logged Set that is selected can be taken back with a button beside the check button. Its place stays, empty, and the rest of the Exercise stays as it was. There is no question first: a short message offers to undo it, until a Set is logged or that Exercise is swapped. Removing and taking back share that message, so it holds the last one only.
@@ -154,7 +155,7 @@ A list of Sessions, newest first, each a card of its own: Routine icon, name and
 
 - **Routine**: name, icon, colour, and its Prescriptions in order. A Prescription is edited in a sheet, with minus and plus for both ends of each range. Added weight (kg, steps of 0.5) and rest (seconds, steps of 15) can also be typed and may be left empty, as may the four-digit tempo.
 - **Exercise**: name, Measure type as two large choices (Reps or Seconds, only while it has not been logged), and an optional Progression ladder. A step that a Routine or Session holds can be renamed and moved, but not removed.
-- **Uses added weight** is a switch in the sheet of a Prescription, above the Added weight field, on for a new Exercise. It belongs to the Exercise: it holds in every Routine and is stored at once, not with the Routine. Off hides the field. The planned Added weight stays, unused, in the Routine and shows again when the switch goes on; what was typed and cannot be stored counts as not typed. History, the summary and the Progress charts do not look at the switch.
+- **Uses added weight** is a switch in the sheet of a Prescription, above the Added weight field, on for a new Exercise. It belongs to the Exercise: it holds in every Routine and is stored at once, not with the Routine. Off hides the field, and the button on the logging screen (*Logging a Session*). The planned Added weight stays, unused, in the Routine and shows again when the switch goes on; what was typed and cannot be stored counts as not typed. History, the summary and the Progress charts do not look at the switch.
 
 ### Editing a Routine on desktop
 

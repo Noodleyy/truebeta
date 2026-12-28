@@ -326,6 +326,7 @@ function SessionLogger({
         exercise={exercise}
         step={step}
         resting={resting}
+        checkButton={logButton}
       />
 
       <form

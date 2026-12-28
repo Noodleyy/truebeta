@@ -1,8 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { db } from './db.ts'
 import { putAway, restoreSession } from './archive.ts'
-import { createExercise } from './exercises.ts'
-import { deleteSession, lastTimes, logSet, startSession } from './sessions.ts'
+import { createExercise, setUsesAddedWeight } from './exercises.ts'
+import {
+  addSessionExercise,
+  deleteSession,
+  lastTimes,
+  logSet,
+  setAddedWeight,
+  startSession,
+  swapSessionExercise,
+} from './sessions.ts'
 import type { Prescription, Routine } from './routines.ts'
 
 const prescription = (exerciseId: string): Prescription => ({
@@ -107,5 +115,52 @@ describe('a deleted Session', () => {
 
     await restoreSession(id)
     expect(await db.sessions.get(id)).toMatchObject({ ...before, deletedAt: null })
+  })
+})
+
+describe('a new Session exercise of an Exercise that does not use Added weight', () => {
+  /** A Pull-up last done with 10 kg, and planned with 5 kg. */
+  async function weightedPullUp() {
+    const { id } = await createExercise({ name: 'Pull-up', measureType: 'reps' })
+    const last = await session(1, [[id, [3]]])
+    await setAddedWeight(last.id, last.exercises[0]!.id, 10)
+    const routine = {
+      id: crypto.randomUUID(),
+      prescriptions: [{ ...prescription(id), addedWeight: { min: 5, max: 5 } }],
+    } as Routine
+    vi.setSystemTime(new Date(2026, 2, 2))
+    return { id, routine, last }
+  }
+
+  const stored = async (sessionId: string) => (await db.sessions.get(sessionId))!.exercises
+
+  it('starts without it on starting a Routine, adding and swapping', async () => {
+    const { id, routine, last } = await weightedPullUp()
+    await setUsesAddedWeight(id, false)
+
+    const started = await startSession(routine)
+    await addSessionExercise(started.id, id)
+    await swapSessionExercise(started.id, started.exercises[0]!.id, id)
+
+    expect((await stored(started.id)).map((each) => each.addedWeight)).toEqual([
+      undefined,
+      undefined,
+    ])
+    // What was recorded stays.
+    expect((await stored(last.id))[0]!.addedWeight).toBe(10)
+  })
+
+  it('starts without the planned one too, and with it again once it is used', async () => {
+    const { id } = await createExercise({ name: 'Front lever', measureType: 'reps' })
+    const routine = {
+      id: crypto.randomUUID(),
+      prescriptions: [{ ...prescription(id), addedWeight: { min: 5, max: 5 } }],
+    } as Routine
+    await setUsesAddedWeight(id, false)
+    expect((await startSession(routine)).exercises[0]!.addedWeight).toBeUndefined()
+
+    await setUsesAddedWeight(id, true)
+
+    expect((await startSession(routine)).exercises[0]!.addedWeight).toBe(5)
   })
 })
