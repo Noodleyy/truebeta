@@ -106,9 +106,11 @@ On the logging screen, at any width:
 Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/issues/107).
 
 - Logging an empty Set starts the rest of its Prescription, also when the next Set is of another Exercise. Logging during a rest starts it again, and a Set without a rest stops it. The last empty Set of the Session starts none. Correcting a logged Set changes nothing.
-- It shows **large, in the middle** of the logging screen: a ring in the hold shape that fills as the rest passes, the time left inside it and **Skip rest** below it. It lies over nothing: the number, the Sets and the check button stay usable below it. Meanwhile the number is smaller, the dose, rest and "Last time" share one line, and the Added weight and note buttons are hidden.
+- It shows on the logging screen as a ring in the hold shape that fills as the rest passes, with the time left inside it and **Skip rest**. It lies over nothing: the number, the Sets and the check button stay usable below it. Meanwhile the number is smaller, the dose, rest and "Last time" share one line, and the Added weight and note buttons are hidden.
+- **Below 1024 px** it is one row: the words on the left, the ring in the middle with only the time in it, and Skip rest on the right, its icon above the word. Skip rest stays at the same place until the timer is gone. The ring takes the height that is left, between 7rem and 12rem and at most 46% of the row's width, so that it gives way first: from 640 px of app height the whole screen fits while resting. A very long name, two rows of Sets, the Undo message or larger text can still need a little scrolling; the check button stays in view then.
+- **From 1024 px** it is large, in the middle, with the words inside the ring and Skip rest below it.
 - With a range, both ends are written out ("min 1:30", "max 2:00"), the one being counted to in bold, with a line in the ring at the minimum. It counts down to the minimum, then shows "You can go" and counts down to the maximum. A single rest value ends there ("rest 1:30").
-- It ends with **Rest done**, which stays until it is closed or a Set is logged. A screen reader hears that, also on another screen, and not the seconds. While the Timer signals switch is off it ends quietly.
+- It ends with **Rest done**, which stays until it is closed or a Set is logged. The button then says Close, and below 1024 px the ring holds a check mark. A screen reader hears "Rest done", also on another screen, and not the seconds. While the Timer signals switch is off it ends quietly.
 - With the switch on it gives the "go" signal at the minimum of a range and "finished" at the maximum or at a single rest value ([Timer signals](#timer-signals)). A range that starts at 0 gives no "go". During the 5 seconds to take position of a Hold timer it gives none.
 - Taking back the Set that started it stops it, and undoing brings it back.
 - It shows on the logging screen of its Session only (on desktop the sidebar card shows the time left on every screen), and keeps running elsewhere, also over a reload. Only its start is kept, on the device: nothing goes into the database or the Export file, and the time is worked out from the clock.
@@ -166,6 +168,7 @@ A list of Sessions, newest first, each a card of its own: Routine icon, name and
 
 - **Routine**: name, icon, colour, and its Prescriptions in order. A Prescription is edited in a sheet, with minus and plus for both ends of each range. Added weight (kg, steps of 0.5) and rest (seconds, steps of 15) can also be typed and may be left empty, as may the four-digit tempo.
 - **Exercise**: name, Measure type as two large choices (Reps or Seconds, only while it has not been logged), and an optional Progression ladder. A step that a Routine or Session holds can be renamed and moved, but not removed.
+- **Uses added weight** is a switch in the sheet of a Prescription, above the Added weight field, on for a new Exercise. It belongs to the Exercise: it holds in every Routine and is stored at once, not with the Routine. Off hides the field. The planned Added weight stays, unused, in the Routine and shows again when the switch goes on; what was typed and cannot be stored counts as not typed. History, the summary and the Progress charts do not look at the switch.
 
 ### Editing a Routine on desktop
 
@@ -173,7 +176,7 @@ Decided in [the Routine editor and Settings](https://github.com/Noodleyy/truebet
 
 - The main column holds the name, the icon button, the list of Exercises, "Add exercise" and "Save routine". "Archive routine" or "Delete routine" stays in the header. All three have their word.
 - The panel shows one thing at a time: a Prescription with its Progression ladder below it, the icon and colour, or choosing and creating an Exercise. When nothing was chosen it is the first Exercise, and in a Routine without Exercises the choice list. Adding an Exercise opens its Prescription. The row of an open Prescription is marked.
-- There is no "Done": a change goes into the draft at once, and "Save routine" stores it. A typed Exercise name is stored when its field is left, and the ladder at once.
+- There is no "Done": a change goes into the draft at once, and "Save routine" stores it. A typed Exercise name is stored when its field is left, the ladder and "Uses added weight" at once.
 - While something typed cannot be stored, such as a range that ends below its start, the panel stays on that Prescription: choosing something else or saving shows what is wrong. Removing the Prescription still works.
 - Rows are dragged to reorder, with a grab cursor and a hover.
 - Choosing a row moves the focus to the panel, and Escape brings it back to the row.
