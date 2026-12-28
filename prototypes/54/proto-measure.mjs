@@ -1,10 +1,11 @@
 import { firefox, chromium } from '@playwright/test'
 const out = process.argv[2]
-const base = 'http://127.0.0.1:4654'
+const base = process.argv[3] ?? 'http://127.0.0.1:4654'
 const cases = []
-for (const variant of 'ABC') for (const c of [{}, { text: '130%' }, { name: 'long' }, { height: 700 }, { height: 560 }, {height: 360}]) cases.push({ variant, height: 640, rest: 'running', ...c })
-for (const measure of ['reps', 'seconds']) for (const height of [640, 700, 780]) for (const width of [412, 360]) cases.push({ variant: 'A', rest: 'none', measure, height, width })
-cases.push({ variant: 'A', height: 640, rest: 'none', text: '130%' }, { variant: 'A', height: 640, rest: 'none', measure: 'seconds', idle: 'as now' })
+const a = { variant: 'A', height: 640, rest: 'running' }
+for (const height of [850, 780, 700, 640, 560]) cases.push({ ...a, height }, { ...a, height, width: 360 })
+cases.push({ ...a, name: 'long' }, { ...a, sets: 8 }, { ...a, undo: 1 }, { ...a, text: '130%' }, { ...a, measure: 'seconds' }, { ...a, rest: 'nearly', wait: 11 }, { ...a, rest: 'range over', wait: 11 })
+for (const measure of ['reps', 'seconds']) cases.push({ ...a, rest: 'none', measure })
 async function run(type, name) {
   const browser = await type.launch()
   const lines = []
