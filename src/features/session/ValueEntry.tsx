@@ -76,12 +76,6 @@ export function ValueEntry({
         {/* Beside the number while resting, so that the check button stays in view. */}
         {compact && start}
       </div>
-      {/* The field's own name says it to a screen reader. */}
-      {!compact && (
-        <p aria-hidden data-log="unit" className="-mt-3 text-muted">
-          {label.toLowerCase()}
-        </p>
-      )}
       {((!compact && start) || measured !== undefined) && (
         <div data-log="hold" className="flex flex-wrap justify-center gap-2">
           {!compact && start}

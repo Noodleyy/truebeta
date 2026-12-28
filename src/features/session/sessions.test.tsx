@@ -92,7 +92,9 @@ describe('the number', () => {
     await click(user, 'Decrease reps')
     await check(user)
     await circle('Set 1, 6 reps')
-    expect(screen.getByText('reps')).toBeDefined()
+    // The unit is not shown, but the number keeps it in its name.
+    expect(screen.queryByText('reps')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Reps' })).toBe(number())
     expect(number().value).toBe('5')
 
     await type(user, '12')
