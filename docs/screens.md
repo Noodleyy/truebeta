@@ -75,6 +75,8 @@ One Exercise fills the screen:
 - An added Exercise has no Prescription, so it starts with one empty Set. Swapping keeps what was already logged or noted for the old Exercise and puts the new one after it. Removing takes the logged Sets and note along, and can be undone from a short message until the next Set is logged.
 - A Session without Exercises, such as an empty one, opens with choosing an Exercise.
 
+**On a short screen** (below 1024 px wide and up to 45rem, that is 720 px, high) the dose, rest and "Last time" share one line also while not resting, and the button of the Hold timer stands beside the number, so that every button is in view. With a very long name, two rows of Sets, the Undo message or larger text the page may scroll.
+
 Below 1024 px the check button stays in view above the tab bar, also when the page has to scroll, and what gets the focus is scrolled clear of it.
 
 The large number is a **suggestion**: last time's value for the same Set, otherwise last time's final Set, otherwise the lower bound of the prescribed range. "Last time" is the latest earlier Session in which something of this Exercise was logged; a Session where nothing of it was logged does not count. The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/truebeta-archive/issues/9), where the field was shown empty.
@@ -121,7 +123,7 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/is
 
 Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/issues/107).
 
-- An Exercise with Hold time as its Measure type has a button to start it, below the number, and beside it while the Rest timer shows. The number can still be typed.
+- An Exercise with Hold time as its Measure type has a button to start it, below the number, and beside it while the Rest timer shows or on a short screen. The number can still be typed.
 - The large number is the **target**: it can be changed before the start. Without a number that can be logged it does not start.
 - One tap starts **5 seconds** to take position, over the whole screen. A tap cancels, which changes nothing, also not a running rest.
 - Then it counts up in large digits, from 1024 px large enough to read across a room, and a running Rest timer ends.
