@@ -69,7 +69,8 @@ foreach ($name in $newApps.Values) {
   } else {
     Write-Host "Creating $name."
     # Without --source the app is not tied to a repository.
-    Invoke-Az staticwebapp create --name $name --resource-group $group --location westeurope `
+    # The dev app's region: Azure can refuse new apps in a region, as it did in West Europe.
+    Invoke-Az staticwebapp create --name $name --resource-group $group --location $dev.location `
       --sku Free --output none
   }
 }

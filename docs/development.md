@@ -49,7 +49,7 @@ Run the setup script, which is safe to run again:
 powershell -ExecutionPolicy RemoteSigned -File hosting/setup-azure.ps1
 ```
 
-It offers to install the Azure CLI, has you sign in, finds the resource group of the dev app and creates the apps of the three previews and of `proto` there (plan Free, West Europe). It stores their tokens in the user environment variables `AZURE_SWA_TOKEN_PREVIEW1` to `3` and `AZURE_SWA_TOKEN_PROTO` without printing them, offers to remove the dev token from the PC (GitHub Actions keeps its secret), and prints each app's default address for the DNS records. Then:
+It offers to install the Azure CLI, has you sign in, finds the resource group of the dev app and creates the apps of the three previews and of `proto` there (plan Free, in the dev app's region). It stores their tokens in the user environment variables `AZURE_SWA_TOKEN_PREVIEW1` to `3` and `AZURE_SWA_TOKEN_PROTO` without printing them, offers to remove the dev token from the PC (GitHub Actions keeps its secret), and prints each app's default address for the DNS records. Then:
 
 1. Add the DNS records, and each name as a custom domain of its app (Azure portal, the Static Web App, *Custom domains*), `dev.` included.
 2. Delete the old preview environments of the dev app, such as `tryout` (*Environments*).

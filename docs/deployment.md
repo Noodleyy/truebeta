@@ -83,6 +83,7 @@ Each address is a Static Web App of its own, deployed to its production environm
 - A build for one of these sites is the live one with another name and icon (`hosting/icons/`), from the Vite modes `azure-dev` and `azure-preview1` to `3`. In place of `_headers` and `_redirects` it has a `staticwebapp.config.json`, generated from `security-headers.ts`: the same headers, the fallback to `index.html` (not for a missing file in `assets/`), and long caching for `assets/` only.
 - A prototype gets that file with the headers only, and without the CSP, because its scripts are inside its HTML. The deploy adds the links to the icons of `hosting/icons/proto/`.
 - The Free plan allows 10 apps per subscription and 2 custom domains per app. These are 5 apps.
+- The new apps are in the region of the dev app, East US 2: Azure refused new ones in West Europe. The region does not hold the static files, which are served from around the world.
 - **Each app has a deployment token of its own.** A PC holds those of the previews and of `proto`, not the dev one, and `npm run deploy:dev` knows no other address. So the dev site cannot be deployed to from a PC.
 
 ### Claims on the previews and `proto`
