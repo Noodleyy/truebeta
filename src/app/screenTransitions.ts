@@ -22,8 +22,8 @@ window.addEventListener('popstate', (event) => {
 })
 
 /** Longer than Firefox on Android takes to fade its scrollbar away: 450 ms still, 300 ms fading. */
-const scrollbarHidden = 1500
-let showScrollbar: ReturnType<typeof setTimeout> | undefined
+const scrollbarHiddenMs = 1500
+let showScrollbarTimer: ReturnType<typeof setTimeout> | undefined
 
 /**
  * Firefox on Android shows the scrollbar of the page whenever the height that can be scrolled
@@ -31,9 +31,9 @@ let showScrollbar: ReturnType<typeof setTimeout> | undefined
  */
 function hideScrollbar() {
   const root = document.documentElement
-  clearTimeout(showScrollbar)
+  clearTimeout(showScrollbarTimer)
   root.dataset.newScreen = ''
-  showScrollbar = setTimeout(() => delete root.dataset.newScreen, scrollbarHidden)
+  showScrollbarTimer = setTimeout(() => delete root.dataset.newScreen, scrollbarHiddenMs)
 }
 
 export function connectScreenTransitions(router: Router) {

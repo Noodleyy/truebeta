@@ -217,10 +217,13 @@ test('the scrollbar of a touch screen is not seen when a tab is tapped', async (
   const colour = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).scrollbarColor)
 
-  await tab(page, 'History').tap()
-  await expect(heading(page, 'History')).toBeVisible()
+  for (const name of ['History', 'Progress', 'Home']) {
+    await tab(page, name).tap()
 
-  expect(await colour()).toBe('rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)')
-  // It is back for the athlete's own scrolling.
-  await expect.poll(colour).toBe('auto')
+    // At once: it is only so for a moment.
+    expect(await colour(), name).toBe('rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)')
+    await expect(heading(page, name)).toBeVisible()
+    // It is back for the athlete's own scrolling.
+    await expect.poll(colour, name).toBe('auto')
+  }
 })
