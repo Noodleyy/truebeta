@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { make } from './lib.mjs'
+import {
+  write,
+  readBytes,
+  withDerivedGuids,
+  derived,
+  cut,
+  gather,
+  toText,
+  toBytes,
+} from './format.mjs'
+const pick = ({ exercises, routines, sessions }) => ({ exercises, routines, sessions })
+const round = async (d, derive) => {
+  const b = await write(d, { derive, expires: 1234567890 }),
+    r = await readBytes(toBytes(toText(b)))
+  assert.equal(r.expires, 1234567890)
+  assert.deepEqual(pick(r), pick(d))
+  return b
+}
+// RFC 9562 example: v5 of the DNS namespace and www.example.com is with a name, so test the shape with node's own
+assert.match(
+  await derived('6ba7b810-9dad-11d1-80b4-00c04fd430c8', 1),
+  /^[0-9a-f-]{14}5[0-9a-f]{3}-[89ab]/,
+)
+const fixture = pick(JSON.parse(readFileSync(process.argv[2], 'utf8')))
+await round(fixture, false)
+await round(fixture, true)
+await round(await withDerivedGuids(fixture), true)
+// Awkward records: everything the app can make that the generator does not.
+let s = 7
+const r = () => (s = (s * 16807) % 2147483647) / 2147483647,
+  int = (a, b) => a + Math.floor(r() * (b - a + 1))
+for (let seed = 1; seed <= 40; seed++) {
+  let d = make(seed, 25)
+  const mode = seed % 2 === 0
+  if (mode) d = await withDerivedGuids(d)
+  for (const x of [...d.exercises, ...d.routines, ...d.sessions]) {
+    if (r() < 0.1) {
+      x.deletedAt = x.updatedAt
+    }
+    if (r() < 0.2) x.updatedAt += int(1, 1e9)
+  }
+  for (const x of [...d.exercises, ...d.routines]) if (r() < 0.2) x.archived = r() < 0.7
+  for (const e of d.exercises) {
+    if (e.ladder && r() < 0.3) e.ladder.splice(int(0, 4), 1)
+    if (r() < 0.1) e.ladder ??= []
+    if (r() < 0.2) e.measureType = 'reps'
+  }
+  for (const R of d.routines) {
+    if (r() < 0.3) R.prescriptions.reverse()
+    if (r() < 0.3) R.prescriptions.splice(1, 1)
+  }
+  for (const S of d.sessions) {
+    if (r() < 0.2) {
+      S.routineId = null
+      S.prescriptions = []
+      for (const x of S.exercises) delete x.prescriptionId
+    }
+    if (r() < 0.2) S.exercises.splice(int(0, 3), 1)
+    if (r() < 0.2)
+      S.exercises.splice(int(0, 3), 0, {
+        id: crypto.randomUUID(),
+        exerciseId: d.exercises[int(0, 19)].id,
+        sets: [null, { measureType: 'seconds', value: 0 }, { measureType: 'reps', value: 3 }],
+        addedWeight: 0.1 + r(),
+        note: '',
+      })
+    if (r() < 0.1) S.exercises.reverse()
+    if (r() < 0.1) S.prescriptions[0] && (S.prescriptions[0].addedWeight = { min: 0, max: 0 })
+    if (r() < 0.1) S.exercises = []
+    if (r() < 0.1) S.note = 'Ünï “quotes” \\ 🧗 "x"\n'
+    for (const x of S.exercises) {
+      if (r() < 0.1) delete x.addedWeight
+      if (r() < 0.1) delete x.step
+      if (r() < 0.05) x.addedWeight = 0
+      if (r() < 0.05) x.prescriptionId = crypto.randomUUID()
+    }
+  }
+  await round(d, true)
+  await round(d, false)
+  // without the Exercises and Routines, as a part that assumes them
+  await round({ exercises: [], routines: [], sessions: d.sessions }, true)
+  await round({ exercises: [], routines: [], sessions: d.sessions }, false)
+  const sec = JSON.parse(JSON.stringify(d), (k, v) =>
+    /At$/.test(k) && v ? Math.round(v / 1000) * 1000 : v,
+  )
+  await round(sec, mode)
+}
+// damage: every cut and a flipped character are noticed
+const whole = await write(make(1, 13), { derive: false, expires: 5e9 % 2 ** 32 })
+const text = toText(whole)
+for (const n of [1, 2, 3, 10, 1000])
+  await assert.rejects(
+    readBytes(toBytes(text.slice(0, -n).slice(0, Math.floor((text.length - n) / 4) * 4))),
+  )
+await assert.rejects(
+  readBytes(toBytes(text.slice(0, 500) + (text[500] === 'A' ? 'B' : 'A') + text.slice(501))),
+)
+// parts
+const parts = await cut(whole, 2000 - 32)
+assert(parts.every((p) => toText(p).length <= 1968))
+let g = await gather([...parts].reverse().concat(parts[1]))
+assert.deepEqual(await readBytes(g.sets[0].whole), await readBytes(whole))
+g = await gather(parts.filter((_, i) => i !== 1))
+assert.deepEqual(g.sets[0].missing, [2])
+assert.equal(g.sets[0].whole, undefined)
+g = await gather([...parts, ...(await cut(await write(make(2, 13), { derive: false }), 1968))])
+assert.equal(g.sets.length, 2)
+g = await gather(parts, 4e9)
+assert.equal(g.refused.length, parts.length)
+assert.equal(g.refused[0], 'expired')
+g = await gather([parts[0].subarray(0, 900)])
+assert.deepEqual(g.refused, ['damaged'])
+console.log(
+  'all round trips are the same; cut, changed, missing, double and expired parts are noticed',
+)

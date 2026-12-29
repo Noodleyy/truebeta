@@ -1,0 +1,48 @@
+# How long a URL Windows passes to the program that opens it. For ticket 102.
+# powershell -File windows-open.ps1 -Dir <an empty folder> -Node <full path of node.exe>
+param([string]$Dir, [string]$Node)
+Set-Content (Join-Path $Dir 'record.mjs') -Encoding ascii -Value @'
+import { appendFileSync } from 'node:fs'
+const [, , out, url = ''] = process.argv
+appendFileSync(out, url.length + ' characters, end ' + url.slice(-6))
+'@
+# A private hive (RegLoadAppKey) holds the handler, so nothing in the user's registry changes,
+# and the scheme is one that no program has, so no browser can open.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Sh {
+  [DllImport("advapi32.dll", CharSet=CharSet.Unicode)] public static extern int RegLoadAppKey(string f, out IntPtr h, int sam, int opt, int res);
+  [DllImport("advapi32.dll", CharSet=CharSet.Unicode)] public static extern int RegCreateKeyEx(IntPtr h, string s, int r, string c, int o, int sam, IntPtr sa, out IntPtr k, out int d);
+  [DllImport("advapi32.dll", CharSet=CharSet.Unicode)] public static extern int RegSetValueEx(IntPtr h, string n, int r, int t, string v, int cb);
+  [DllImport("advapi32.dll")] public static extern int RegCloseKey(IntPtr h);
+  [DllImport("kernel32.dll")] public static extern uint WaitForSingleObject(IntPtr h, uint ms);
+  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  public struct SEI { public int cbSize; public uint fMask; public IntPtr hwnd; public string lpVerb; public string lpFile; public string lpParameters; public string lpDirectory; public int nShow; public IntPtr hInstApp; public IntPtr lpIDList; public string lpClass; public IntPtr hkeyClass; public uint dwHotKey; public IntPtr hIcon; public IntPtr hProcess; }
+  [DllImport("shell32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern bool ShellExecuteEx(ref SEI s);
+  public static void Set(IntPtr root, string sub, string name, string v) { IntPtr k; int d; int e = RegCreateKeyEx(root, sub, 0, null, 0, 0xF003F, IntPtr.Zero, out k, out d); if (e != 0) throw new Exception("create " + e); RegSetValueEx(k, name, 0, 1, v, (v.Length + 1) * 2); RegCloseKey(k); }
+  public static string Open(IntPtr cls, string url) {
+    var s = new SEI(); s.cbSize = Marshal.SizeOf(typeof(SEI)); s.fMask = 0x3 | 0x400 | 0x100 | 0x40; s.lpVerb = "open"; s.lpFile = url; s.nShow = 0; s.hkeyClass = cls;
+    bool ok = ShellExecuteEx(ref s); int err = Marshal.GetLastWin32Error();
+    if (s.hProcess != IntPtr.Zero) { WaitForSingleObject(s.hProcess, 15000); CloseHandle(s.hProcess); }
+    return ok ? "ok" : "error " + err;
+  }
+}
+'@
+$hive = Join-Path $Dir 'class.hiv'; $log = Join-Path $Dir 'log.txt'
+$h = [IntPtr]::Zero
+$e = [Sh]::RegLoadAppKey($hive, [ref]$h, 0xF003F, 0, 0); "load $e"
+[Sh]::Set($h, 'cls', 'URL Protocol', '')
+[Sh]::Set($h, 'cls\shell\open\command', '', "`"$Node`" `"$(Join-Path $Dir 'record.mjs')`" `"$log`" `"%1`"")
+$k = [IntPtr]::Zero; $d = 0
+[void][Sh]::RegCreateKeyEx($h, 'cls', 0, $null, 0, 0xF003F, [IntPtr]::Zero, [ref]$k, [ref]$d)
+foreach ($n in 2000, 2048, 2081, 2084, 4096, 8192, 16000, 32000, 32500, 32700) {
+  $prefix = 'tb102test://x/r#'
+  $url = $prefix + ('A' * ($n - $prefix.Length - 6)) + 'ENDEND'
+  if (Test-Path $log) { Remove-Item $log }
+  $r = [Sh]::Open($k, $url)
+  $got = if (Test-Path $log) { (Get-Content $log -Raw).Trim() } else { 'nothing started' }
+  "$n  $r  $got"
+}
+[void][Sh]::RegCloseKey($k); [void][Sh]::RegCloseKey($h)

@@ -1,0 +1,491 @@
+// Throwaway, for ticket 102: the simple compact format with a writer AND a reader.
+// Runs in Node 26 and in a browser: only CompressionStream, crypto.subtle and typed arrays.
+//
+// A link is: address + base64url(bytes). The bytes:
+//   0      version 1, plus 32 for a part of a set, 64 if GUIDs inside records travel, 128 for times
+//          in whole seconds
+//   1-4    the moment it expires, in seconds
+//   5-8    check: the first 4 bytes of the SHA-256 of the bytes from 9 on. Finds a cut link.
+//   9-12   number of own and of foreign GUIDs, 2 bytes each
+//   13-    the GUIDs, 16 bytes each, then the records: JSON arrays without field names, deflate-raw
+const EPOCH = Date.UTC(2026, 0, 1)
+const icons = ['power', 'strength', 'flexibility', 'endurance', 'climbing', 'favourite']
+
+// ---------- bytes ----------
+export const toText = (bytes) => {
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(s).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
+export const toBytes = (text) =>
+  Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
+const through = async (bytes, stream) =>
+  new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())
+const deflate = (bytes) => through(bytes, new CompressionStream('deflate-raw'))
+const inflate = (bytes) => through(bytes, new DecompressionStream('deflate-raw'))
+const join = (...all) => {
+  const out = new Uint8Array(all.reduce((n, each) => n + each.length, 0))
+  let at = 0
+  for (const each of all) {
+    out.set(each, at)
+    at += each.length
+  }
+  return out
+}
+const number = (value, size) =>
+  Uint8Array.from({ length: size }, (_, i) => Math.floor(value / 256 ** (size - 1 - i)) % 256)
+const read = (bytes, at, size) =>
+  bytes.subarray(at, at + size).reduce((value, byte) => value * 256 + byte, 0)
+const check = async (bytes) =>
+  new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).subarray(0, 4)
+
+// ---------- GUIDs ----------
+const hex = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'))
+const guidText = (b) => {
+  const h = Array.from(b, (x) => hex[x]).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+const guidBytes = (id) => {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) throw new Error(`Not a GUID: ${id}`)
+  return Uint8Array.from(id.replaceAll('-', '').match(/../g), (x) => parseInt(x, 16))
+}
+/** UUID version 5 (RFC 9562): the GUID that belongs to a number within a record. */
+export async function derived(owner, n) {
+  const name = new TextEncoder().encode(String(n))
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-1', join(guidBytes(owner), name)))
+  hash[6] = (hash[6] & 0x0f) | 0x50
+  hash[8] = (hash[8] & 0x3f) | 0x80
+  return guidText(hash.subarray(0, 16))
+}
+
+/** The same data as if the app had made every GUID inside a record from that record's GUID. */
+export async function withDerivedGuids(data) {
+  const map = new Map()
+  const add = async (owner, list) => {
+    for (const [i, each] of (list ?? []).entries()) map.set(each.id, await derived(owner, i + 1))
+  }
+  for (const e of data.exercises) await add(e.id, e.ladder)
+  for (const r of data.routines) await add(r.id, r.prescriptions)
+  for (const s of data.sessions) await add(s.id, s.exercises)
+  return JSON.parse(JSON.stringify(data), (_, v) => map.get(v) ?? v)
+}
+
+// ---------- the parts of a record, the same for writer and reader ----------
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const range = (r) => (!r ? 0 : r.min !== r.max ? [r.min, r.max] : r.min || [0])
+const unrange = (v) => (Array.isArray(v) ? { min: v[0], max: v[1] ?? v[0] } : { min: v, max: v })
+const flag = (v) => (v === undefined ? 0 : v ? 1 : 2)
+const unflag = (v) => (v ? v === 1 : undefined)
+const trim = (list) => {
+  while (list.length && list.at(-1) === 0) list.pop()
+  return list
+}
+/** Leaves out what is not there, as the strict schema wants it. */
+const only = (record) =>
+  Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined))
+
+/**
+ * Writes `{ exercises, routines, sessions }` in the shapes of the Export file. `derive`: GUIDs
+ * inside records are worked out where possible, so that only a number travels.
+ */
+export async function write(data, { derive, expires = 0 }) {
+  const { exercises, routines, sessions } = data
+  const records = [...exercises, ...routines, ...sessions]
+  const unit = records.every((r) =>
+    [r.createdAt, r.updatedAt, r.deletedAt ?? 0, r.startedAt ?? 0].every((t) => t % 1000 === 0),
+  )
+    ? 1000
+    : 1
+  const own = records.map((r) => r.id)
+  const foreign = []
+  const place = new Map(own.map((id, i) => [id, i]))
+  const byId = new Map(exercises.map((e) => [e.id, e]))
+  /** A GUID in the link: its place. One from outside: the GUID itself, once. */
+  const ref = (id) => {
+    if (place.has(id)) return place.get(id)
+    if (!foreign.includes(id)) foreign.push(id)
+    return -1 - foreign.indexOf(id)
+  }
+  const numbers = new Map()
+  const numberOf = async (owner, id) => {
+    if (!derive || !owner) return undefined
+    if (!numbers.has(owner)) numbers.set(owner, new Map())
+    const known = numbers.get(owner)
+    for (let n = known.size + 1; !known.has(id) && n <= 64; n++)
+      known.set(await derived(owner, n), n)
+    return known.get(id)
+  }
+  /** 0 is "the next number" or "the next GUID", which is nearly always right. */
+  const nested = (owner) => {
+    let last = 0
+    return async (id) => {
+      const n = await numberOf(owner, id)
+      if (n !== undefined) {
+        const value = n === last + 1 ? 0 : n
+        last = n
+        return value
+      }
+      if (derive) return ref(id)
+      if (place.has(id)) return ref(id)
+      place.set(id, own.length)
+      own.push(id)
+      return 0
+    }
+  }
+  const stepRef = async (exerciseId, id) => {
+    const at = byId.get(exerciseId)?.ladder?.findIndex((s) => s.id === id) ?? -1
+    if (at >= 0) return at
+    const n = await numberOf(exerciseId, id)
+    return n === undefined ? ref(id) : [n]
+  }
+  let last = EPOCH / unit
+  const times = (r) => {
+    const [created, updated] = [r.createdAt / unit, r.updatedAt / unit]
+    const out = [created - last, updated - created]
+    out.push(r.deletedAt === null ? 0 : [r.deletedAt / unit - created])
+    last = created
+    return out
+  }
+  const prescription = async (p, id) =>
+    trim([
+      ref(p.exerciseId),
+      range(p.sets),
+      range(p.amount),
+      range(p.addedWeight),
+      range(p.rest),
+      p.tempo ?? 0,
+      p.step
+        ? [await stepRef(p.exerciseId, p.step.from), await stepRef(p.exerciseId, p.step.to)]
+        : 0,
+      await id(p.id),
+    ])
+
+  const out = [[], [], []]
+  for (const e of exercises) {
+    const id = nested(e.id)
+    const ladder = []
+    for (const s of e.ladder ?? []) {
+      const at = await id(s.id)
+      ladder.push(at === 0 ? s.name : [s.name, at])
+    }
+    out[0].push(
+      trim([
+        ...times(e),
+        e.name,
+        +(e.measureType === 'seconds'),
+        e.ladder ? ladder : 0,
+        flag(e.noAddedWeight),
+        flag(e.archived),
+      ]),
+    )
+  }
+  const before = new Map()
+  for (const r of routines) {
+    const id = nested(r.id)
+    const list = []
+    for (const p of r.prescriptions) list.push(await prescription(p, id))
+    before.set(r.id, r.prescriptions)
+    out[1].push(
+      trim([...times(r), r.name, icons.indexOf(r.icon), r.colour, list, flag(r.archived)]),
+    )
+  }
+  const weights = new Map()
+  const steps = new Map()
+  for (const s of sessions) {
+    // The Prescriptions: 0 if they are those of the Session before it with this Routine, else a list
+    // with 0 for each one that did not change.
+    const old = before.get(s.routineId) ?? []
+    let plan = 0
+    if (!same(old, s.prescriptions)) {
+      const id = nested(s.routineId)
+      plan = []
+      for (const [i, p] of s.prescriptions.entries())
+        plan.push(same(old[i], p) ? 0 : await prescription(p, id))
+    }
+    before.set(s.routineId, s.prescriptions)
+    const id = nested(s.id)
+    let next = 0
+    const done = []
+    for (const x of s.exercises) {
+      const at = s.prescriptions.findIndex((p) => p.id === x.prescriptionId)
+      const planned = s.prescriptions[at]
+      let link = 0
+      if (at !== next || planned?.exerciseId !== x.exerciseId)
+        link = [
+          ref(x.exerciseId),
+          at >= 0 ? at : x.prescriptionId === undefined ? -1 : [ref(x.prescriptionId)],
+        ]
+      if (at >= 0) next = at + 1
+      const base = planned?.amount.min ?? 0
+      const usual = byId.get(x.exerciseId)?.measureType ?? 'reps'
+      const types = x.sets.map((v) => +((v?.measureType ?? usual) !== usual))
+      const w = weights.get(x.exerciseId)
+      let weight = 0
+      if (x.addedWeight === undefined) weight = w === undefined ? 0 : null
+      else if (x.addedWeight !== w)
+        weight =
+          w !== undefined && w + (x.addedWeight - w) === x.addedWeight
+            ? x.addedWeight - w
+            : [x.addedWeight]
+      weights.set(x.exerciseId, x.addedWeight)
+      let step = 0
+      if (x.step !== steps.get(x.exerciseId))
+        step = x.step === undefined ? null : [await stepRef(x.exerciseId, x.step)]
+      steps.set(x.exerciseId, x.step)
+      done.push(
+        trim([
+          x.sets.map((v) => (v ? v.value - base : null)),
+          weight,
+          step,
+          x.rpe ?? 0,
+          x.note ?? 0,
+          link,
+          types.includes(1) ? types : 0,
+          await id(x.id),
+        ]),
+      )
+    }
+    const routine = s.routineId === null ? null : ref(s.routineId)
+    out[2].push([...times(s), s.startedAt / unit - s.createdAt / unit, s.note, routine, plan, done])
+  }
+
+  const json = new TextEncoder().encode(JSON.stringify(out))
+  const body = join(
+    number(own.length, 2),
+    number(foreign.length, 2),
+    ...own.map(guidBytes),
+    ...foreign.map(guidBytes),
+    await deflate(json),
+  )
+  const first = 1 + (derive ? 0 : 64) + (unit === 1000 ? 128 : 0)
+  return join([first], number(expires, 4), await check(body), body)
+}
+
+/** The reader. Throws when a byte is missing or changed. */
+export async function readBytes(bytes) {
+  const body = bytes.subarray(9)
+  if (bytes.length < 14 || !same([...bytes.subarray(5, 9)], [...(await check(body))]))
+    throw new Error('damaged')
+  if ((bytes[0] & 31) !== 1) throw new Error('version')
+  const derive = !(bytes[0] & 64)
+  const unit = bytes[0] & 128 ? 1000 : 1
+  const [ownCount, foreignCount] = [read(body, 0, 2), read(body, 2, 2)]
+  const guid = (i) => guidText(body.subarray(4 + 16 * i, 20 + 16 * i))
+  const own = Array.from({ length: ownCount }, (_, i) => guid(i))
+  const foreign = Array.from({ length: foreignCount }, (_, i) => guid(ownCount + i))
+  const lists = JSON.parse(
+    new TextDecoder().decode(await inflate(body.subarray(4 + 16 * (ownCount + foreignCount)))),
+  )
+  const id = (r) => (r < 0 ? foreign[-1 - r] : own[r])
+  let next = lists.reduce((n, list) => n + list.length, 0)
+  const nested = (owner) => {
+    let last = 0
+    return async (value) => {
+      if (value < 0 || (!derive && value > 0)) return id(value)
+      if (!derive) return own[next++]
+      last = value || last + 1
+      return derived(owner, last)
+    }
+  }
+  const byId = new Map()
+  const stepId = async (exerciseId, value) =>
+    Array.isArray(value)
+      ? derived(exerciseId, value[0])
+      : value < 0
+        ? id(value)
+        : byId.get(exerciseId).ladder[value].id
+  let last = EPOCH / unit
+  let place = 0
+  const stamp = ([created, updated, deleted]) => {
+    last += created
+    return {
+      id: own[place++],
+      createdAt: last * unit,
+      updatedAt: (last + updated) * unit,
+      deletedAt: deleted ? (last + deleted[0]) * unit : null,
+    }
+  }
+  const prescription = async (p, make) => {
+    const [exercise, sets, amount, addedWeight = 0, rest = 0, tempo = 0, step = 0, own = 0] = p
+    const exerciseId = id(exercise)
+    return only({
+      id: await make(own),
+      exerciseId,
+      sets: unrange(sets),
+      amount: unrange(amount),
+      addedWeight: addedWeight === 0 ? undefined : unrange(addedWeight),
+      rest: rest === 0 ? undefined : unrange(rest),
+      tempo: tempo || undefined,
+      step: step
+        ? { from: await stepId(exerciseId, step[0]), to: await stepId(exerciseId, step[1]) }
+        : undefined,
+    })
+  }
+
+  const exercises = []
+  for (const e of lists[0]) {
+    const record = stamp(e)
+    const make = nested(record.id)
+    let ladder
+    if (e[5]) {
+      ladder = []
+      for (const s of e[5])
+        ladder.push(
+          Array.isArray(s) ? { id: await make(s[1]), name: s[0] } : { id: await make(0), name: s },
+        )
+    }
+    exercises.push(
+      only({
+        ...record,
+        name: e[3],
+        measureType: e[4] ? 'seconds' : 'reps',
+        ladder,
+        noAddedWeight: unflag(e[6]),
+        archived: unflag(e[7]),
+      }),
+    )
+    byId.set(record.id, exercises.at(-1))
+  }
+  const routines = []
+  const before = new Map()
+  for (const r of lists[1]) {
+    const record = stamp(r)
+    const make = nested(record.id)
+    const prescriptions = []
+    for (const p of r[6] || []) prescriptions.push(await prescription(p, make))
+    before.set(record.id, prescriptions)
+    routines.push(
+      only({
+        ...record,
+        name: r[3],
+        icon: icons[r[4]],
+        colour: r[5],
+        prescriptions,
+        archived: unflag(r[7]),
+      }),
+    )
+  }
+  const sessions = []
+  const weights = new Map()
+  const steps = new Map()
+  for (const s of lists[2]) {
+    const record = stamp(s)
+    const routineId = s[5] === null ? null : id(s[5])
+    let prescriptions = structuredClone(before.get(routineId) ?? [])
+    if (s[6]) {
+      const old = prescriptions
+      const make = nested(routineId)
+      prescriptions = []
+      for (const [i, p] of s[6].entries())
+        prescriptions.push(p === 0 ? old[i] : await prescription(p, make))
+    }
+    before.set(routineId, prescriptions)
+    const make = nested(record.id)
+    let next = 0
+    const done = []
+    for (const [
+      sets,
+      weight = 0,
+      step = 0,
+      rpe = 0,
+      note = 0,
+      link = 0,
+      types = 0,
+      own = 0,
+    ] of s[7]) {
+      const at = link ? link[1] : next
+      const planned = prescriptions[at]
+      if (planned) next = at + 1
+      const exerciseId = link ? id(link[0]) : planned.exerciseId
+      const base = planned?.amount.min ?? 0
+      const usual = byId.get(exerciseId)?.measureType ?? 'reps'
+      const other = usual === 'reps' ? 'seconds' : 'reps'
+      const w = weights.get(exerciseId)
+      const addedWeight =
+        weight === 0
+          ? w
+          : weight === null
+            ? undefined
+            : Array.isArray(weight)
+              ? weight[0]
+              : w + weight
+      weights.set(exerciseId, addedWeight)
+      const stepNow =
+        step === 0
+          ? steps.get(exerciseId)
+          : step === null
+            ? undefined
+            : await stepId(exerciseId, step[0])
+      steps.set(exerciseId, stepNow)
+      done.push(
+        only({
+          id: await make(own),
+          exerciseId,
+          prescriptionId: planned?.id ?? (Array.isArray(at) ? id(at[0]) : undefined),
+          sets: sets.map((v, i) =>
+            v === null ? null : { measureType: types && types[i] ? other : usual, value: v + base },
+          ),
+          addedWeight,
+          step: stepNow,
+          rpe: rpe || undefined,
+          note: note === 0 ? undefined : note,
+        }),
+      )
+    }
+    sessions.push({
+      ...record,
+      startedAt: record.createdAt + s[3] * unit,
+      note: s[4],
+      routineId,
+      prescriptions,
+      exercises: done,
+    })
+  }
+  return { expires: read(bytes, 1, 4), exercises, routines, sessions }
+}
+
+// ---------- one stream cut into parts: (i) ----------
+// Each part: 1 byte version + 32, 4 bytes expiry, 4 bytes set id (the check of the whole), its number
+// and the total (1 byte each), 2 bytes check of the part, then its piece of the whole.
+export const PART_HEAD = 13
+export async function cut(bytes, charactersPerPart) {
+  const size = Math.floor((charactersPerPart * 3) / 4) - PART_HEAD
+  const pieces = bytes.subarray(9).length / size
+  const total = Math.ceil(pieces)
+  if (total > 255) throw new Error('too many parts')
+  const parts = []
+  for (let i = 0; i < total; i++) {
+    const piece = bytes.subarray(9 + i * size, 9 + (i + 1) * size)
+    const head = join([bytes[0] | 32], bytes.subarray(1, 9), [i + 1, total])
+    parts.push(join(head, (await check(join(head, piece))).subarray(0, 2), piece))
+  }
+  return parts
+}
+/** Takes the parts in any order, doubles too. Says what is missing, or gives the whole. */
+export async function gather(parts, now = 0) {
+  const sets = new Map()
+  const refused = []
+  for (const part of parts) {
+    const [head, sum, piece] = [part.subarray(0, 11), part.subarray(11, 13), part.subarray(13)]
+    if (!same([...(await check(join(head, piece))).subarray(0, 2)], [...sum]))
+      refused.push('damaged')
+    else if (read(part, 1, 4) < now) refused.push('expired')
+    else {
+      const key = toText(part.subarray(0, 9))
+      if (!sets.has(key)) sets.set(key, { total: part[10], pieces: new Map() })
+      sets.get(key).pieces.set(part[9], piece)
+    }
+  }
+  const out = []
+  for (const [key, { total, pieces }] of sets) {
+    const missing = Array.from({ length: total }, (_, i) => i + 1).filter((n) => !pieces.has(n))
+    const head = toBytes(key)
+    head[0] &= ~32
+    const whole = missing.length
+      ? undefined
+      : join(head, ...Array.from({ length: total }, (_, i) => pieces.get(i + 1)))
+    out.push({ total, missing, whole })
+  }
+  return { sets: out, refused }
+}

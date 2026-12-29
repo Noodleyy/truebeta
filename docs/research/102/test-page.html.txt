@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>How long may a link be?</title>
+<!-- For ticket 102. It holds no data of the app: the links are random letters.
+     Put it on proto with: npm run deploy:dev -- --html <this file, without .txt> -->
+<style>
+  body {
+    font: 18px/1.5 system-ui;
+    margin: 1rem;
+    max-width: 40rem;
+  }
+  button {
+    font: inherit;
+    padding: 0.6rem;
+    margin: 0.2rem;
+  }
+  output {
+    display: block;
+    font-weight: bold;
+    padding: 0.6rem;
+    border: 2px solid;
+  }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+  }
+</style>
+<h1>How long may a link be?</h1>
+<output id="result">No test link opened yet.</output>
+<p>1. Pick a length:</p>
+<p id="lengths"></p>
+<p>
+  2. <button id="copy">Copy</button> <button id="shareText">Share as text</button>
+  <button id="shareUrl">Share as link</button> <span id="done"></span>
+</p>
+<p>3. Or paste a link here:</p>
+<textarea id="paste" rows="4" aria-label="Paste a link"></textarea>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+  const sum = (text) => [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7)
+  const page = location.href.split('#')[0]
+  let link = ''
+
+  // A link of exactly n characters: #<n>.<sum>.<random letters>
+  const make = (n) => {
+    const room = n - page.length - 1 - String(n).length - 7
+    const letter = () => letters[Math.floor(Math.random() * 64)]
+    const text = Array.from({ length: room - 1 }, letter).join('') + 'Z'
+    return `${page}#${n}.${String(sum(text)).padStart(5, '0')}.${text}`
+  }
+  const check = (text) => {
+    const found = /#(\d+)\.(\d{5})\.([\w-]*)/.exec(text)
+    if (!found) return 'No test link in here.'
+    const length = page.length + found[0].length
+    if (length !== +found[1]) return `CUT: ${length} of ${found[1]} characters`
+    return sum(found[3]) === +found[2]
+      ? `WHOLE: ${length} characters`
+      : `CHANGED: ${length} characters`
+  }
+  const pick = (n) => {
+    link = make(n)
+    $('done').textContent = `${n} characters ready`
+  }
+  for (const n of [500, 1900, 2060, 4000, 7900, 16000, 30000, 60000, 120000, 400000]) {
+    const button = document.createElement('button')
+    button.textContent = n.toLocaleString('en')
+    button.onclick = () => pick(n)
+    $('lengths').append(button)
+  }
+  const say = (action) => async () => {
+    try {
+      await action()
+      $('done').textContent = `${link.length} characters: done`
+    } catch (error) {
+      $('done').textContent = `${link.length} characters: REFUSED, ${error.message}`
+    }
+  }
+  $('copy').onclick = say(() => navigator.clipboard.writeText(link))
+  $('shareText').onclick = say(() => navigator.share({ text: link }))
+  $('shareUrl').onclick = say(() => navigator.share({ url: link }))
+  $('paste').oninput = () => ($('result').textContent = 'Pasted. ' + check($('paste').value))
+  const opened = () =>
+    location.hash && ($('result').textContent = 'Opened. ' + check(location.href))
+  addEventListener('hashchange', opened)
+  opened()
+  pick(1900)
+</script>

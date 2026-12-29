@@ -1,0 +1,238 @@
+// Sizes of the simple compact format, with the data of ticket 101 (lib.mjs is its script).
+// Every link that is counted is also read again and compared with the input.
+import assert from 'node:assert/strict'
+import { deflateRawSync } from 'node:zlib'
+import { make } from './lib.mjs'
+import { cut, gather, readBytes, toText, withDerivedGuids, write } from './format.mjs'
+
+const address = 'https://truebeta.noodleyy.dev/r#'.length
+const seeds = [1, 2, 3, 4, 5]
+const spans = { 'no Sessions': 0, 'a month': 13, 'a year': 156, 'five years': 780 }
+const mean = (list) => Math.round(list.reduce((a, b) => a + b) / list.length)
+const expires = 1_830_000_000
+const pack = async (data, derive) => {
+  const bytes = await write(data, { derive, expires })
+  const { exercises, routines, sessions } = await readBytes(bytes)
+  assert.deepEqual({ exercises, routines, sessions }, data)
+  return bytes
+}
+const inSeconds = (d) =>
+  JSON.parse(JSON.stringify(d), (k, v) => (/At$/.test(k) && v ? Math.round(v / 1000) * 1000 : v))
+
+// Awaited one by one, so that the timing below is not disturbed.
+const all = {}
+for (const [name, sessions] of Object.entries(spans)) {
+  all[name] = []
+  for (const seed of seeds) {
+    const b = make(seed, sessions)
+    const a = await withDerivedGuids(b)
+    all[name].push({ a, b, bytesA: await pack(a, true), bytesB: await pack(b, false) })
+  }
+}
+
+console.log('One link, characters with the address of', address)
+for (const [name, sets] of Object.entries(all)) {
+  const size = (key) => sets.map((s) => address + toText(s[key]).length)
+  const [secondsA, secondsB] = [[], []]
+  for (const s of sets) {
+    secondsA.push(address + toText(await pack(inSeconds(s.a), true)).length)
+    secondsB.push(address + toText(await pack(inSeconds(s.b), false)).length)
+  }
+  const file = sets.map(
+    (s) => address + Math.ceil((deflateRawSync(JSON.stringify(s.b), { level: 9 }).length * 4) / 3),
+  )
+  console.log(
+    ' ',
+    name.padEnd(12),
+    '(a)',
+    mean(size('bytesA')),
+    `(${Math.min(...size('bytesA'))} to ${Math.max(...size('bytesA'))})`,
+    '(b)',
+    mean(size('bytesB')),
+    `(${Math.min(...size('bytesB'))} to ${Math.max(...size('bytesB'))})`,
+    '| in whole seconds (a)',
+    mean(secondsA),
+    '(b)',
+    mean(secondsB),
+    '| Export file, deflate',
+    mean(file),
+  )
+}
+
+const limits = [2_000, 4_096, 8_000, 16_384, 32_000, 65_536, 122_880, 500_000]
+console.log('\n(i) One stream cut into parts: number of links, the most of 5 data sets')
+for (const key of ['bytesA', 'bytesB'])
+  for (const [name, sets] of Object.entries(all)) {
+    const row = []
+    for (const limit of limits) {
+      const counts = []
+      for (const s of sets) {
+        if (address + toText(s[key]).length <= limit) {
+          counts.push(1)
+          continue
+        }
+        const parts = await cut(s[key], limit - address)
+        assert(parts.every((p) => address + toText(p).length <= limit))
+        const {
+          sets: [set],
+        } = await gather(parts.toReversed())
+        assert.deepEqual(set.whole, s[key])
+        counts.push(parts.length)
+      }
+      row.push(Math.max(...counts))
+    }
+    console.log(' ', key === 'bytesA' ? '(a)' : '(b)', name.padEnd(12), row.join('\t'))
+  }
+console.log('  limits:', limits.join(' '))
+
+/** (ii) As many Sessions in each link as fit. `carry`: each link has the Exercises it refers to. */
+const alone = async (data, derive, limit, carry) => {
+  const size = async (d) => address + toText(await write(d, { derive, expires })).length
+  const links = []
+  const part = (from, to) => {
+    const sessions = data.sessions.slice(from, to)
+    const used = new Set(
+      sessions.flatMap((s) => [...s.prescriptions, ...s.exercises]).map((x) => x.exerciseId),
+    )
+    return {
+      exercises: carry ? data.exercises.filter((e) => used.has(e.id)) : [],
+      routines: [],
+      sessions,
+    }
+  }
+  let at = 0
+  // The first link has all Exercises and Routines, and Sessions if there is room.
+  const first = async (n) => ({
+    exercises: data.exercises,
+    routines: data.routines,
+    sessions: data.sessions.slice(0, n),
+  })
+  if ((await size(await first(0))) > limit) return undefined
+  while (at < data.sessions.length || !links.length) {
+    const build = links.length ? async (n) => part(at, at + n) : first
+    let [low, high] = [links.length ? 1 : 0, data.sessions.length - at]
+    if (links.length && (await size(await build(1))) > limit) return undefined
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2)
+      if ((await size(await build(middle))) <= limit) low = middle
+      else high = middle - 1
+    }
+    const d = await build(low)
+    const bytes = await pack(d, derive)
+    links.push(address + toText(bytes).length)
+    at += low
+  }
+  return links
+}
+console.log(
+  '\n(ii) Links that each work alone: number (total characters), first data set, beside (i)',
+)
+for (const derive of [true, false])
+  for (const name of ['a month', 'a year', 'five years']) {
+    for (const limit of [2_000, 4_096, 8_000, 16_384, 32_000]) {
+      const s = all[name][0]
+      const bytes = derive ? s.bytesA : s.bytesB
+      const whole = address + toText(bytes).length
+      const parts = whole <= limit ? [bytes] : await cut(bytes, limit - address)
+      const cutTotal = parts.reduce((n, p) => n + address + toText(p).length, 0)
+      const text = (links) =>
+        links ? `${links.length} (${links.reduce((a, b) => a + b)})` : 'does not fit'
+      console.log(
+        ' ',
+        derive ? '(a)' : '(b)',
+        name.padEnd(11),
+        limit,
+        '\t(i)',
+        `${parts.length} (${cutTotal})`,
+        '\tcarries Exercises',
+        text(await alone(derive ? s.a : s.b, derive, limit, true)),
+        '\tassumes them',
+        text(await alone(derive ? s.a : s.b, derive, limit, false)),
+      )
+    }
+  }
+
+console.log('\nOne link per calendar month of a year, each with the Exercises it refers to')
+for (const derive of [true, false]) {
+  const d = all['a year'][0][derive ? 'a' : 'b']
+  const months = Map.groupBy(d.sessions, (s) => new Date(s.startedAt).toISOString().slice(0, 7))
+  const sizes = []
+  for (const sessions of months.values())
+    for (const [i, carry] of [true, false].entries())
+      (sizes[i] ??= []).push(
+        address +
+          toText(
+            await pack({ exercises: carry ? d.exercises : [], routines: [], sessions }, derive),
+          ).length,
+      )
+  for (const [i, list] of sizes.entries())
+    console.log(
+      ' ',
+      derive ? '(a)' : '(b)',
+      i ? 'assumes them' : 'carries them',
+      list.length,
+      'links, from',
+      Math.min(...list),
+      'to',
+      Math.max(...list),
+      'total',
+      list.reduce((x, y) => x + y),
+    )
+}
+
+console.log('\nOnly the last Sessions, for a receiver that has the rest: characters')
+for (const n of [1, 3, 13, 39]) {
+  const out = []
+  for (const derive of [true, false])
+    for (const carry of [false, true]) {
+      const list = []
+      for (const s of all['a year']) {
+        const d = derive ? s.a : s.b
+        const sessions = d.sessions.slice(-n)
+        const used = new Set(sessions.flatMap((x) => x.exercises.map((y) => y.exerciseId)))
+        list.push(
+          address +
+            toText(
+              await pack(
+                {
+                  exercises: carry ? d.exercises.filter((e) => used.has(e.id)) : [],
+                  routines: [],
+                  sessions,
+                },
+                derive,
+              ),
+            ).length,
+        )
+      }
+      out.push(`${derive ? '(a)' : '(b)'} ${carry ? 'with Exercises' : 'without'} ${mean(list)}`)
+    }
+  console.log(' ', n, 'Sessions', out.join(' | '))
+}
+
+// Real notes compress worse: the same year with notes of random letters, which cannot get smaller.
+const letters = 'abcdefghijklmnopqrstuvwxyz     '
+const noisy = JSON.parse(JSON.stringify(all['a year'][0].a), (k, v) =>
+  k === 'note' && v
+    ? Array.from(v, () => letters[Math.floor(Math.random() * letters.length)]).join('')
+    : v,
+)
+console.log(
+  '\nA year (a) with notes that hardly compress:',
+  address + toText(await pack(noisy, true)).length,
+)
+
+for (const [name, sets] of Object.entries(all)) {
+  const t0 = performance.now()
+  const bytes = await write(sets[0].a, { derive: true })
+  const t1 = performance.now()
+  await readBytes(bytes)
+  console.log(
+    'time',
+    name,
+    'write',
+    Math.round(t1 - t0),
+    'ms, read',
+    Math.round(performance.now() - t1),
+    'ms',
+  )
+}
