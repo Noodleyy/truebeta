@@ -1,7 +1,13 @@
-// The two sites on Azure (docs/deployment.md), each built with a Vite mode of its own.
+// The app's sites on Azure (docs/deployment.md), each built with a Vite mode of its own.
+import { previews } from './deployPlan.ts'
+
+const site = (name: string, icons: string) => ({ name, icons: `hosting/icons/${icons}` })
+
 const azureSites = {
-  'azure-dev': { name: 'TrueBeta Dev', icons: 'hosting/icons/dev' },
-  'azure-tryout': { name: 'TrueBeta Try-out', icons: 'hosting/icons/try-out' },
+  'azure-dev': site('TrueBeta Dev', 'dev'),
+  ...Object.fromEntries(
+    previews.map((preview, i) => [`azure-${preview}`, site(`TrueBeta Preview ${i + 1}`, preview)]),
+  ),
 }
 
 /** Undefined for the live site. */

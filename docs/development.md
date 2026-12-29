@@ -8,7 +8,7 @@
 
 `public/icon.svg` is the source. The PNG files next to it are renders of it, at 192, 512 and 180 (`apple-touch-icon.png`) pixels: render them again when it changes. Keep the drawing within the middle 80%, because Android crops the icon to its own shape.
 
-`hosting/icons/` holds the same four files for the dev and try-out sites, with only the background colour changed: change and render them along with it.
+`hosting/icons/` holds the same four files for each site on Azure: change and render them along with it. Dev has only the background colour changed. The previews have the holds faded under a white 1, 2 or 3, and `proto` has them as dashed outlines on a blueprint grid.
 
 ## Testing on an Android phone
 
@@ -22,21 +22,35 @@ Testing happens mainly on desktop; use this only now and then. `crypto.randomUUI
 
 The phone's `localhost` is its own origin, separate from the deployed app, so test data stays apart from real data.
 
-## Try-out deploys
+## Deploys from a PC
 
-The try-out site is for a real phone without a cable, and for showing a change to someone (`docs/deployment.md`, *Dev and try-out sites*). Anyone with the link can open it: test data only.
+The previews are for a real phone without a cable, and for showing a change to someone. Prototypes go to `proto` (`docs/deployment.md`, *Dev, preview and prototype sites*, which also has the claim rules). Anyone with the link can open them: test data only.
 
 ```
-npm run deploy:dev                                  # the checkout, to the try-out environment
-npm run deploy:dev -- ticket28                      # to another preview
-npm run deploy:dev -- p28 --html path/to/file.html  # one HTML prototype
+npm run deploy:dev                                # the checkout, to a preview that is picked
+npm run deploy:dev -- preview2                    # the checkout, to this preview
+npm run deploy:dev -- --html path/to/file.html    # one HTML prototype, to proto
+npm run deploy:dev -- release preview2            # end a claim early
+npm run deploy:dev -- preview2 --force            # the owner only: override a claim
 ```
 
-- It builds the checkout as it is, uncommitted changes included, and ends with the address.
-- A preview name is 1 to 16 small letters (a to z) and digits. Agents working at the same time use a name each, so they do not overwrite each other.
-- A prototype needs a name that no build of the app has used: the app's service worker would keep answering on that address. When it has to reuse one (below), open it in a private tab.
-- **All preview environments in use**: deploy over the oldest one, under its name. That is the one with the earliest `last-modified` header (`curl -sI <address>`). The token cannot list the environments, so try `tryout` and the names of earlier tickets and prototypes, such as `p54`; an unused name answers 404. Say afterwards which one was replaced.
-- **Once per PC**: copy the token from the Azure portal (the Static Web App, *Manage deployment token*) into the user environment variable `AZURE_STATIC_WEB_APPS_API_TOKEN`, then open a new terminal. In PowerShell: `setx AZURE_STATIC_WEB_APPS_API_TOKEN "<token>"`. Never put it in a file of the repo.
+- It builds the checkout as it is, uncommitted changes included, and ends with the address. If it replaced another branch, it says which.
+- A new prototype replaces the previous one. **Release `proto` as soon as a prototype has been chosen.**
+- **A claimed address** refuses the deploy. Agents report that and stop there; they do not use `--force` or release someone else's claim.
+- A failed upload often says no more than that it failed. The usual cause is a wrong or reset token.
 - The first deploy downloads Microsoft's upload program, `StaticSitesClient`, into `~/.swa/`. The CLI checks it against the checksum published beside the download.
-- A failed upload often says no more than that it failed. The usual causes are a wrong or reset token, and all preview environments being in use (above).
 - On Android, a site installs from the browser's menu, as the live app does.
+
+### Once per PC (the owner)
+
+Run the setup script, which is safe to run again:
+
+```
+powershell -ExecutionPolicy RemoteSigned -File hosting/setup-azure.ps1
+```
+
+It offers to install the Azure CLI, has you sign in, finds the resource group of the dev app and creates the apps of the three previews and of `proto` there (plan Free, West Europe). It stores their tokens in the user environment variables `AZURE_SWA_TOKEN_PREVIEW1` to `3` and `AZURE_SWA_TOKEN_PROTO` without printing them, offers to remove the dev token from the PC (GitHub Actions keeps its secret), and prints each app's default address for the DNS records. Then:
+
+1. Add the DNS records, and each name as a custom domain of its app (Azure portal, the Static Web App, *Custom domains*), `dev.` included.
+2. Delete the old preview environments of the dev app, such as `tryout` (*Environments*).
+3. Open a new terminal. Never put a token in a file of the repo.

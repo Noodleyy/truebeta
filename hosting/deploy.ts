@@ -1,14 +1,16 @@
-// `npm run deploy:dev`: puts the checkout, or one HTML prototype, on a preview environment
+// `npm run deploy:dev`: puts the checkout on a preview, or one HTML prototype on proto
 // (docs/development.md).
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { deployPlan } from './deployPlan.ts'
-import { prototypeConfig } from './staticWebApp.ts'
+import { claim, release } from './claims.ts'
+import { deployPlan, type Address } from './deployPlan.ts'
+import { prototypeConfig, withPrototypeIcons } from './staticWebApp.ts'
 
-const tokenName = 'AZURE_STATIC_WEB_APPS_API_TOKEN'
 const root = resolve(import.meta.dirname, '..')
+/** In the user folder, so that every worktree on the PC sees it. */
+const claimsFile = join(homedir(), '.truebeta-deploys.json')
 
 function run(script: string, args: string[], cwd: string, env = process.env) {
   const bin = join(root, 'node_modules', script)
@@ -16,21 +18,27 @@ function run(script: string, args: string[], cwd: string, env = process.env) {
   if (status !== 0) throw new Error(`${script} failed.`)
 }
 
-const temp = mkdtempSync(join(tmpdir(), 'truebeta-deploy-'))
-try {
-  const { environment, html } = deployPlan(process.argv.slice(2))
+function currentBranch() {
+  const git = spawnSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' })
+  if (git.status !== 0) throw new Error('Cannot read the branch with git.')
+  return git.stdout.trim() || 'a detached HEAD'
+}
+
+/** `html` is the text of a prototype; without it, the app is built. */
+function upload(address: Address, html: string | undefined, temp: string) {
+  const tokenName = `AZURE_SWA_TOKEN_${address.toUpperCase()}`
   const token = process.env[tokenName]
   // Without one, the CLI would sign in to Azure instead.
   if (!token) throw new Error(`Set ${tokenName} first (docs/development.md).`)
 
-  const upload = join(temp, 'upload')
-  if (html) {
-    mkdirSync(upload)
-    copyFileSync(resolve(html), join(upload, 'index.html'))
-    writeFileSync(join(upload, 'staticwebapp.config.json'), JSON.stringify(prototypeConfig()))
+  const files = join(temp, 'upload')
+  if (html === undefined) {
+    run('vite/bin/vite.js', ['build', '--mode', `azure-${address}`, '--outDir', files], root)
   } else {
-    const build = ['build', '--mode', 'azure-tryout', '--outDir', upload]
-    run('vite/bin/vite.js', build, root)
+    mkdirSync(files)
+    cpSync(join(root, 'hosting/icons/proto'), files, { recursive: true })
+    writeFileSync(join(files, 'index.html'), withPrototypeIcons(html))
+    writeFileSync(join(files, 'staticwebapp.config.json'), JSON.stringify(prototypeConfig()))
   }
 
   // From a folder of its own: the CLI reads `.env` and `swa-cli.config.json` where it starts,
@@ -39,13 +47,39 @@ try {
   mkdirSync(cwd)
   run(
     '@azure/static-web-apps-cli/dist/cli/bin.js',
-    ['deploy', upload, '--env', environment, '--swa-config-location', upload],
+    // Each address is an app of its own, so its production environment is the whole of it.
+    ['deploy', files, '--env', 'production', '--swa-config-location', files],
     cwd,
     { ...process.env, SWA_CLI_DEPLOYMENT_TOKEN: token },
   )
+}
+
+try {
+  const plan = deployPlan(process.argv.slice(2))
+  if (plan.command === 'release') {
+    const branch = release(claimsFile, plan.target, Date.now())
+    console.log(
+      branch ? `Released ${plan.target}, claimed by ${branch}.` : `${plan.target} was not claimed.`,
+    )
+  } else {
+    // Before the claim: a wrong path must not cost one.
+    const html = plan.html === undefined ? undefined : readFileSync(resolve(plan.html), 'utf8')
+    const holder = { branch: currentBranch(), folder: root }
+    const { address, replaced, undo } = claim(claimsFile, { ...plan, holder, now: Date.now() })
+    console.log(`Deploying to ${address}.`)
+    const temp = mkdtempSync(join(tmpdir(), 'truebeta-deploy-'))
+    try {
+      upload(address, html, temp)
+    } catch (error) {
+      undo()
+      throw error
+    } finally {
+      rmSync(temp, { recursive: true, force: true })
+    }
+    console.log(`\nDeployed to https://${address}.truebeta.noodleyy.dev`)
+    if (replaced) console.log(`It replaced ${replaced}.`)
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)
   process.exitCode = 1
-} finally {
-  rmSync(temp, { recursive: true, force: true })
 }

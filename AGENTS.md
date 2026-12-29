@@ -20,7 +20,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Code structure
 
-Feature folders in five layers with one-way imports, checked by ESLint. Read `docs/adr/0007-feature-folders-with-one-way-imports.md` before adding or moving a file. Build and deploy tools for the dev and try-out sites are in `hosting/`, outside those layers. Tests of one feature sit beside it; tests that cross features sit in `src/app/`, and shared test helpers in `src/test/`.
+Feature folders in five layers with one-way imports, checked by ESLint. Read `docs/adr/0007-feature-folders-with-one-way-imports.md` before adding or moving a file. Build and deploy tools for the dev, preview and prototype sites are in `hosting/`, outside those layers. Tests of one feature sit beside it; tests that cross features sit in `src/app/`, and shared test helpers in `src/test/`.
 
 ## Testing
 
@@ -48,9 +48,9 @@ CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `d
 
 ## Deployment
 
-Origin, routing, CSP coding rules, the host, how releases go live, and the dev and try-out sites: see `docs/deployment.md`. Testing on an Android phone, and try-out deploys: see `docs/development.md`.
+Origin, routing, CSP coding rules, the host, how releases go live, and the dev, preview and prototype sites: see `docs/deployment.md`. Testing on an Android phone, and deploys from a PC: see `docs/development.md`.
 
-Agents may deploy to preview environments with `npm run deploy:dev`, without asking, under a name of their own (such as `ticket28`) when others may be working. When all preview environments are in use, redeploy over the oldest one, also without asking (`docs/development.md`, *Try-out deploys*). Never to the dev site or the live site: no `swa deploy` by hand, no other use of the token.
+Agents may deploy to the previews and to `proto` with `npm run deploy:dev`, without asking. A deploy claims its address for 4 hours. When one is refused, report it: never `--force`, which is the owner's, and release no claim but your own, or `proto`'s once its prototype has been chosen (`docs/deployment.md`, *Claims on the previews and `proto`*). Never to the dev site or the live site: no `swa deploy` by hand, no other use of a token. `hosting/setup-azure.ps1` is for the owner to run.
 
 ## Shipping after `/implement`
 

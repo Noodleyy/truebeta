@@ -1,4 +1,4 @@
-// What the two Azure sites get in place of `_headers` and `_redirects` (docs/deployment.md).
+// What the Azure sites get in place of `_headers` and `_redirects` (docs/deployment.md).
 import { securityHeaders } from '../security-headers.ts'
 
 // Every environment: not in search engines, and nothing kept without asking again.
@@ -25,4 +25,16 @@ export function prototypeConfig() {
     ([name]) => name !== 'Content-Security-Policy',
   )
   return { globalHeaders: { ...Object.fromEntries(headers), ...everywhere } }
+}
+
+const prototypeIcons =
+  '<link rel="icon" href="/icon.svg" type="image/svg+xml">' +
+  '<link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png">' +
+  '<link rel="apple-touch-icon" href="/apple-touch-icon.png">'
+
+/** The prototype with the icons of `hosting/icons/proto/`, for its tab and a shortcut to it. */
+export function withPrototypeIcons(html: string) {
+  const end = html.search(/<\/head>/i)
+  const at = end < 0 ? html.length : end
+  return html.slice(0, at) + prototypeIcons + html.slice(at)
 }

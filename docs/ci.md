@@ -54,9 +54,9 @@ Decided in [Host and deployment](https://github.com/Noodleyy/truebeta-archive/is
 ## Dev site workflow (`deploy-dev.yml`)
 
 - Called by `ci.yml`, so it deploys the commit that just passed. It cannot be started by hand: rerun CI on `main` instead.
-- Runs `npm ci` and `vite build --mode azure-dev`, and uploads the output to the production environment of the Azure Static Web App (`docs/deployment.md`, *Dev and try-out sites*).
+- Runs `npm ci` and `vite build --mode azure-dev`, and uploads the output to the production environment of the Azure Static Web App (`docs/deployment.md`, *Dev, preview and prototype sites*).
 - A run for a commit that is no longer the head of `main` uploads nothing, so a slow or repeated run cannot put an older version back.
-- The token is the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`, passed only to the upload step.
+- The token is the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`, passed only to the upload step. It opens the dev app alone; the previews and `proto` are apps of their own, deployed from a PC with their own tokens.
 - The upload uses `@azure/static-web-apps-cli`, pinned to an exact version in `package.json`. It works with install scripts off (ADR 0001): only its Azure sign-in needs one (`keytar`), which a deploy with a token never reaches.
 - **Not covered by the lockfile**: the CLI downloads Microsoft's `StaticSitesClient` program at run time, the version Microsoft marks as stable that day, with no 7-day wait. Its checksum comes from the same place as the program, so it only catches a broken download.
 

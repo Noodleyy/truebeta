@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { securityHeaders } from '../security-headers.ts'
-import { appConfig, prototypeConfig } from './staticWebApp.ts'
+import { appConfig, prototypeConfig, withPrototypeIcons } from './staticWebApp.ts'
 
 describe('staticwebapp.config.json of the app', () => {
   it('sends the security headers of the live site, and keeps search engines out', () => {
@@ -40,5 +40,24 @@ describe('staticwebapp.config.json of a prototype', () => {
       'X-Robots-Tag': 'noindex',
       'Cache-Control': 'no-cache',
     })
+  })
+})
+
+describe('the icons of a prototype', () => {
+  const links =
+    '<link rel="icon" href="/icon.svg" type="image/svg+xml">' +
+    '<link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png">' +
+    '<link rel="apple-touch-icon" href="/apple-touch-icon.png">'
+
+  // Last in the head, so that they win over icons of its own.
+  it('are linked at the end of its head', () => {
+    const html = '<!doctype html><html><head><title>P</title></head><body></body></html>'
+    expect(withPrototypeIcons(html)).toBe(
+      `<!doctype html><html><head><title>P</title>${links}</head><body></body></html>`,
+    )
+  })
+
+  it('are linked after a file without a head', () => {
+    expect(withPrototypeIcons('<!doctype html><p>P</p>')).toBe(`<!doctype html><p>P</p>${links}`)
   })
 })
