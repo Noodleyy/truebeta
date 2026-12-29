@@ -66,21 +66,35 @@ Sent alongside the CSP:
 - Not chosen: GitHub Pages (paid for a private repo, no custom headers).
 - Hosting does not need the repo to be public. Whether to open-source it is a separate, later decision.
 
-## Dev and try-out sites
+## Dev, preview and prototype sites
 
-A place to try the app on a real phone before a release, on **Azure Static Web Apps** (plan Free), beside the live site. Decided in [Dev site on Azure](https://github.com/Noodleyy/truebeta/issues/28).
+A place to try the app on a real phone before a release, on **Azure Static Web Apps** (plan Free), beside the live site. Decided in [Dev site on Azure](https://github.com/Noodleyy/truebeta/issues/28) and [Short addresses](https://github.com/Noodleyy/truebeta/issues/99).
 
-| Site | Azure environment | Installs as | Gets updated |
-| --- | --- | --- | --- |
-| Dev | production | TrueBeta Dev | by GitHub Actions, after each push to `main` with green CI |
-| Try-out | a named preview | TrueBeta Try-out | from a PC, with `npm run deploy:dev` (`docs/development.md`) |
+Each address is a Static Web App of its own, deployed to its production environment, because Azure allows no custom domain on a preview environment. The live app stays on statichost.eu at `truebeta.noodleyy.dev`; the others are a prefix on that name:
 
-- Every environment has an origin of its own, so its own data and its own installed app. Test data only.
+| Address | Installs as | Gets updated |
+| --- | --- | --- |
+| `dev.truebeta.noodleyy.dev` | TrueBeta Dev | by GitHub Actions, after each push to `main` with green CI |
+| `preview1.`, `preview2.`, `preview3.` | TrueBeta Preview 1, 2, 3 | from a PC, with `npm run deploy:dev` (`docs/development.md`) |
+| `proto.` | not installable (plain HTML) | from a PC, with `npm run deploy:dev -- --html <file>` |
+
+- Every address is an origin of its own, so it has its own data and its own installed app. Test data only.
 - Open to anyone with the link, without a login, but hidden from search engines (`X-Robots-Tag: noindex`).
-- The build is the live one with another name and icon (`hosting/icons/`), from the Vite modes `azure-dev` and `azure-tryout`. In place of `_headers` and `_redirects` it has a `staticwebapp.config.json`, generated from `security-headers.ts`: the same headers, the fallback to `index.html` (not for a missing file in `assets/`), and long caching for `assets/` only.
-- A prototype gets that file with the headers only, and without the CSP, because its scripts are inside its HTML.
-- The plan has **3 preview environments** at once; Standard has 10. A preview stays until another deploy replaces it (`docs/development.md`, *Try-out deploys*) or it is deleted: in the Azure portal, the Static Web App, *Environments*.
-- **One deployment token opens every environment**, the dev site included. Azure does not keep a PC off the dev site; `npm run deploy:dev` and the rule in `AGENTS.md` do.
+- A build for one of these sites is the live one with another name and icon (`hosting/icons/`), from the Vite modes `azure-dev` and `azure-preview1` to `3`. In place of `_headers` and `_redirects` it has a `staticwebapp.config.json`, generated from `security-headers.ts`: the same headers, the fallback to `index.html` (not for a missing file in `assets/`), and long caching for `assets/` only.
+- A prototype gets that file with the headers only, and without the CSP, because its scripts are inside its HTML. The deploy adds the links to the icons of `hosting/icons/proto/`.
+- The Free plan allows 10 apps per subscription and 2 custom domains per app. These are 5 apps.
+- The new apps are in the region of the dev app, East US 2: Azure refused new ones in West Europe. The region does not hold the static files, which are served from around the world.
+- **Each app has a deployment token of its own.** A PC holds those of the previews and of `proto`, not the dev one, and `npm run deploy:dev` knows no other address. So the dev site cannot be deployed to from a PC.
+
+### Claims on the previews and `proto`
+
+The three previews are shared by the owner and all agents, so a deploy claims its address.
+
+- A claim lasts **4 hours**. The holder is the branch **and** the folder, so two agents on `main` are not one holder. A deploy by the holder is always allowed and restarts the 4 hours.
+- Without a name, a deploy takes the preview this work already holds, else an empty one, else the unclaimed one deployed longest ago.
+- A claimed address refuses the deploy and says which branch holds it and until when. Without a name, that happens only when all three previews are claimed. **An agent reports the refusal and does not override it.**
+- `release <name>` ends a claim early. An agent releases its own claim, and that of `proto` once its prototype has been chosen. `--force` overrides a claim and is **for the owner only**.
+- The claims are in `.truebeta-deploys.json` in the user folder, so every worktree on the PC sees them. A lock folder beside it keeps two deploys started at once from taking the same address. A deploy that fails puts the claim back as it was.
 
 ## Going live
 

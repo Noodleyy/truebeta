@@ -2,41 +2,72 @@ import { describe, expect, it } from 'vitest'
 import { deployPlan } from './deployPlan.ts'
 
 describe('npm run deploy:dev', () => {
-  it('deploys the app to the try-out environment', () => {
-    expect(deployPlan([])).toEqual({ environment: 'tryout' })
+  it('deploys the app to a preview it picks itself', () => {
+    expect(deployPlan([])).toEqual({ command: 'deploy', force: false })
   })
 
-  it('deploys to another preview when given a name', () => {
-    expect(deployPlan(['ticket28'])).toEqual({ environment: 'ticket28' })
+  it.each(['preview1', 'preview2', 'preview3'])('deploys to %s when named', (name) => {
+    expect(deployPlan([name])).toEqual({ command: 'deploy', target: name, force: false })
   })
 
-  it.each(['production', 'prod', 'default', 'Production', 'PROD'])(
+  it.each(['dev', 'production', 'prod', 'default', 'Production', 'PROD'])(
     'cannot deploy to the dev site as "%s"',
     (name) => {
-      expect(() => deployPlan([name])).toThrow(/dev site|lowercase/)
+      expect(() => deployPlan([name])).toThrow('dev site')
+      expect(() => deployPlan([name, '--force'])).toThrow('dev site')
+      expect(() => deployPlan(['release', name])).toThrow('dev site')
     },
   )
 
-  it.each(['', ' ', 'my-preview', 'a'.repeat(17)])('refuses the name "%s"', (name) => {
-    expect(() => deployPlan([name])).toThrow('lowercase letters and digits')
+  it.each(['', 'tryout', 'ticket28', 'preview4', 'Preview1'])('knows no address "%s"', (name) => {
+    expect(() => deployPlan([name])).toThrow('preview1, preview2, preview3 or proto')
   })
 
-  it('puts a prototype on a preview of its own', () => {
-    expect(deployPlan(['p28', '--html', 'prototypes/28-x/index.html'])).toEqual({
-      environment: 'p28',
-      html: 'prototypes/28-x/index.html',
+  it.each([
+    [['--html', 'a.html']],
+    [['proto', '--html', 'a.html']],
+    [['--html', 'a.html', 'proto']],
+  ])('puts a prototype on proto (%j)', (args) => {
+    expect(deployPlan(args)).toEqual({
+      command: 'deploy',
+      target: 'proto',
+      html: 'a.html',
+      force: false,
     })
   })
 
-  // The app's service worker would keep answering on that address.
-  it.each([[['--html', 'a.html']], [['tryout', '--html', 'a.html']]])(
-    'keeps prototypes off the try-out environment (%j)',
+  it('keeps prototypes off the previews', () => {
+    expect(() => deployPlan(['preview1', '--html', 'a.html'])).toThrow('proto only')
+  })
+
+  it('keeps the app off proto', () => {
+    expect(() => deployPlan(['proto'])).toThrow('--html')
+  })
+
+  it.each([[['preview2', '--force']], [['--force', 'preview2']]])(
+    'overrides a claim with --force (%j)',
     (args) => {
-      expect(() => deployPlan(args)).toThrow('a name of its own')
+      expect(deployPlan(args)).toEqual({ command: 'deploy', target: 'preview2', force: true })
     },
   )
 
-  it.each([[['a', 'b']], [['--env', 'production']], [['p28', '--html']]])('refuses %j', (args) => {
+  it('does not choose by itself whose claim to override', () => {
+    expect(() => deployPlan(['--force'])).toThrow('Name the address')
+  })
+
+  it.each(['preview3', 'proto'])('releases %s', (name) => {
+    expect(deployPlan(['release', name])).toEqual({ command: 'release', target: name })
+  })
+
+  it.each([
+    [['preview1', 'preview2']],
+    [['--env', 'production']],
+    [['--html']],
+    [['--html', '--force']],
+    [['release']],
+    [['release', 'preview1', 'preview2']],
+    [['release', 'preview1', '--force']],
+  ])('refuses %j', (args) => {
     expect(() => deployPlan(args)).toThrow('Usage')
   })
 })

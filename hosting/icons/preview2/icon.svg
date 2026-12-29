@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The climbing holds, faded, under the number of preview 2. -->
+  <!-- Full bleed, with everything inside the middle 80%, so one drawing also serves as maskable. -->
+  <rect width="512" height="512" fill="#12508f" />
+  <g opacity="0.4">
+    <path fill="#ae8dff" d="M118 338c18-22 58-26 80-6s18 58-8 72-62 8-76-14-10-38 4-52z" />
+    <path fill="#f27ab9" d="M212 214c28-20 74-12 90 16s4 66-28 76-70-4-82-32-4-44 20-60z" />
+    <path fill="#ff7d5c" d="M316 92c30-16 70 0 82 32s-6 72-40 80-72-14-78-46 8-52 36-66z" />
+  </g>
+  <path fill="none" stroke="#fff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" d="M178 188C186 148 218 128 256 128C300 128 334 156 334 198C334 228 318 248 292 274L180 384H340" />
+</svg>

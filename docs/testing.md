@@ -57,7 +57,7 @@ The whole suite runs with reduced motion, set in `playwright.config.ts`: that ke
 - A test that acts halfway pauses the animations first and finishes them later, so that a slow machine cannot make it flaky.
 - The axe scan does this itself: it switches to reduced motion, waits until every animation that has an end is finished, and puts the motion setting back. Finish what a test has paused before a scan, or the scan waits for it until the test times out.
 - In jsdom the motion code is off, because the browser functions are missing. Do not fake them to test movement. Unit tests cover the logic that needs no browser, such as the direction of a navigation.
-- **By hand, before a release that changes movement**: the user checks it on the Pixel 9 with gesture navigation, in the app installed by Chrome and by Firefox, on a try-out deploy (`docs/development.md`). No Playwright browser shows Android's own back animation, or how smooth it is on a phone. A double animation or visible stutter blocks the release.
+- **By hand, before a release that changes movement**: the user checks it on the Pixel 9 with gesture navigation, in the app installed by Chrome and by Firefox, on a preview deploy (`docs/development.md`). No Playwright browser shows Android's own back animation, or how smooth it is on a phone. A double animation or visible stutter blocks the release.
 
 ## Running Playwright locally
 
