@@ -207,3 +207,23 @@ test('a tap during a transition does not reach what lies underneath', async ({ p
   await tap()
   await expect(page).toHaveURL(/\/progress$/)
 })
+
+// Firefox on Android shows its scrollbar when a new screen makes the page taller, also without any
+// scrolling. No Playwright browser draws that bar, so this looks at the colour it would have.
+test('the scrollbar of a touch screen is not seen when a tab is tapped', async ({ page }) => {
+  await openHome(page)
+  const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
+  test.skip(!touch || isDesktop(page), 'only a touch screen has the bar that comes by itself')
+  const colour = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).scrollbarColor)
+
+  for (const name of ['History', 'Progress', 'Home']) {
+    await tab(page, name).tap()
+
+    // At once: it is only so for a moment.
+    expect(await colour(), name).toBe('rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)')
+    await expect(heading(page, name)).toBeVisible()
+    // It is back for the athlete's own scrolling.
+    await expect.poll(colour, name).toBe('auto')
+  }
+})
