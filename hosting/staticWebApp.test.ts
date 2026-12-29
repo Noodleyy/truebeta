@@ -57,6 +57,12 @@ describe('the icons of a prototype', () => {
     )
   })
 
+  it('are not linked inside a script that only mentions the end of a head', () => {
+    const script = '<script>const end = "</head>"</script>'
+    const html = `<head>${script}</head>\n<body></body>`
+    expect(withPrototypeIcons(html)).toBe(`<head>${script}${links}</head>\n<body></body>`)
+  })
+
   it('are linked after a file without a head', () => {
     expect(withPrototypeIcons('<!doctype html><p>P</p>')).toBe(`<!doctype html><p>P</p>${links}`)
   })

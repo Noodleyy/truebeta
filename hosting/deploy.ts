@@ -71,7 +71,12 @@ try {
     try {
       upload(address, html, temp)
     } catch (error) {
-      undo()
+      try {
+        undo()
+      } catch (undoError) {
+        // The error of the upload is the one to report last.
+        console.error(undoError instanceof Error ? undoError.message : undoError)
+      }
       throw error
     } finally {
       rmSync(temp, { recursive: true, force: true })

@@ -34,7 +34,7 @@ const prototypeIcons =
 
 /** The prototype with the icons of `hosting/icons/proto/`, for its tab and a shortcut to it. */
 export function withPrototypeIcons(html: string) {
-  const end = html.search(/<\/head>/i)
+  const end = html.search(/<\/head>\s*<body/i)
   const at = end < 0 ? html.length : end
   return html.slice(0, at) + prototypeIcons + html.slice(at)
 }

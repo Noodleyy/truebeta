@@ -52,11 +52,11 @@ export function release(file: string, address: Address, now: number) {
   })
 }
 
-const holds = (claim: Claim, { branch, folder }: Holder) =>
-  claim.branch === branch && claim.folder === folder
+const holds = (entry: Claim, { branch, folder }: Holder) =>
+  entry.branch === branch && entry.folder === folder
 
-const isBusy = (claim: Claim, holder: Holder, now: number) =>
-  claim.claimedUntil > now && !holds(claim, holder)
+const isBusy = (entry: Claim, holder: Holder, now: number) =>
+  entry.claimedUntil > now && !holds(entry, holder)
 
 function describeClaim(address: Address, { branch, claimedUntil }: Claim) {
   const end = new Date(claimedUntil).toLocaleString('en-GB', {
@@ -71,8 +71,8 @@ function pick(claims: Claims, holder: Holder, now: number): Address {
   const age = (address: Address) => claims[address]?.deployedAt ?? 0
   const held = previews
     .filter((address) => {
-      const claim = claims[address]
-      return claim && claim.claimedUntil > now && holds(claim, holder)
+      const entry = claims[address]
+      return entry && entry.claimedUntil > now && holds(entry, holder)
     })
     .sort((a, b) => age(b) - age(a))
   const free = previews
@@ -94,7 +94,8 @@ function locked<Result>(file: string, wait = 10_000, change: (claims: Claims) =>
       mkdirSync(lock)
       break
     } catch (error) {
-      if (!hasCode(error, 'EEXIST')) throw error
+      // Windows answers EPERM while another process is still removing the folder.
+      if (!hasCode(error, 'EEXIST') && !hasCode(error, 'EPERM')) throw error
       if (Date.now() > deadline) {
         throw new Error(`Another deploy holds ${lock}. If none is running, delete that folder.`, {
           cause: error,

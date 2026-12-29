@@ -34,7 +34,9 @@ if (-not (Get-Command az -ErrorAction SilentlyContinue)) {
 }
 
 # Lists the accounts signed in to, without an error when there is none.
-if ((Invoke-Az account list --query 'length(@)' --output tsv) -eq '0') {
+# No JMESPath with parentheses: `az` is a batch file, which they would break.
+$accounts = (Invoke-Az account list --output json | Out-String) | ConvertFrom-Json
+if (@($accounts).Count -eq 0) {
   Write-Host 'Sign in to Azure.'
   Invoke-Az login --output none
 }
