@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0](https://github.com/Noodleyy/truebeta/compare/v0.4.0...v0.5.0) (2026-12-29)
+
+
+### Features
+
+* add the Timer signals switch to Settings ([#75](https://github.com/Noodleyy/truebeta/issues/75)) ([4c08656](https://github.com/Noodleyy/truebeta/commit/4c0865688e12a8312fe55ff025c43e601a1223b6))
+* fit the logging screen on a short phone when not resting ([#84](https://github.com/Noodleyy/truebeta/issues/84)) ([e169729](https://github.com/Noodleyy/truebeta/commit/e1697299221cd1f2ad065015ceef5c01c9c7c9f7))
+* give a Timer signal when turning the switch on ([#78](https://github.com/Noodleyy/truebeta/issues/78)) ([817e08e](https://github.com/Noodleyy/truebeta/commit/817e08eb023d6f60421f6a7e3178fca0772603b5))
+* give Timer signals from the Rest timer and the Hold timer ([#82](https://github.com/Noodleyy/truebeta/issues/82)) ([1695b7a](https://github.com/Noodleyy/truebeta/commit/1695b7ab7fa42f6f2358d90665168712ecbe486c))
+* keep the check button above the tab bar ([#77](https://github.com/Noodleyy/truebeta/issues/77)) ([8e5ecfa](https://github.com/Noodleyy/truebeta/commit/8e5ecfa515883649b84b6da227900512aaf0c3dd))
+* let the ring of the Rest timer leave with movement ([#85](https://github.com/Noodleyy/truebeta/issues/85)) ([e8d80cc](https://github.com/Noodleyy/truebeta/commit/e8d80cc87f12eca3d4ea3074ba3eb3f98665f115))
+* log without Added weight when the Exercise does not use it ([#83](https://github.com/Noodleyy/truebeta/issues/83)) ([c449c87](https://github.com/Noodleyy/truebeta/commit/c449c87a4be874649a5a5526c2323f8f8c2d022d))
+* reorder by touch, with "Move up" and "Move down" ([#81](https://github.com/Noodleyy/truebeta/issues/81)) ([90543c5](https://github.com/Noodleyy/truebeta/commit/90543c5f268204c30be1229e9af0de083dc3ff71))
+* show the Rest timer as one row on a phone ([#80](https://github.com/Noodleyy/truebeta/issues/80)) ([93d0592](https://github.com/Noodleyy/truebeta/commit/93d05920a7d0c26f08ca8602794158de6b2d9020))
+* turn Added weight off for an Exercise ([#79](https://github.com/Noodleyy/truebeta/issues/79)) ([e5b53dc](https://github.com/Noodleyy/truebeta/commit/e5b53dc0c4973b34249ac50fec37003a3e77719a))
+
+
+### Bug Fixes
+
+* stop the scrollbar that blinks when a tab is tapped ([#97](https://github.com/Noodleyy/truebeta/issues/97)) ([df13805](https://github.com/Noodleyy/truebeta/commit/df13805a190e19c7fe9cca4c6214de66c9a3337c))
+* stop the scrollbars that flash when a tab is pressed ([#76](https://github.com/Noodleyy/truebeta/issues/76)) ([27106fd](https://github.com/Noodleyy/truebeta/commit/27106fd9c09fbaead55d3de80ab989787abef839))
+
 ## [0.4.0](https://github.com/Noodleyy/truebeta/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
