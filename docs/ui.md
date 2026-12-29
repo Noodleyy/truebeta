@@ -125,6 +125,8 @@ Whole screens never bounce: that would show a strip of the old screen at the edg
 
 A new screen is held until the page has been quiet for 24 ms, at most 150 ms, because screens read the database after they render.
 
+**No scrollbar with a new screen on a touch screen.** Firefox for Android shows the scrollbar of the page whenever the height that can be scrolled changes, also without any scrolling, so a tap on a tab made it flash. From a change of screen the page has a transparent `scrollbar-color` for 1.5 s (`src/app/screenTransitions.ts`, `screenTransitions.css`); after that the athlete's own scrolling shows the bar as before. Only with `pointer: coarse`: a mouse has a scrollbar that stays. A colour, not `scrollbar-width`, which would take the bar away and bring a new one, that shows itself.
+
 ### The shared module
 
 `src/ui/motion.ts` and `src/ui/motion.css` hold what animations share. Every animation goes by the level from there, never by a media query of its own. Only the older animations named under *Levels* keep theirs.

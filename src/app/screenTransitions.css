@@ -3,6 +3,17 @@
  * data-move on <html>. motion.css moves the page sideways between tabs, and fades from 1024 px.
  */
 
+/*
+ * A new screen does not make the scrollbar flash (screenTransitions.ts sets data-new-screen). A
+ * colour and not `scrollbar-width`, which would take the bar away and bring a new one, that shows
+ * itself. Only on a touch screen: a mouse has a scrollbar that stays, and that must not blink.
+ */
+@media (pointer: coarse) {
+  :root[data-new-screen] {
+    scrollbar-color: transparent transparent;
+  }
+}
+
 /* The tabs stand still, and the mark under the icon slides to the new one. */
 :root[data-motion='full']:is(
     [data-move='forward'],

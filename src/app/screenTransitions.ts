@@ -21,6 +21,21 @@ window.addEventListener('popstate', (event) => {
   browserAnimated = event.hasUAVisualTransition
 })
 
+/** Longer than Firefox on Android takes to fade its scrollbar away: 450 ms still, 300 ms fading. */
+const scrollbarHidden = 1500
+let showScrollbar: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Firefox on Android shows the scrollbar of the page whenever the height that can be scrolled
+ * changes, also without any scrolling, so a new screen would make it flash (screenTransitions.css).
+ */
+function hideScrollbar() {
+  const root = document.documentElement
+  clearTimeout(showScrollbar)
+  root.dataset.newScreen = ''
+  showScrollbar = setTimeout(() => delete root.dataset.newScreen, scrollbarHidden)
+}
+
 export function connectScreenTransitions(router: Router) {
   forgetScreens()
   forgetPlaces()
@@ -46,6 +61,8 @@ export function connectScreenTransitions(router: Router) {
     shown = location
     index = nextIndex
     if (!move) return undefined
+    // Before the new screen is in the page.
+    hideScrollbar()
     // The old screen is still in the page.
     changePlace(leftIndex, popped ? nextIndex : undefined)
     // Without View Transitions the router would warn, and there is nothing to do.
