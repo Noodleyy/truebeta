@@ -1,0 +1,635 @@
+// Throwaway: how small can all TrueBeta data get? node size.mjs
+import zlib from 'node:zlib'
+import { writeFileSync } from 'node:fs'
+import assert from 'node:assert'
+
+// ---------- random data ----------
+const rng = (s) => () => {
+  s = (s + 0x6d2b79f5) | 0
+  let t = Math.imul(s ^ (s >>> 15), 1 | s)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+const words =
+  'felt strong today left shoulder a bit sore after climbing yesterday good form on the last set could do more next time slower tempo helps hips open better than week too tired elbow pain keep weight same try heavier grip slipped warm up longer easy hard finally clean rep breathing back arched core tight'.split(
+    ' ',
+  )
+const names = [
+  'Front lever hold',
+  'Weighted pull-up',
+  "Tailor's pose",
+  'Pancake stretch',
+  'Max hang 20 mm',
+  'One-arm lock-off',
+  'Ring push-up',
+  'Hanging leg raise',
+  'Cossack squat',
+  'Pike compression',
+  'Face pull',
+  'Wrist curl',
+  'Frog stretch',
+  'Planche lean',
+  'Hip flexor stretch',
+  'Repeaters 7/3',
+  'Back lever hold',
+  'Dip',
+  'Pistol squat',
+  'Shoulder dislocates',
+]
+const stepNames = ['Tuck', 'Advanced tuck', 'One leg', 'Straddle', 'Full']
+
+function make(seed, sessionsWanted) {
+  const r = rng(seed)
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1))
+  const uuid = () => {
+    const h = Array.from({ length: 32 }, () => int(0, 15).toString(16))
+    h[12] = '4'
+    h[16] = '89ab'[int(0, 3)]
+    const s = h.join('')
+    return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`
+  }
+  const note = (n) => Array.from({ length: n }, () => words[int(0, words.length - 1)]).join(' ')
+  let t = Date.UTC(2027, 0, 4, 17, 0, 0) + int(0, 1e7)
+  const stamp = (at) => ({ id: uuid(), createdAt: at, updatedAt: at, deletedAt: null })
+  const exercises = names.map((name, i) => ({
+    ...stamp((t += int(20000, 90000))),
+    name,
+    measureType: i % 3 === 1 ? 'reps' : 'seconds',
+    ...(i % 4 === 0 && { ladder: stepNames.map((n) => ({ id: uuid(), name: n })) }),
+    ...(i % 3 === 2 && { noAddedWeight: true }),
+  }))
+  const routines = ['Pull day', 'Flexibility', 'Fingers', 'Core and push'].map((name, k) => ({
+    ...stamp((t += int(60000, 400000))),
+    name,
+    icon: ['power', 'flexibility', 'climbing', 'strength'][k],
+    colour: k + 1,
+    prescriptions: Array.from({ length: 6 + (k % 3) }, (_, i) => {
+      const e = exercises[(k * 5 + i) % 20]
+      const sets = int(3, 4),
+        a = e.measureType === 'reps' ? int(4, 10) : int(2, 12) * 5
+      return {
+        id: uuid(),
+        exerciseId: e.id,
+        sets: { min: sets, max: sets },
+        amount: { min: a, max: a + (r() < 0.5 ? 0 : e.measureType === 'reps' ? 2 : 10) },
+        ...(!e.noAddedWeight && { addedWeight: { min: int(0, 8) * 2.5, max: 20 } }),
+        rest: { min: int(2, 6) * 30, max: 180 },
+        ...(r() < 0.2 && { tempo: '3010' }),
+        ...(e.ladder && { step: { from: e.ladder[1].id, to: e.ladder[2].id } }),
+      }
+    }),
+  }))
+  const state = new Map(exercises.map((e) => [e.id, { w: int(0, 6) * 2.5, s: 1 }]))
+  const sessions = []
+  const gaps = [2, 2, 3]
+  for (let n = 0; n < sessionsWanted; n++) {
+    t += gaps[n % 3] * 864e5
+    const start = t + int(-5400e3, 5400e3)
+    const k = n % 4,
+      R = routines[k]
+    if (r() < 0.1) {
+      // the athlete changes the Routine now and then
+      const p = R.prescriptions[int(0, R.prescriptions.length - 1)]
+      p.amount = { min: p.amount.min + 1, max: p.amount.max + 1 }
+      R.updatedAt = start - 60000
+    }
+    const prescriptions = structuredClone(R.prescriptions)
+    sessions.push({
+      id: uuid(),
+      createdAt: start + int(0, 3),
+      updatedAt: start + int(2400e3, 5400e3),
+      deletedAt: null,
+      startedAt: start,
+      note: r() < 0.25 ? note(int(4, 14)) : '',
+      routineId: R.id,
+      prescriptions,
+      exercises: prescriptions.map((p) => {
+        const e = exercises.find((x) => x.id === p.exerciseId),
+          st = state.get(e.id)
+        if (r() < 0.08) st.w += 2.5
+        if (r() < 0.03) st.s = Math.min(4, st.s + 1)
+        return {
+          id: uuid(),
+          exerciseId: e.id,
+          prescriptionId: p.id,
+          sets: Array.from({ length: p.sets.min }, (_, i) =>
+            r() < 0.03
+              ? null
+              : {
+                  measureType: e.measureType,
+                  value: Math.max(
+                    1,
+                    r() < 0.5
+                      ? p.amount.min
+                      : p.amount.min +
+                          (e.measureType === 'reps' ? int(-2, 2) : int(-8, 8)) -
+                          (i > 2 ? 1 : 0),
+                  ),
+                },
+          ),
+          ...(!e.noAddedWeight && { addedWeight: st.w }),
+          ...(e.ladder && { step: e.ladder[st.s].id }),
+          ...(r() < 0.5 && { rpe: int(6, 9) }),
+          ...(r() < 1 / 6 && { note: note(int(2, 7)) }),
+        }
+      }),
+    })
+  }
+  return { exercises, routines, sessions }
+}
+
+// ---------- adaptive binary range coder; one description of the records both writes and reads ----------
+class Coder {
+  constructor(bytes) {
+    this.m = new Map()
+    this.cost = {}
+    this.tag = 'other'
+    this.low = 0
+    this.range = 0xffffffff
+    this.dec = !!bytes
+    this.out = []
+    this.in = bytes
+    this.p = 0
+    this.code = 0
+    this.cache = 0
+    this.pend = 1
+    if (bytes)
+      for (let i = 0; i < 4; i++) this.code = ((this.code << 8) | (this.in[this.p++] ?? 0)) >>> 0
+  }
+  shift() {
+    if (this.low < 0xff000000 || this.low > 0xffffffff) {
+      const carry = this.low > 0xffffffff ? 1 : 0
+      let c = this.cache
+      do {
+        this.out.push((c + carry) & 255)
+        c = 255
+      } while (--this.pend)
+      this.cache = (this.low >>> 24) & 255
+    }
+    this.pend++
+    this.low = (this.low % 0x1000000) * 256
+  }
+  bit(ctx, b) {
+    let s = this.m.get(ctx)
+    if (!s) this.m.set(ctx, (s = [0.4, 0.4]))
+    let p1 = Math.min(4090, Math.max(6, Math.round((4096 * s[1]) / (s[0] + s[1]))))
+    b = this.raw(b, p1)
+    this.cost[this.tag] = (this.cost[this.tag] ?? 0) - Math.log2((b ? p1 : 4096 - p1) / 4096)
+    s[b]++
+    if (s[0] + s[1] > 60) {
+      s[0] /= 2
+      s[1] /= 2
+    }
+    return b
+  }
+  raw(b, p1 = 2048) {
+    const bound = (this.range >>> 12) * p1
+    if (this.dec) b = this.code < bound ? 1 : 0
+    if (b) this.range = bound
+    else {
+      if (this.dec) this.code = (this.code - bound) >>> 0
+      else this.low += bound
+      this.range = (this.range - bound) >>> 0
+    }
+    while (this.range < 0x1000000) {
+      this.range = (this.range * 256) >>> 0
+      if (this.dec) this.code = ((this.code << 8) | (this.in[this.p++] ?? 0)) >>> 0
+      else this.shift()
+    }
+    return b
+  }
+  bits(n, v) {
+    // incompressible bits
+    let out = 0
+    for (let i = n - 1; i >= 0; i--)
+      out = out * 2 + this.raw(this.dec ? 0 : Math.floor(v / 2 ** i) % 2)
+    this.cost[this.tag] = (this.cost[this.tag] ?? 0) + n
+    return out
+  }
+  uint(ctx, v) {
+    let n = 0
+    const want = this.dec ? 0 : Math.floor(Math.log2(v + 1))
+    while (this.bit(`${ctx}n${n}`, !this.dec && n < want ? 1 : 0)) n++
+    let x = 1
+    for (let i = n - 1; i >= 0; i--) {
+      const b = this.dec ? 0 : Math.floor((v + 1) / 2 ** i) % 2
+      x = x * 2 + (n - i <= 5 ? this.bit(`${ctx}m${n}_${x}`, b) : this.bits(1, b))
+    }
+    return x - 1
+  }
+  int(ctx, v) {
+    const z = this.uint(ctx, this.dec ? 0 : v < 0 ? -2 * v - 1 : 2 * v)
+    return z % 2 ? -(z + 1) / 2 : z / 2
+  }
+  finish() {
+    for (let i = 0; i < 5; i++) this.shift()
+    let o = this.out.slice(1)
+    while (o.at(-1) === 0) o.pop()
+    return Uint8Array.from(o)
+  }
+}
+
+/** opts.nested: 'keep' | 'derive'; opts.id: bits per record id (122 = the UUID as it is); opts.sec: times in whole seconds */
+function codec(c, data, opts) {
+  const D = c.dec
+  const T = (tag, f) => {
+    const old = c.tag
+    c.tag = tag
+    const v = f()
+    c.tag = old
+    return v
+  }
+  const seen = [],
+    index = new Map()
+  const fresh = (v, bits) => {
+    let hex = D ? '' : v.replace(/-/g, '')
+    if (bits === 122) {
+      let o = ''
+      for (let i = 0; i < 32; i++) {
+        const d = parseInt(hex[i], 16)
+        o +=
+          i === 12
+            ? '4'
+            : i === 16
+              ? (8 + c.bits(2, d - 8)).toString(16)
+              : c.bits(4, d).toString(16)
+      }
+      hex = o
+    } else {
+      let o = ''
+      for (let i = 0; i < bits / 4; i++) o += c.bits(4, parseInt(hex[i], 16)).toString(16)
+      hex = o.padEnd(32, '0')
+    }
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  }
+  const recordId = (v) =>
+    T('record ids', () => {
+      const id = fresh(v, opts.id)
+      note(id)
+      return id
+    })
+  const note = (id) => {
+    if (!index.has(id)) {
+      index.set(id, seen.length)
+      seen.push(id)
+    }
+  }
+  const nested = (v, derived) =>
+    opts.nested === 'keep' ? T('nested ids', () => fresh(v, 122)) : derived
+  // a reference: the guess, or a place in the list, or an id not in this data (a delta)
+  const ref = (ctx, v, guess) =>
+    T('references', () => {
+      if (guess !== undefined && c.bit(ctx + 'g', v === guess ? 1 : 0)) return guess
+      const at = D ? 0 : index.has(v) ? index.get(v) + 1 : 0
+      const k = c.uint(ctx, at)
+      if (k) return seen[k - 1]
+      const id = fresh(v, opts.id)
+      note(id)
+      return id
+    })
+  const ms = opts.sec ? 1000 : 1
+  const time = (ctx, v, base) =>
+    T('times', () => base + c.int(ctx, D ? 0 : Math.round((v - base) / ms)) * ms)
+  const has = (ctx, v) => c.bit(ctx, v !== undefined ? 1 : 0)
+  const text = (ctx, v) =>
+    T(ctx === 'note' ? 'notes' : 'names', () => {
+      const b = D ? [] : [...new TextEncoder().encode(v)],
+        o = []
+      let a = 0,
+        z = 0
+      for (let i = 0; ; i++) {
+        if (!c.bit(`${ctx}e${a === 32 || i === 0}`, D ? 0 : i < b.length ? 1 : 0)) break
+        let x = 1 // order 2 when that context was seen before, otherwise order 1
+        const k2 = `t2${z},${a},`,
+          k = c.m.has(k2 + 1) ? k2 : `t1${a},`
+        for (let j = 7; j >= 0; j--) {
+          const y = c.bit(k + x, D ? 0 : (b[i] >> j) & 1)
+          if (k !== k2 && !c.m.has(k2 + x)) c.m.set(k2 + x, y ? [0.4, 1.4] : [1.4, 0.4])
+          x = x * 2 + y
+        }
+        o.push(x - 256)
+        z = a
+        a = x - 256
+      }
+      return new TextDecoder().decode(Uint8Array.from(o))
+    })
+  const num = (ctx, v, prev = 0) => {
+    // quarter steps, else a float is out of scope here
+    return prev + c.int(ctx, D ? 0 : (v - prev) * 4) / 4
+  }
+  const range = (ctx, v, p) => {
+    const min = num(ctx + 'a', v?.min, p?.min ?? 0)
+    return { min, max: min + num(ctx + 'b', D ? 0 : v.max - v.min, p ? p.max - p.min : 0) }
+  }
+  const ladders = new Map()
+  const stamps = (v) => {
+    const createdAt = time('c', v?.createdAt, stamps.last ?? 1798761600000)
+    stamps.last = createdAt
+    const updatedAt = time('u', v?.updatedAt, createdAt)
+    const deletedAt = has('del', v?.deletedAt ?? undefined)
+      ? time('d', v?.deletedAt, updatedAt)
+      : null
+    return { createdAt, updatedAt, deletedAt }
+  }
+  const types = ['reps', 'seconds'],
+    icons = ['power', 'strength', 'flexibility', 'endurance', 'climbing', 'favourite']
+  const list = (ctx, v, f) => {
+    const n = c.uint(ctx, D ? 0 : v.length)
+    return Array.from({ length: n }, (_, i) => f(v?.[i], i))
+  }
+  const measure = new Map()
+
+  const exercises = list('ne', data?.exercises, (e) => {
+    const id = recordId(e?.id),
+      s = stamps(e),
+      name = text('name', e?.name),
+      measureType = types[c.bit('mt', D ? 0 : types.indexOf(e.measureType))]
+    const o = { id, ...s, name, measureType }
+    if (has('lad', e?.ladder))
+      o.ladder = list('nl', e?.ladder, (l, i) => ({
+        id: nested(l?.id, `${id}/${i}`),
+        name: text('name', l?.name),
+      }))
+    if (has('arch', e?.archived)) o.archived = !!c.bit('ar', e?.archived ? 1 : 0)
+    if (has('naw', e?.noAddedWeight)) o.noAddedWeight = !!c.bit('nw', e?.noAddedWeight ? 1 : 0)
+    measure.set(id, measureType)
+    if (o.ladder)
+      ladders.set(
+        id,
+        o.ladder.map((l) => l.id),
+      )
+    return o
+  })
+  const stepRef = (ctx, ex, v, guess) => {
+    const known = ladders.get(ex) ?? ladders.set(ex, []).get(ex)
+    if (guess !== undefined && c.bit(ctx + 'g', D ? 0 : v === guess ? 1 : 0)) return guess
+    let k = c.uint(ctx, D ? 0 : known.indexOf(v) + 1)
+    if (k) return known[k - 1]
+    const id = T('references', () =>
+      opts.nested === 'keep'
+        ? fresh(v, 122)
+        : `${ex}/${c.uint(ctx + 'x', D ? 0 : Number(v.split('/')[1]))}`,
+    )
+    known.push(id)
+    return id
+  }
+  const prescriptions = (v, owner, before) =>
+    list('np', v, (p, i) => {
+      const b = before?.[i]
+      if (b && c.bit('psame', D ? 0 : JSON.stringify(b) === JSON.stringify(p) ? 1 : 0)) return b
+      // Copies in a Session keep the id of the Routine's Prescription
+      const id =
+        b && c.bit('pid', D ? 0 : b.id === p.id ? 1 : 0) ? b.id : nested(p?.id, `${owner}/${i}`)
+      const exerciseId = ref('pe', p?.exerciseId, b?.exerciseId)
+      const o = {
+        id,
+        exerciseId,
+        sets: range('ps', p?.sets, b?.sets),
+        amount: range('pm', p?.amount, b?.amount),
+      }
+      if (has('pw', p?.addedWeight)) o.addedWeight = range('pw', p?.addedWeight, b?.addedWeight)
+      if (has('pr', p?.rest)) o.rest = range('pr', p?.rest, b?.rest)
+      if (has('pt', p?.tempo))
+        o.tempo = String(c.uint('tempo', Number(p?.tempo ?? 0))).padStart(4, '0')
+      if (has('px', p?.step))
+        o.step = {
+          from: stepRef('sf', exerciseId, p?.step.from),
+          to: stepRef('st', exerciseId, p?.step.to),
+        }
+      return o
+    })
+  const latest = new Map()
+  const routines = list('nr', data?.routines, (r) => {
+    const id = recordId(r?.id),
+      s = stamps(r)
+    const o = {
+      id,
+      ...s,
+      name: text('name', r?.name),
+      icon: icons[c.uint('ic', D ? 0 : icons.indexOf(r.icon))],
+      colour: c.uint('co', r?.colour ?? 0),
+    }
+    o.prescriptions = T('prescriptions', () => prescriptions(r?.prescriptions, id))
+    if (has('ra', r?.archived)) o.archived = !!c.bit('ar', r?.archived ? 1 : 0)
+    latest.set(id, o.prescriptions)
+    return o
+  })
+  const last = new Map()
+  let lastStart = 1798761600000
+  const sessions = list('ns', data?.sessions, (S) => {
+    const id = recordId(S?.id)
+    const startedAt = time('s', S?.startedAt, lastStart)
+    lastStart = startedAt
+    const createdAt = time('sc', S?.createdAt, startedAt),
+      updatedAt = time('su', S?.updatedAt, startedAt)
+    const deletedAt = has('sdel', S?.deletedAt ?? undefined)
+      ? time('d', S?.deletedAt, updatedAt)
+      : null
+    const note = text('note', S?.note)
+    const routineId = has('hr', S?.routineId ?? undefined) ? ref('sr', S?.routineId) : null
+    const ps = T('prescriptions', () =>
+      prescriptions(S?.prescriptions, routineId ?? id, latest.get(routineId)),
+    )
+    if (routineId) latest.set(routineId, ps)
+    const ex = list('nx', S?.exercises, (x, i) => {
+      const xid = nested(x?.id, `${id}/${i}`),
+        p0 = ps[i]
+      const o = { id: xid, exerciseId: ref('xe', x?.exerciseId, p0?.exerciseId) }
+      if (has('xp', x?.prescriptionId)) {
+        const k = c.int('xpi', D ? 0 : ps.findIndex((p) => p.id === x.prescriptionId) - i)
+        o.prescriptionId = ps[i + k].id
+      }
+      const plan = ps[i],
+        L = last.get(o.exerciseId)
+      const known = measure.get(o.exerciseId)
+      const mt =
+        types[
+          c.bit(
+            'smt' + known,
+            D ? 0 : types.indexOf(x.sets.find((s) => s)?.measureType ?? known ?? 'reps'),
+          )
+        ]
+      measure.set(o.exerciseId, mt)
+      let prev = plan?.amount.min ?? 8
+      o.sets = T('sets', () => {
+        const n = (plan?.sets.min ?? 3) + c.int('xn', D ? 0 : x.sets.length - (plan?.sets.min ?? 3))
+        return Array.from({ length: n }, (_, j) => {
+          if (c.bit('null', D ? 0 : x.sets[j] ? 0 : 1)) return null
+          return { measureType: mt, value: prev + c.int('v' + mt, D ? 0 : x.sets[j].value - prev) }
+        })
+      })
+      T('weight, step, RPE', () => {
+        if (has('xw' + !!L?.addedWeight, x?.addedWeight))
+          o.addedWeight = num('xw', x?.addedWeight, L?.addedWeight ?? 0)
+        if (has('xs' + !!L?.step, x?.step)) o.step = stepRef('xst', o.exerciseId, x?.step, L?.step)
+        if (has('xr', x?.rpe)) o.rpe = c.uint('rpe', x?.rpe)
+      })
+      if (has('xo', x?.note)) o.note = text('note', x?.note)
+      last.set(o.exerciseId, o)
+      return o
+    })
+    return {
+      id,
+      createdAt,
+      updatedAt,
+      deletedAt,
+      startedAt,
+      note,
+      routineId,
+      prescriptions: ps,
+      exercises: ex,
+    }
+  })
+  return { exercises, routines, sessions }
+}
+
+// Rewrite data to what a variant stores, so the round trip can be compared exactly
+function normalise(d, o) {
+  let s = structuredClone(d)
+  const map = new Map()
+  const short = (id) =>
+    o.id === 122
+      ? id
+      : (() => {
+          const h = id
+            .replace(/-/g, '')
+            .slice(0, o.id / 4)
+            .padEnd(32, '0')
+          return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+        })()
+  for (const r of [...s.exercises, ...s.routines, ...s.sessions]) map.set(r.id, short(r.id))
+  if (o.nested === 'derive') {
+    for (const e of s.exercises) e.ladder?.forEach((l, i) => map.set(l.id, `${map.get(e.id)}/${i}`))
+    for (const r of s.routines)
+      r.prescriptions.forEach((p, i) => map.set(p.id, `${map.get(r.id)}/${i}`))
+    for (const S of s.sessions)
+      S.exercises.forEach((x, i) => map.set(x.id, `${map.get(S.id)}/${i}`))
+  }
+  return JSON.parse(JSON.stringify(s), (k, v) =>
+    typeof v === 'string' && map.has(v)
+      ? map.get(v)
+      : o.sec && /At$/.test(k) && v
+        ? 1798761600000 + Math.round((v - 1798761600000) / 1000) * 1000
+        : v,
+  )
+}
+// key order does not matter
+const canon = (v) =>
+  JSON.stringify(v, (k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort())
+      : x,
+  )
+
+export function pack(d, o) {
+  const n = normalise(d, o)
+  const c = new Coder()
+  codec(c, n, o)
+  const bytes = c.finish()
+  assert.equal(canon(codec(new Coder(bytes), undefined, o)), canon(n))
+  return { bytes, cost: c.cost, n }
+}
+const variants = {
+  'own encoding, every id kept': { nested: 'keep', id: 122 },
+  'own encoding, only record ids kept': { nested: 'derive', id: 122 },
+  'the same, record ids of 64 bits': { nested: 'derive', id: 64 },
+  'the same, times in seconds': { nested: 'derive', id: 64, sec: true },
+}
+const strip = (d) => ({
+  ...d,
+  sessions: d.sessions.map((s) => ({
+    ...s,
+    note: '',
+    exercises: s.exercises.map(({ note, ...x }) => x),
+  })),
+})
+const zstd = (b) =>
+  zlib.zstdCompressSync(b, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 22 } })
+const brotli = (b) =>
+  zlib.brotliCompressSync(b, {
+    params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 24 },
+  })
+const mean = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length)
+const seeds = [1, 2, 3, 4, 5]
+
+const row = (label, f) => {
+  const v = mean(seeds.map(f))
+  console.log(
+    label.padEnd(44),
+    String(v).padStart(8),
+    'bytes',
+    String(Math.ceil((v * 4) / 3)).padStart(8),
+    'chars',
+  )
+}
+for (const n of [0, 13, 156, 780]) {
+  console.log(`\n== ${n} Sessions, all data`)
+  const ds = Object.fromEntries(seeds.map((s) => [s, make(s, n)]))
+  const js = (s) => Buffer.from(JSON.stringify(ds[s]))
+  row('JSON', (s) => js(s).length)
+  row('deflate-raw', (s) => zlib.deflateRawSync(js(s), { level: 9 }).length)
+  row('zstd 22', (s) => zstd(js(s)).length)
+  row('brotli 11', (s) => brotli(js(s)).length)
+  for (const [k, o] of Object.entries(variants)) row(k, (s) => pack(ds[s], o).bytes.length)
+  row(
+    'the last one without notes',
+    (s) => pack(strip(ds[s]), variants['the same, times in seconds']).bytes.length,
+  )
+  if (n === 156) {
+    for (const k of ['own encoding, every id kept', 'the same, times in seconds']) {
+      const { cost } = pack(ds[1], variants[k])
+      console.log(
+        '   where the bytes go,',
+        k,
+        Object.fromEntries(Object.entries(cost).map(([a, b]) => [a, Math.round(b / 8)])),
+      )
+    }
+    const t0 = performance.now()
+    pack(ds[1], variants['the same, times in seconds'])
+    console.log('   pack + unpack ms', Math.round(performance.now() - t0))
+    writeFileSync('year.json', js(1))
+  }
+}
+console.log('\n== only what changed (from a year of data)')
+for (const [label, k] of [
+  ['1 Session', 1],
+  ['3 Sessions (a week)', 3],
+  ['13 Sessions (a month)', 13],
+  ['39 Sessions (a quarter)', 39],
+]) {
+  const d = (s) => {
+    const a = make(s, 156)
+    return { exercises: [], routines: [], sessions: a.sessions.slice(-k) }
+  }
+  row(
+    label + ', deflate-raw',
+    (s) => zlib.deflateRawSync(Buffer.from(JSON.stringify(d(s))), { level: 9 }).length,
+  )
+  // steps of a ladder that is not in the delta: keep them derivable
+  const full = (s, o) => {
+    const a = normalise(make(s, 156), o)
+    return { exercises: [], routines: [], sessions: a.sessions.slice(-k) }
+  }
+  const o = variants['the same, times in seconds']
+  row(label + ', own encoding', (s) => {
+    const n = full(s, o)
+    const c = new Coder()
+    codec(c, n, o)
+    const b = c.finish()
+    assert.equal(canon(codec(new Coder(b), undefined, o)), canon(n))
+    return b.length
+  })
+}
+console.log('\n== one Routine with its Exercises')
+const one = (s) => {
+  const a = make(s, 0),
+    r = a.routines[2]
+  const ids = new Set(r.prescriptions.map((p) => p.exerciseId))
+  return { exercises: a.exercises.filter((e) => ids.has(e.id)), routines: [r], sessions: [] }
+}
+console.log('Exercises in it:', one(1).exercises.length)
+row(
+  'deflate-raw of the Export shape',
+  (s) => zlib.deflateRawSync(Buffer.from(JSON.stringify(one(s))), { level: 9 }).length,
+)
+for (const [k, o] of Object.entries(variants)) row(k, (s) => pack(one(s), o).bytes.length)

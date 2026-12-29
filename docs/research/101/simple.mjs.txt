@@ -1,0 +1,91 @@
+// Middle road: positional JSON arrays, only differences from the Routine, then the browser's own deflate-raw.
+import zlib from 'node:zlib'
+import { make, normalise, variants } from './lib.mjs'
+const o = variants['the same, times in seconds'],
+  E = 1798761600
+const sec = (x) => Math.round(x / 1000) - E
+function simple(d) {
+  const n = normalise(d, o),
+    ids = [],
+    at = new Map()
+  const id = (r) => {
+    at.set(r.id, ids.length)
+    ids.push(r.id.replace(/-/g, '').slice(0, 16))
+  }
+  ;[...n.exercises, ...n.routines, ...n.sessions].forEach(id)
+  const ref = (x) => at.get(x),
+    st = (s) => s && Number(s.split('/')[1]),
+    rg = (r) => (r ? (r.min === r.max ? r.min : [r.min, r.max]) : 0)
+  let last = 0
+  const t = (r) => {
+    const c = sec(r.createdAt),
+      v = [c - last, sec(r.updatedAt) - c, r.deletedAt ? sec(r.deletedAt) - c : 0]
+    last = c
+    return v
+  }
+  const p = (x) => [
+    ref(x.exerciseId),
+    rg(x.sets),
+    rg(x.amount),
+    rg(x.addedWeight),
+    rg(x.rest),
+    x.tempo ?? 0,
+    x.step ? [st(x.step.from), st(x.step.to)] : 0,
+  ]
+  const prev = new Map(),
+    w = new Map()
+  const out = [
+    n.exercises.map((e) => [
+      ...t(e),
+      e.name,
+      e.measureType[0],
+      e.ladder?.map((l) => l.name) ?? 0,
+      +!!e.noAddedWeight,
+    ]),
+    n.routines.map((r) => {
+      const ps = r.prescriptions.map(p)
+      prev.set(
+        r.id,
+        ps.map((x) => JSON.stringify(x)),
+      )
+      return [...t(r), r.name, r.icon, r.colour, ps]
+    }),
+    n.sessions.map((s) => {
+      const before = prev.get(s.routineId),
+        ps = s.prescriptions.map(p),
+        txt = ps.map((x) => JSON.stringify(x))
+      prev.set(s.routineId, txt)
+      const diff = ps.flatMap((x, i) => (txt[i] === before[i] ? [] : [[i, x]]))
+      return [
+        ...t(s),
+        s.note,
+        ref(s.routineId),
+        diff,
+        s.exercises.map((x, i) => {
+          const a = [
+            x.sets.map((v) => (v ? v.value - s.prescriptions[i].amount.min : null)),
+            (x.addedWeight ?? 0) - (w.get(x.exerciseId) ?? 0),
+            st(x.step) ?? 0,
+            x.rpe ?? 0,
+            x.note ?? 0,
+          ]
+          w.set(x.exerciseId, x.addedWeight ?? 0)
+          while (a.at(-1) === 0) a.pop()
+          return a
+        }),
+      ]
+    }),
+  ]
+  return zlib.deflateRawSync(Buffer.from(JSON.stringify(out)), { level: 9 }).length + ids.length * 8
+}
+for (const n of [0, 13, 156, 780]) {
+  const v = [1, 2, 3, 4, 5].map((s) => simple(make(s, n)))
+  const m = Math.round(v.reduce((a, b) => a + b) / 5)
+  console.log(n, m, 'bytes', Math.ceil((m * 4) / 3), 'chars')
+}
+let c = 0
+for (const s of make(1, 156).sessions) {
+  c += s.note.length
+  for (const x of s.exercises) c += (x.note ?? '').length
+}
+console.log('note characters in a year', c)
