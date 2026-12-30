@@ -222,6 +222,15 @@ async function codeFor(payload: unknown) {
   return `1-${base64.replaceAll('+', '-').replaceAll('/', '.').replaceAll('=', '')}z`
 }
 
+describe('A link from a newer version', () => {
+  it.each(['2-', '2-eJwz', '3-something_else entirely~*', '10-eJwz.'])(
+    'is recognised by the number in front, as %j',
+    async (code) => {
+      expect(await readShareLink(code)).toEqual({ problem: 'newer' })
+    },
+  )
+})
+
 describe('A link that is not whole', () => {
   const damaged = { problem: 'damaged' }
   const made = async () =>
@@ -251,7 +260,7 @@ describe('A link that is not whole', () => {
     }
   })
 
-  it.each(['', 'z', '1-z', 'nonsense', '1-nonsense!z', '1-AAAAz', '2-eJwz', '😀'])(
+  it.each(['', 'z', '1-z', 'nonsense', '1-nonsense!z', '1-AAAAz', '0-eJwz', 'v2-eJwz', '😀'])(
     'is damaged as %j',
     async (code) => {
       expect(await readShareLink(code)).toEqual(damaged)
