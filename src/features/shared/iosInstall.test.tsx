@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { db } from '../../data/db.ts'
 import { createRoutine } from '../../data/routines.ts'
+import { agents, fakeBrowser } from '../../test/fakeBrowser.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import sample from '../../test/fixtures/share-link-v1.txt?raw'
 
@@ -8,15 +10,8 @@ import sample from '../../test/fixtures/share-link-v1.txt?raw'
 const link = sample.trim().replace('https://truebeta.example', '')
 
 /** An iPhone, in Safari or in the installed app. */
-function fakeIphone({ installed = false } = {}) {
-  vi.stubGlobal('navigator', {
-    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Safari/604.1',
-    maxTouchPoints: 5,
-  })
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: installed && query === '(display-mode: standalone)',
-  }))
-}
+const fakeIphone = ({ installed = false } = {}) =>
+  fakeBrowser({ userAgent: agents.iPhone, touchPoints: 5, installed })
 
 const heading = (name: string, level = 1) => screen.findByRole('heading', { level, name })
 const addButton = () => screen.findByRole('button', { name: 'Add to my routines' })
@@ -76,6 +71,19 @@ describe('A Shared Routine on a first visit with an iPhone', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await user.click(screen.getByRole('link', { name: 'Home' }))
     await heading('Install the app')
+    expect(await db.routines.count()).toBe(0)
+  })
+
+  it('keeps asking when the device is full, and nothing was added', async () => {
+    const { user } = renderApp(link)
+    await user.click(await addButton())
+    vi.spyOn(db.routines, 'add').mockRejectedValue(new DOMException('full', 'QuotaExceededError'))
+
+    await user.click(within(await sheet()).getByRole('button', { name: 'Add without installing' }))
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/your device is full/i)
+    await user.click(await addButton())
+    await sheet()
   })
 
   it('adds without installing, and does not ask to install after that', async () => {

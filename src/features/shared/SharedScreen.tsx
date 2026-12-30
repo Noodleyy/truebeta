@@ -95,7 +95,7 @@ function Shared({ routine, installSteps }: { routine: SharedRoutine; installStep
   const adding = tapped ?? current
   if (!adding) return null
 
-  const add = () =>
+  const add = (onAdded?: () => void) =>
     void save(async () => {
       setTapped(adding)
       let name
@@ -105,6 +105,7 @@ function Shared({ routine, installSteps }: { routine: SharedRoutine; installStep
         setTapped(undefined)
         throw failure
       }
+      onAdded?.()
       // In the place of this page, so that Back does not offer to add it again.
       await navigate(paths.home(), { replace: true, state: addedState(name) })
     })
@@ -137,15 +138,15 @@ function Shared({ routine, installSteps }: { routine: SharedRoutine; installStep
       </Card>
       {/* The sheet has this. */}
       {adding.withoutData && !isInstalled() && !asking && <Elsewhere />}
-      <AddBar error={error} onAdd={asking ? () => setSheetOpen(true) : add} />
+      <AddBar error={error} onAdd={asking ? () => setSheetOpen(true) : () => add()} />
       {sheetOpen && (
         <InstallSheet
           steps={installSteps}
           onClose={() => setSheetOpen(false)}
           onAdd={() => {
             setSheetOpen(false)
-            skip()
-            add()
+            // Kept once it is added, so that the page does not change while it is stored.
+            add(skip)
           }}
         />
       )}
