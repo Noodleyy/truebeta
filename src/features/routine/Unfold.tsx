@@ -22,7 +22,7 @@ export function Unfold({
   const room = useRef<HTMLDivElement>(null)
   /** What moves it now. Nothing of it: it stands still. */
   const moving = useRef<Animation[]>([])
-  /** Whether any of it was ever seen. */
+  /** Whether it can be seen: from when it starts to come until it has gone. */
   const seen = useRef(false)
 
   useLayoutEffect(() => {
@@ -31,12 +31,13 @@ export function Unfold({
     if (!box || !card) return
     const level = motionLevel()
     // Halfway the other way it goes on from where it is.
-    const partway =
-      moving.current.length > 0 && seen.current
-        ? { height: box.getBoundingClientRect().height, ...looks(card) }
-        : undefined
-    for (const each of moving.current) each.cancel()
-    moving.current = []
+    const partway = moving.current.length > 0 && seen.current ? whereNow(box, card) : undefined
+    // Rows that are still coming in go on: the way back is without them.
+    const stop = (all = false) => {
+      for (const each of moving.current) if (all || each.id !== 'unfold-row') each.cancel()
+      moving.current = []
+    }
+    stop(level === 'off')
     const gone = () => {
       seen.current = false
       setShown(false)
@@ -54,12 +55,14 @@ export function Unfold({
       frames: Keyframe[],
       duration: number,
       easing: string,
-      delay = 0,
-    ) => moving.current.push(element.animate(frames, { id, duration, easing, delay, fill: 'both' }))
+      options?: KeyframeAnimationOptions,
+    ) =>
+      moving.current.push(
+        element.animate(frames, { id, duration, easing, fill: 'both', ...options }),
+      )
 
     const move = () => {
-      for (const each of moving.current) each.cancel()
-      moving.current = []
+      stop()
       seen.current = true
       const easing = open ? easings.calm : easings.leaving
       if (level === 'fade') {
@@ -68,6 +71,7 @@ export function Unfold({
       } else {
         const height = partway?.height ?? (open ? 0 : box.offsetHeight)
         const [now, full] = roomFrames(box, height)
+        if (partway) now.marginBottom = partway.marginBottom
         const frames = open ? [now, full] : [now, roomFrames(box)[0]]
         run(box, 'unfold-room', frames, open ? 360 : 240, easing)
 
@@ -77,13 +81,16 @@ export function Unfold({
         run(card, 'unfold-circle', circle, open ? 420 : 240, easing)
 
         if (open && !partway) {
+          // What only a screen reader meets is no row.
           const rows = [...card.children].filter((row) => row.getAttribute('role') !== 'status')
           rows.forEach((row, index) => {
             const frames = [
               { opacity: 0, translate: '0 0.75rem' },
               { opacity: 1, translate: '0 0' },
             ]
-            run(row, 'unfold-row', frames, 280, easing, 90 + index * 55)
+            // Leaves nothing behind once it is in.
+            const later = { delay: 90 + index * 55, fill: 'backwards' } as const
+            run(row, 'unfold-row', frames, 280, easing, later)
           })
         }
       }
@@ -91,8 +98,7 @@ export function Unfold({
         () => {
           if (!current) return
           if (!open) return gone()
-          for (const each of moving.current) each.cancel()
-          moving.current = []
+          stop()
         },
         // Cancelled by what came next.
         () => {},
@@ -121,9 +127,15 @@ export function Unfold({
   )
 }
 
-const looks = (card: Element) => {
+/** As it looks now, halfway a movement. */
+function whereNow(box: Element, card: Element) {
   const { clipPath, opacity } = getComputedStyle(card)
-  return { opacity, clipPath: clipPath === 'none' ? undefined : clipPath }
+  return {
+    height: box.getBoundingClientRect().height,
+    marginBottom: getComputedStyle(box).marginBottom,
+    clipPath: clipPath === 'none' ? undefined : clipPath,
+    opacity,
+  }
 }
 
 /** Around the middle of the button: nothing, and just enough to show all of the card. */
