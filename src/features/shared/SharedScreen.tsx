@@ -15,7 +15,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { buttonClass } from '../../ui/buttonClass.ts'
 import { Card } from '../../ui/Card.tsx'
-import { useUpdateForLink } from './updateForLink.tsx'
+import { UpdateForLink } from './UpdateForLink.tsx'
 
 /** The page that a Share link leads to. It stores nothing. */
 export function SharedScreen() {
@@ -34,10 +34,11 @@ export function SharedScreen() {
 
   // Nothing of the link before this one.
   if (read?.code !== code) return null
-  if ('problem' in read.link && read.link.problem === 'newer') {
-    return <Newer key={code} code={code} />
+  if ('problem' in read.link) {
+    const problem = <Problem {...problems[read.link.problem]} />
+    if (read.link.problem !== 'newer') return problem
+    return <UpdateForLink key={code} code={code} fallback={problem} />
   }
-  if ('problem' in read.link) return <Problem {...problems[read.link.problem]} />
   return <Shared routine={read.link.shared} />
 }
 
@@ -57,10 +58,6 @@ const problems = {
     title: 'This link needs a newer TrueBeta',
     text: 'Updating did not work just now. Connect to the internet and open the link again.',
   },
-}
-
-function Newer({ code }: { code: string }) {
-  return useUpdateForLink(code) ?? <Problem {...problems.newer} />
 }
 
 function Problem({ Icon, title, text }: { Icon: LucideIcon; title: string; text: string }) {

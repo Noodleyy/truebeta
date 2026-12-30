@@ -71,7 +71,7 @@ The full suite runs in CI only. Locally, run the specs your change affects, with
 ## Share links
 
 - `src/data/shareLink.test.ts` covers the format: there and back, what stays behind, damage and nonsense, and the end of the last day. It opens the fixed sample link of each version (`docs/share-link.md`).
-- `src/features/shared/newerLink.test.tsx` covers a link from a newer version with a faked service worker. `e2e/newer-link.spec.ts` opens one for real, in Chromium only: it builds the app a second time as a "newer" one and serves that as the update.
+- `src/features/shared/UpdateForLink.test.tsx` covers a link from a newer version with a faked service worker. `e2e/newer-link.spec.ts` opens one for real, in Chromium only: it builds the app a second time as a "newer" one and serves that as the update.
 - `e2e/share.spec.ts` shares, copies and opens in a second browser without data. A test that reads the clipboard stays out of WebKit, which gives the real clipboard of the PC; in Chromium it grants `clipboard-read` and `clipboard-write` first.
 - In jsdom compression works, but `Blob.stream()` does not exist: write to the stream directly.
 - **By hand, before the v0.6.0 release**: sending through the share menu and WhatsApp on the Pixel 9, and pasting and movement there, on a preview deploy ([#117](https://github.com/Noodleyy/truebeta/issues/117), [#118](https://github.com/Noodleyy/truebeta/issues/118)).

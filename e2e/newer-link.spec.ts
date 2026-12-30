@@ -85,6 +85,7 @@ test(
     try {
       const origin = server.resolvedUrls!.local[0]!.replace(/\/$/, '')
       await visitOnce(page, origin)
+      await expectScreen('Settings')
       await buildNewerApp(outDir)
       let loads = 0
       page.on('load', () => loads++)

@@ -1,6 +1,6 @@
 // A link from a newer version: the app looks for that version, lets it take over as on Home, and
 // reads the link again after the reload (docs/share-link.md).
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Screen } from '../../domain-ui/Screen.tsx'
 import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
 
@@ -21,10 +21,10 @@ function mayLook(code: string) {
 }
 
 /**
- * What the page shows while it looks for an update, or nothing once it has given up. One instance
- * is for one code.
+ * Says that it is looking for an update, and shows `fallback` once it has given up. One instance is
+ * for one code.
  */
-export function useUpdateForLink(code: string) {
+export function UpdateForLink({ code, fallback }: { code: string; fallback: ReactNode }) {
   const [phase, setPhase] = useState<'checking' | 'taking over' | 'gave up'>(() =>
     mayLook(code) ? 'checking' : 'gave up',
   )
@@ -69,7 +69,7 @@ export function useUpdateForLink(code: string) {
     }
   }, [code])
 
-  if (phase === 'gave up') return undefined
+  if (phase === 'gave up') return fallback
   return <LookingForUpdate takeOver={phase === 'taking over'} />
 }
 
