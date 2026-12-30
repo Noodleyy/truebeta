@@ -53,7 +53,7 @@ export function PrescriptionSheet({
   onDone: (prescription: Prescription) => void
   /** In the panel there is no Done: every change that can be stored goes to the draft at once. */
   onChange: (prescription: Prescription) => void
-  /** In the panel: whether something typed cannot be stored, and would be lost on leaving it. */
+  /** Whether something typed cannot be stored, and would be lost on leaving it in the panel. */
   onInvalid: (invalid: boolean) => void
   onRemove: () => void
   onClose: () => void
@@ -136,10 +136,12 @@ export function PrescriptionSheet({
     if (inPanel && !problem) apply()
   }, [inPanel, problem, sets, amount, addedWeightText, restText, tempoText, stepFrom, stepTo])
 
+  const invalid = problem !== undefined || !newName
+  const report = useEffectEvent(onInvalid)
   useEffect(() => {
-    onInvalid(problem !== undefined || !newName)
-    return () => onInvalid(false)
-  })
+    report(invalid)
+    return () => report(false)
+  }, [invalid])
 
   const sheet = (
     <Sheet
@@ -223,7 +225,7 @@ export function PrescriptionSheet({
             variant="primary"
             className="flex-1"
             // Not `disabled`: it stays focusable, so that it can be found and explained.
-            aria-disabled={problem !== undefined || !newName}
+            aria-disabled={invalid}
             onClick={() => void done()}
           />
         )}

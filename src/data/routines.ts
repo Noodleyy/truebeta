@@ -40,7 +40,7 @@ export interface Routine extends StoredRecord {
   archived?: boolean
 }
 
-type RoutineFields = Pick<Routine, 'name' | 'icon' | 'colour' | 'prescriptions'>
+export type RoutineFields = Pick<Routine, 'name' | 'icon' | 'colour' | 'prescriptions'>
 
 /** The Routines that are not deleted, oldest first. `undefined` while loading. */
 export function useRoutines(): Routine[] | undefined {
