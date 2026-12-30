@@ -2,7 +2,7 @@
 
 ## Development stage
 
-The app is still in development and nobody uses it: there is no data worth keeping. A change may drop or break stored data and old export files, with no migration or backward compatibility. This lasts until real data is entered. Then remove this section, and add a database migration and a new export `formatVersion` to the hard-to-reverse changes under *Shipping after `/implement`*.
+The app is still in development and nobody uses it: there is no data worth keeping. A change may drop or break stored data and old export files, with no migration or backward compatibility. Migrations and old export formats that already work stay until they are in the way. This lasts until v1.0, or earlier when the user says that the data is real. Then build what [Migrations and old Export files once data is real](https://github.com/Noodleyy/truebeta/issues/94) lists, remove this section, and add a database migration and a new export `formatVersion` to the hard-to-reverse changes under *Shipping after `/implement`*.
 
 ## Agent skills
 
