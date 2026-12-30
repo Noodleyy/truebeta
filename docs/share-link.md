@@ -48,6 +48,15 @@ It gives up, and says that the link needs a newer TrueBeta:
 - after 15 seconds, when the update has not taken over by then, such as while another tab is busy;
 - at once in a tab that already reloaded for this link, which `sessionStorage` remembers. Without web storage it does not look at all.
 
+## Adding
+
+What adding does is worked out and carried out in `src/data/addShared.ts`: the page says beforehand what the same function works out again at the moment of adding.
+
+- The Routine, and every Exercise, step and Prescription, get new ids. A link never overwrites anything, not even the Routine it came from. The same link added on two devices of one athlete therefore gives the Routine twice after a Merge.
+- Every Exercise is added as a new one, with the sender's name, Measure type, whole Progression ladder and "Uses added weight".
+- A Routine name is taken when a Routine that is not deleted, Archived ones included, has it, with capitals and outer spaces ignored. The new one then gets the first free number: "(2)", "(3)".
+- All of it is stored in one transaction, or nothing.
+
 ## Versions
 
 Every version has one fixed sample link in `src/test/fixtures/`, which the tests open. A change to the format is a new version. The app reads an older version for at least 30 days after a newer one was released; then that code may go, with its sample link. Until v0.6.0 is released, anything may still change.

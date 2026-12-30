@@ -1,7 +1,8 @@
 import { clsx } from 'clsx'
 import { CalendarX, CircleArrowUp, House, Link2Off, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { addSharedRoutine, useAdding, type Adding } from '../../data/addShared.ts'
 import type { Prescription } from '../../data/routines.ts'
 import {
   readShareLink,
@@ -9,15 +10,18 @@ import {
   type SharedExercise,
   type SharedRoutine,
 } from '../../data/shareLink.ts'
+import { addedState } from '../../domain-ui/added.ts'
 import { describeDose, describeRange, describeRestAndTempo } from '../../domain-ui/dose.ts'
 import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
 import { paths } from '../../domain-ui/routes.ts'
 import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { buttonClass } from '../../ui/buttonClass.ts'
 import { Card } from '../../ui/Card.tsx'
+import { useSave } from '../../ui/useSave.ts'
+import { AddBar } from './AddBar.tsx'
 import { UpdateForLink } from './UpdateForLink.tsx'
 
-/** The page that a Share link leads to. It stores nothing. */
+/** The page that a Share link leads to. Nothing is stored before the tap. */
 export function SharedScreen() {
   const code = useLocation().hash.slice(1)
   const [read, setRead] = useState<{ code: string; link: OpenedLink }>()
@@ -76,12 +80,45 @@ function Problem({ Icon, title, text }: { Icon: LucideIcon; title: string; text:
 }
 
 function Shared({ routine }: { routine: SharedRoutine }) {
+  const navigate = useNavigate()
+  const current = useAdding(routine)
+  // As it was at the tap, so that the page does not change while what it says is being stored.
+  const [tapped, setTapped] = useState<Adding>()
+  const { error, save } = useSave()
+  const adding = tapped ?? current
+  if (!adding) return null
+
+  const add = () =>
+    void save(async () => {
+      setTapped(adding)
+      let name
+      try {
+        name = await addSharedRoutine(routine)
+      } catch (failure) {
+        setTapped(undefined)
+        throw failure
+      }
+      // In the place of this page, so that Back does not offer to add it again.
+      await navigate(paths.home(), { replace: true, state: addedState(name) })
+    })
+
   return (
     <Screen title="Shared routine" colour={routine.colour}>
+      {adding.withoutData && (
+        <p>
+          TrueBeta is a free tracker for climbing training. It works in your browser, without an
+          account.
+        </p>
+      )}
       <div className="flex items-center gap-3">
         <RoutineBadge icon={routine.icon} colour={routine.colour} />
         <Subheading className="min-w-0 text-xl font-bold break-words">{routine.name}</Subheading>
       </div>
+      {adding.name !== routine.name && (
+        <p className="break-words">
+          You already have a routine “{routine.name}”. This one is added as <b>{adding.name}</b>.
+        </p>
+      )}
       <Card as="ul" aria-label="Exercises" className="divide-y divide-edge">
         {routine.prescriptions.map((prescription) => (
           <Row
@@ -91,6 +128,7 @@ function Shared({ routine }: { routine: SharedRoutine }) {
           />
         ))}
       </Card>
+      <AddBar error={error} onAdd={add} />
     </Screen>
   )
 }

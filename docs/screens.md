@@ -207,9 +207,14 @@ The link holds the Routine as it is stored (`docs/share-link.md`). It is made be
 
 ## A Shared Routine
 
-A Share link opens `/shared`, a page inside the app with its tabs or sidebar, called "Shared routine". It counts as Home, as a Routine does, and has no back button. It stores nothing. A second link opened in the same tab takes the place of the first.
+A Share link opens `/shared`, a page inside the app with its tabs or sidebar, called "Shared routine". It counts as Home, as a Routine does, and has no back button. It stores nothing before the tap on "Add to my routines". A second link opened in the same tab takes the place of the first.
 
-It shows the icon and name, and one list in the order of the Routine: each Exercise with its dose, Added weight, rest, tempo and Progression ladder.
+It shows the icon and name, and one list in the order of the Routine: each Exercise with its dose, Added weight, rest, tempo and Progression ladder. "Add to my routines" stays in view at the bottom, in the Routine colour.
+
+- **Without data on this device**, that is without an Exercise, Routine or Session that is not deleted, the page starts with "TrueBeta is a free tracker for climbing training. It works in your browser, without an account."
+- **A name that is taken** is said beforehand: "You already have a routine “Pull day”. This one is added as Pull day (2)."
+- **Adding** makes a copy (`docs/share-link.md`) and leads to Home, which says "“Pull day” is added to your routines.", without Undo. Home takes the place of the page in the history, so that Back does not return to it. When the device is full, the page stays, with the message for that, and nothing is stored.
+- **During a Session** it is the same page without a warning. Logged Sets and the Rest timer stay, and the Session does not change.
 
 A link that does not work shows an icon, a heading, one sentence and "Go to Home":
 
