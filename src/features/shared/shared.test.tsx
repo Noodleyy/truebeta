@@ -1,7 +1,8 @@
 import { act, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Exercise } from '../../data/exercises.ts'
 import type { Routine } from '../../data/routines.ts'
+import { createRoutine } from '../../data/routines.ts'
 import { makeShareLink } from '../../data/shareLink.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 
@@ -133,5 +134,59 @@ describe('A link that does not work', () => {
     expect(screen.getByText('Ask the person who sent it for a new one.')).toBeDefined()
     expect(screen.getByRole('link', { name: 'Go to Home' })).toBeDefined()
     expect(screen.queryByText(/Pull/)).toBeNull()
+  })
+})
+
+describe('Someone who uses TrueBeta somewhere else', () => {
+  const elsewhere = 'Already use TrueBeta somewhere else? Copy the link and paste it there.'
+  const copyButton = () => screen.queryByRole('button', { name: 'Copy link' })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('can copy the link on a device without data', async () => {
+    const { user } = renderApp(await linkTo(pullDay))
+    await heading('Pull day', 2)
+    expect(screen.getByText(elsewhere)).toBeDefined()
+
+    await user.click(copyButton()!)
+
+    await screen.findByRole('button', { name: 'Copied' })
+    expect(screen.getByRole('status').textContent).toBe('Link copied')
+    expect(await navigator.clipboard.readText()).toBe(window.location.href)
+  })
+
+  it('reads that copying did not work', async () => {
+    const { user } = renderApp(await linkTo(pullDay))
+    await heading('Pull day', 2)
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('refused'))
+
+    await user.click(copyButton()!)
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The link was not copied. Try again.',
+    )
+  })
+
+  it('is not asked on a device with data', async () => {
+    await createRoutine({ name: 'Core', icon: 'power', colour: 1, prescriptions: [] })
+    renderApp(await linkTo(pullDay))
+
+    await heading('Pull day', 2)
+    expect(screen.queryByText(elsewhere)).toBeNull()
+    expect(copyButton()).toBeNull()
+  })
+
+  it('is not asked in the installed app', async () => {
+    const others = window.matchMedia.bind(window)
+    vi.stubGlobal('matchMedia', (query: string) =>
+      query === '(display-mode: standalone)' ? { matches: true } : others(query),
+    )
+    renderApp(await linkTo(pullDay))
+
+    await heading('Pull day', 2)
+    expect(screen.queryByText(elsewhere)).toBeNull()
+    vi.unstubAllGlobals()
   })
 })

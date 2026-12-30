@@ -213,6 +213,7 @@ It shows the icon and name, and one list in the order of the Routine: each Exerc
 
 - **Without data on this device**, that is without an Exercise, Routine or Session that is not deleted, the page starts with "TrueBeta is a free tracker for climbing training. It works in your browser, without an account."
 - **A name that is taken** is said beforehand: "You already have a routine “Pull day”. This one is added as Pull day (2)."
+- **Without data on this device** the list is also followed by "Already use TrueBeta somewhere else? Copy the link and paste it there.", with **Copy link**, which copies the address of the page and then says "Copied"; a screen reader hears "Link copied". When copying fails, an alert says so. The installed app leaves this out.
 - **Adding** makes a copy (`docs/share-link.md`) and leads to Home, which says "“Pull day” is added to your routines.", without Undo. Home takes the place of the page in the history, so that Back does not return to it. When the device is full, the page stays, with the message for that, and nothing is stored.
 - **During a Session** it is the same page without a warning. Logged Sets and the Rest timer stay, and the Session does not change.
 
@@ -222,6 +223,12 @@ A link that does not work shows an icon, a heading, one sentence and "Go to Home
 | --- | --- | --- |
 | Damaged, cut off or without data | This link is not complete | A part of it is missing. Copy the whole link again, or ask for a new one. |
 | Expired | This link has expired | Ask the person who sent it for a new one. |
+
+## Pasting a Share link
+
+For a link that opened in another browser than the app, or that sits in a chat message. While a new Routine has no Exercises, "New routine" starts with **Paste a shared routine**, with its words at any width. A saved Routine never has it.
+
+It opens the sheet "Paste a link": a field and, where the browser can read the clipboard, a **Paste** button. A link in what is pasted, also inside a whole message and from another address of the app, goes straight to the page of the Shared Routine; with two links it is the first (`docs/share-link.md`). Anything else says "This is not a link to a TrueBeta routine." When the browser refuses the clipboard, the field stays to paste in by hand.
 
 ## Archiving and deleting
 
