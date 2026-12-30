@@ -16,6 +16,7 @@ import { Screen } from '../../domain-ui/Screen.tsx'
 import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
 import { ArchivedGroup } from '../../domain-ui/ArchivedGroup.tsx'
 import { HomeCard } from './HomeCard.tsx'
+import { AddedMessage } from './AddedMessage.tsx'
 import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
 import { sessionDate } from '../../domain-ui/describeSession.ts'
 import { useTodaysSession } from '../../domain-ui/useTodaysSession.ts'
@@ -78,6 +79,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       above={
         <>
           <PutAwayMessage />
+          <AddedMessage />
           {!desktop && <WeekRow />}
           {!desktop && <Continue />}
           <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
