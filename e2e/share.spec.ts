@@ -92,7 +92,7 @@ test('the card with a share menu, and with unsaved changes', async ({ page, expe
   await expect(page.getByRole('button', { name: 'Share link' })).toBeVisible()
   await expectScreen('Edit routine')
 
-  await page.getByRole('textbox', { name: 'Name' }).fill('Lever day')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Lever day')
   await expect(page.getByRole('button', { name: 'Share link' })).toBeHidden()
   await expectScreen('Edit routine')
   await page.getByRole('button', { name: 'Save and go on' }).click()
