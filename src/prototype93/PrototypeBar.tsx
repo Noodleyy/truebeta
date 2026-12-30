@@ -12,6 +12,19 @@ const partNames: Record<Part, string> = {
   paste: 'Paste a link',
 }
 
+/** For `?go=`: a link straight to a situation. */
+const shortcuts: Record<string, string> = {
+  edit: 'Edit a routine',
+  some: 'Receive: I have some of it',
+  twice: 'Receive: I have a “Pull day” too',
+  visitor: 'Receive: never used TrueBeta',
+  iphone: 'Receive: first time, on iPhone',
+  expired: 'Link expired',
+  damaged: 'Link damaged',
+  newer: 'Link from a newer version',
+}
+let asked = shortcuts[new URLSearchParams(location.search).get('go') ?? '']
+
 export function PrototypeBar() {
   const state = usePrototype()
   const navigate = useNavigate()
@@ -49,6 +62,14 @@ export function PrototypeBar() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  useEffect(() => {
+    if (!asked) return
+    const go = situations[asked]!
+    asked = undefined
+    setState({ ios: false })
+    void go().then((to) => navigate(to, { replace: true }))
+  }, [])
+
   const button = 'min-h-10 min-w-10 cursor-pointer rounded px-2 font-bold'
   return (
     <div data-prototype-bar className="sticky top-0 z-50 bg-text text-surface shadow-lg">
@@ -63,11 +84,12 @@ export function PrototypeBar() {
         </button>
         <button
           type="button"
-          className={`${button} min-w-0 flex-1 truncate`}
+          className={`${button} my-1 min-w-0 flex-1 truncate border-2 border-current`}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {partNames[part]} {state[part]}: {variants[part][state[part]]} {open ? '▴' : '▾'}
+          ☰ MENU · {partNames[part]} {state[part]}: {variants[part][state[part]]}{' '}
+          {open ? '▴' : '▾'}
         </button>
         <button type="button" aria-label="Next variant" className={button} onClick={() => turn(1)}>
           →
