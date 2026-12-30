@@ -56,8 +56,13 @@ It gives up, and says that the link needs a newer TrueBeta:
 
 What adding does is worked out and carried out in `src/data/addShared.ts`: the page says beforehand what the same function works out again at the moment of adding.
 
-- The Routine, and every Exercise, step and Prescription, get new ids. A link never overwrites anything, not even the Routine it came from. The same link added on two devices of one athlete therefore gives the Routine twice after a Merge.
-- Every Exercise is added as a new one, with the sender's name, Measure type, whole Progression ladder and "Uses added weight".
+- The Routine, and every Prescription, new Exercise and new step, get new ids. A link never overwrites anything, not even the Routine it came from. The same link added on two devices of one athlete therefore gives the Routine twice after a Merge.
+- An Exercise matches one of the receiver's on name, with capitals and outer spaces ignored, and on Measure type. A deleted one counts as absent. When two match: first one that is not Archived, then the one trained last (the latest Session with a logged Set of it), then the oldest.
+- A match is used as it is: its name, ladder and "Uses added weight" stay. An Archived one comes back.
+- Steps of a ladder match by name, compared in the same way. Only a planned step that is missing is added: right after the nearest easier step of the sender's ladder that the receiver has, otherwise right before the nearest harder one, otherwise at the end. A match without a ladder gets the whole ladder.
+- Without a match the Exercise is new, with the sender's name, Measure type, whole Progression ladder and "Uses added weight".
+- The planned Added weight is stored, also when the receiver's Exercise has it off. It stays hidden then.
+- A record that does not change keeps its `updatedAt`.
 - A Routine name is taken when a Routine that is not deleted, Archived ones included, has it, with capitals and outer spaces ignored. The new one then gets the first free number: "(2)", "(3)".
 - All of it is stored in one transaction, or nothing.
 

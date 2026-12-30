@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { db } from '../../data/db.ts'
 import { createRoutine } from '../../data/routines.ts'
 import { agents, fakeBrowser } from '../../test/fakeBrowser.ts'
 import { renderApp } from '../../test/renderApp.tsx'
+import { storedData } from '../../test/storedData.ts'
 import sample from '../../test/fixtures/share-link-v1.txt?raw'
 
 /** The sample link of version 1: "Pull day". */
@@ -71,13 +71,15 @@ describe('A Shared Routine on a first visit with an iPhone', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await user.click(screen.getByRole('link', { name: 'Home' }))
     await heading('Install the app')
-    expect(await db.routines.count()).toBe(0)
+    expect((await storedData()).routines).toEqual([])
   })
 
   it('keeps asking when the device is full, and nothing was added', async () => {
     const { user } = renderApp(link)
     await user.click(await addButton())
-    vi.spyOn(db.routines, 'add').mockRejectedValue(new DOMException('full', 'QuotaExceededError'))
+    vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    })
 
     await user.click(within(await sheet()).getByRole('button', { name: 'Add without installing' }))
 
