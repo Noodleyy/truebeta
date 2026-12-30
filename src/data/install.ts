@@ -1,5 +1,6 @@
 // How this browser installs the app (docs/first-run-install-update.md).
 import { useState, useSyncExternalStore } from 'react'
+import { deviceChoice } from './deviceChoice.ts'
 import { isInstalled } from './storage.ts'
 
 /** Chrome's and Edge's event, which TypeScript does not know. */
@@ -67,7 +68,8 @@ export function useInstall() {
 // Device-only state: it is not in the Export file.
 const finishedKey = 'session-finished'
 const dismissedKey = 'install-card-dismissed'
-const skippedKey = 'install-screen-skipped'
+// One choice for all who ask: the shell and the page of a Shared Routine.
+const skipped = deviceChoice('install-screen-skipped', ['no', 'yes'])
 
 function isRemembered(key: string) {
   try {
@@ -109,7 +111,7 @@ export function useInstallCard() {
  * we cannot test on a real iOS device.
  */
 export function useIosFirstVisit() {
-  const [skipped, skip] = useRemembered(skippedKey)
+  const choice = skipped.useValue()
   const { way } = useInstall()
-  return { asking: way === 'ios' && !skipped, skip }
+  return { asking: way === 'ios' && choice === 'no', skip: () => skipped.choose('yes') }
 }

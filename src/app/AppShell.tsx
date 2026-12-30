@@ -19,7 +19,10 @@ export function AppShell() {
   const { pathname } = useLocation()
   // Before the focus moves, and before the new screen is pictured.
   useLayoutEffect(scrollShownScreen, [pathname])
-  const { asking, skip } = useIosFirstVisit()
+  const { asking: firstVisit, skip } = useIosFirstVisit()
+  // A Shared Routine shows first: its page asks to install when it is added.
+  const shared = useMatch(paths.shared())
+  const asking = firstVisit && !shared
   const desktop = useDesktop()
   const ref = useRef<HTMLDivElement>(null)
   const [skippedNow, setSkippedNow] = useState(false)

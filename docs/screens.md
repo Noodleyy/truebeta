@@ -223,7 +223,8 @@ It shows the icon and name, and one list in the order of the Routine: each Exerc
   - "You have added weight off, so its planned weight stays hidden"
   - "You have one in reps. This one is in seconds, so it is added separately", and the other way round
 - **A name that is taken** is said beforehand: "You already have a routine “Pull day”. This one is added as Pull day (2)."
-- **Without data on this device** the list is also followed by "Already use TrueBeta somewhere else? Copy the link and paste it there.", with **Copy link**, which copies the address of the page and then says "Copied"; a screen reader hears "Link copied". When copying fails, an alert says so. The installed app leaves this out.
+- **Without data on this device** the list is also followed by "Already use TrueBeta somewhere else? Copy the link and paste it there.", with **Copy link**, which copies the address of the page and then says "Copied"; a screen reader hears "Link copied". When copying fails, an alert says so. The installed app leaves this out, and so does an iPhone or iPad while adding asks to install.
+- **On an iPhone or iPad** that has not chosen to go on without installing, "Add to my routines" first opens a sheet about installing (`docs/first-run-install-update.md`).
 - **Adding** makes a copy (`docs/share-link.md`) and leads to Home, which says "“Pull day” is added to your routines.", without Undo. Home takes the place of the page in the history, so that Back does not return to it. When the device is full, the page stays, with the message for that, and nothing is stored.
 - **During a Session** it is the same page without a warning. Logged Sets and the Rest timer stay, and the Session does not change.
 

@@ -75,6 +75,7 @@ The full suite runs in CI only. Locally, run the specs your change affects, with
 - `src/features/routine/share.test.tsx` covers the card, with a faked share menu: no Playwright browser has `navigator.share`.
 - `src/features/shared/UpdateForLink.test.tsx` covers a link from a newer version with a faked service worker. `e2e/newer-link.spec.ts` opens one for real, in Chromium only: it builds the app a second time as a "newer" one and serves that as the update.
 - `e2e/share.spec.ts` shares, copies, opens in a second browser without data and adds. `e2e/share-receive.spec.ts` opens a link during a Session and offline (Chromium only). A test that reads the clipboard stays out of WebKit, which gives the real clipboard of the PC; in Chromium it grants `clipboard-read` and `clipboard-write` first.
+- `src/features/shared/iosInstall.test.tsx` covers receiving on an iPhone before the app is installed, and `e2e/install.spec.ts` scans the sheet, with the user agent of an iPhone in Chromium and Firefox.
 - `src/features/routine/paste.test.tsx` and `e2e/paste.spec.ts` cover pasting a link.
 - In jsdom compression works, but `Blob.stream()` does not exist: write to the stream directly.
 - **By hand, before the v0.6.0 release**: sending through the share menu and WhatsApp on the Pixel 9, and pasting and movement there, on a preview deploy ([#117](https://github.com/Noodleyy/truebeta/issues/117), [#118](https://github.com/Noodleyy/truebeta/issues/118)).
