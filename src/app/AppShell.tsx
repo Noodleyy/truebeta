@@ -38,7 +38,7 @@ export function AppShell() {
 
   return (
     <>
-      <PrototypeBar />
+      {import.meta.env.MODE !== 'test' && <PrototypeBar />}
       <div
         ref={ref}
         // The install screen of a first visit stays the phone column at any width.

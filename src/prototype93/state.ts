@@ -112,7 +112,7 @@ async function fill(
 }
 
 /** The athlete's own data. */
-export const seedOwn = (withPullDay = false) => {
+const seedOwn = (withPullDay = false) => {
   const mine = [
     exercise('m1', 'Pull-up', 'reps'),
     exercise('m2', 'Front lever', 'seconds', ['Tuck', 'One leg', 'Full']),
@@ -156,7 +156,7 @@ export const seedOwn = (withPullDay = false) => {
   ])
 }
 
-export async function seedTooBig() {
+async function seedTooBig() {
   await seedOwn()
   const random = (n: number) =>
     Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join('')
