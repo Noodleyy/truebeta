@@ -14,7 +14,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Subheading } from '../../domain-ui/Screen.tsx'
 import { Alert } from '../../ui/Alert.tsx'
 import { Button } from '../../ui/Button.tsx'
-import { cardClass } from '../../ui/cardClass.ts'
+import { Card } from '../../ui/Card.tsx'
 import { ChoiceGroup } from '../../ui/ChoiceGroup.tsx'
 
 const durations = shareDurations.map((days) => ({
@@ -22,24 +22,27 @@ const durations = shareDurations.map((days) => ({
   label: days === 1 ? '1 day' : `${days} days`,
 }))
 
-/** The link to the stored Routine, made before it is asked for. `undefined` until the first one. */
+/**
+ * The link to the stored Routine, made before it is asked for. `link` is `undefined` until the first
+ * one, and not `ready` while the one of the chosen days is being made.
+ */
 function useShareLink(routine: Routine, exercises: Exercise[], days: ShareDuration) {
-  const [link, setLink] = useState<ShareLink>()
+  const [made, setMade] = useState<{ days: ShareDuration; link: ShareLink }>()
   // The day, followed while the card is open: the link of tomorrow lasts a day longer.
   const today = new Date(useNow(0)).toDateString()
 
   useEffect(() => {
     let current = true
     const address = `${window.location.origin}${paths.shared()}`
-    void makeShareLink(address, routine, exercises, days, new Date(today)).then((made) => {
-      if (current) setLink(made)
+    void makeShareLink(address, routine, exercises, days, new Date(today)).then((link) => {
+      if (current) setMade({ days, link })
     })
     return () => {
       current = false
     }
   }, [routine, exercises, days, today])
 
-  return link
+  return { link: made?.link, ready: made?.days === days }
 }
 
 export function ShareCard({
@@ -54,13 +57,13 @@ export function ShareCard({
 }) {
   const heading = useId()
   const [days, setDays] = useState<ShareDuration>(7)
-  const link = useShareLink(routine, exercises, days)
+  const { link, ready } = useShareLink(routine, exercises, days)
   const [copiedUrl, setCopiedUrl] = useState<string>()
   const [failed, setFailed] = useState(false)
   const copied = link !== undefined && copiedUrl === link.url
 
   const copy = async () => {
-    if (!link) return
+    if (!link || !ready) return
     setFailed(false)
     try {
       // Nothing is waited for first: some browsers then refuse the clipboard.
@@ -72,11 +75,11 @@ export function ShareCard({
   }
 
   return (
-    // Escape reaches it from the controls inside.
-    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions
-    <section
+    <Card
+      as="section"
       aria-labelledby={heading}
-      className={cardClass('card', 'flex flex-col gap-3 p-4')}
+      className="flex flex-col gap-3 p-4"
+      // Escape reaches it from the controls inside.
       onKeyDown={onKeyDown}
     >
       <Subheading className="text-lg font-bold">
@@ -99,7 +102,7 @@ export function ShareCard({
         variant="primary"
         shape="wide"
         className="px-4"
-        aria-disabled={!link}
+        aria-disabled={!ready}
         onClick={() => void copy()}
       >
         {copied ? 'Copied' : 'Copy link'}
@@ -114,6 +117,6 @@ export function ShareCard({
           routine, and once added it stays theirs.
         </p>
       )}
-    </section>
+    </Card>
   )
 }

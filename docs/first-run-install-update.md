@@ -83,7 +83,8 @@ When `persist()` is requested is set in ADR 0003. Firefox's permission prompt fo
 A screen of its own, opened from Settings, with little text:
 
 - What the app is, in one sentence.
-- Privacy: everything stays on this device; no account, no server, no tracking.
+- Privacy: everything stays on this device until you share it yourself; no account, no server, no tracking.
+- Share links: a link holds the Routine itself, so the app it is sent with has it too. After its last day TrueBeta no longer opens it, but it can still be read.
 - Offline: the app works without internet.
 - The downside: clearing the browser's data or losing the device means losing the data, so make a backup.
 - The version number.

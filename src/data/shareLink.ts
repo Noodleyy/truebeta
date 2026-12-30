@@ -3,7 +3,6 @@
 import * as v from 'valibot'
 import type { Exercise } from './exercises.ts'
 import { stepEnds } from './ladder.ts'
-import { routineColours, routineIcons } from './routineLook.ts'
 import type { Prescription, Range, Routine } from './routines.ts'
 
 export const shareDurations = [1, 7, 30] as const
@@ -122,14 +121,18 @@ const range = v.pipe(
 )
 const optionalRange = v.union([v.literal(0), range])
 const flag = v.picklist([0, 1])
+// Written out, not taken from the app: a new choice there must not widen this version unnoticed. The
+// test of every choice fails until the format follows.
+const icon = v.picklist(['power', 'strength', 'flexibility', 'endurance', 'climbing', 'favourite'])
+const colour = v.picklist([1, 2, 3, 4, 5, 6])
 /** A place in a list, or -1 for none. */
 const rung = v.pipe(v.number(), v.safeInteger(), v.minValue(-1))
 
 const payload = v.strictTuple([
   v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8.64e12)),
   name,
-  v.picklist(routineIcons),
-  v.picklist(routineColours),
+  icon,
+  colour,
   v.array(v.strictTuple([name, flag, flag, v.array(name)])),
   v.pipe(
     v.array(

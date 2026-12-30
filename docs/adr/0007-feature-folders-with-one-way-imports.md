@@ -5,7 +5,7 @@ The code in `src/` is grouped by feature, in five layers. A layer may only impor
 | Layer | Holds |
 | --- | --- |
 | `app/` | Start-up, routes and the tab bar. The only place where features come together |
-| `features/` | One folder per feature: home, routine, session, history, progress, settings, install |
+| `features/` | One folder per feature: home, routine, session, history, progress, settings, install, shared |
 | `domain-ui/` | Shared, and knows the terms of `GLOSSARY.md`, such as a Measure type or a Routine's icon |
 | `ui/` | Shared, and knows none of those terms, such as a button, a card or a sheet |
 | `data/` | Storage and rules. Knows no screens (ADR 0003) |

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import sample from '../test/fixtures/share-link-v1.txt?raw'
 import type { Exercise } from './exercises.ts'
+import { routineColours, routineIcons } from './routineLook.ts'
 import type { Routine } from './routines.ts'
 import { makeShareLink, readShareLink } from './shareLink.ts'
 
@@ -95,6 +96,15 @@ describe('A Share link', () => {
     expect(its(second!.exerciseId)).toMatchObject({ name: 'Pull-up', noAddedWeight: true })
     expect(third!.exerciseId).toBe(first!.exerciseId)
     expect(shared.exercises).toHaveLength(2)
+  })
+
+  it('takes every icon and Routine colour that the app has', async () => {
+    for (const icon of routineIcons) {
+      for (const colour of routineColours) {
+        const sent = routine({ icon, colour })
+        expect(await thereAndBack(sent, [exercise('Pull-up')])).toMatchObject({ icon, colour })
+      }
+    }
   })
 
   it('leaves behind what the athlete does not see in the Routine', async () => {

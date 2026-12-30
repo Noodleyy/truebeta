@@ -1,0 +1,41 @@
+# Share links
+
+The format of a Share link, and its versions. Why it is as it is: ADR 0008. It is made and read in `src/data/shareLink.ts`; screens get a finished link, a Shared Routine or a reason, and never see the format.
+
+## The link
+
+The app's own origin, the route `/shared`, and after `#` the code, so that the host never sees the data.
+
+The code of version 1 is `1-`, the data, and a closing `z`:
+
+- The version stands in front, not compressed, so that an app can recognise a later version whatever stands behind it.
+- The data is JSON in UTF-8, compressed with `deflate` by the browser. `deflate` has a check built in, so a changed or cut-off link is noticed. It is written as base64url without padding, with `.` for `_`.
+- The code never holds `_`, `~` or `*`, which chat apps can take for formatting, and the closing `z` keeps it from ending in punctuation, which they leave out of a link.
+
+## The data of version 1
+
+```
+[expires, name, icon, colour,
+  [[name, measureType, noAddedWeight, [stepName, …]], …],
+  [[exerciseIndex, sets, amount, addedWeight, rest, tempo, fromStepIndex, toStepIndex], …]]
+```
+
+- `expires`: the first moment at which the link no longer works, in epoch seconds: the end of the day that the sender chose, in the sender's time zone.
+- `measureType`: 0 for reps, 1 for seconds. `noAddedWeight`: 0 or 1.
+- A range is `[min, max]`. `0` stands for a range or tempo that is left out, and `-1` for no step.
+
+## What goes along
+
+A one-off copy of everything the athlete sees in the Routine: name, icon and Routine colour; every Prescription in order; every Exercise in it with its name, Measure type, "Uses added weight" and whole Progression ladder. Archived ones travel as ordinary ones.
+
+What stays behind: Sessions, results and notes; a planned Added weight that is hidden because its Exercise does not use it; the Archived mark; ids and timestamps. A Prescription whose Exercise is gone does not go along, nor a planned step that is no longer on the ladder; if one end of a range of steps is left, that one is the step.
+
+## Reading
+
+Strict, with the bounds of the Export file for the values. Anything unknown, missing or out of bounds, an index that points nowhere, a range that ends below its start, or a Routine without Exercises makes the link "not complete". Nothing half-read is shown.
+
+The expiry is checked last, by the receiver's clock. An expired link shows nothing of its contents.
+
+## Versions
+
+Every version has one fixed sample link in `src/test/fixtures/`, which the tests open. A change to the format is a new version. The app reads an older version for at least 30 days after a newer one was released; then that code may go, with its sample link. Until v0.6.0 is released, anything may still change.
