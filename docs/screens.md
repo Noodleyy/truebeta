@@ -179,7 +179,7 @@ A list of Sessions, newest first, each a card of its own: Routine icon, name and
 
 Decided in [the Routine editor and Settings](https://github.com/Noodleyy/truebeta-archive/issues/130). From 1024 px what is being edited stands in a panel of 24rem beside the draft instead of in a sheet.
 
-- The main column holds the name, the icon button, the list of Exercises, "Add exercise" and "Save routine". "Archive routine" or "Delete routine" stays in the header. All three have their word.
+- The main column holds the name, the icon button, the list of Exercises, "Add exercise" and "Save routine". "Share routine" and "Archive routine" or "Delete routine" stay in the header. All of these have their words.
 - The panel shows one thing at a time: a Prescription with its Progression ladder below it, the icon and colour, or choosing and creating an Exercise. When nothing was chosen it is the first Exercise, and in a Routine without Exercises the choice list. Adding an Exercise opens its Prescription. The row of an open Prescription is marked.
 - There is no "Done": a change goes into the draft at once, and "Save routine" stores it. A typed Exercise name is stored when its field is left, the ladder and "Uses added weight" at once.
 - While something typed cannot be stored, such as a range that ends below its start, the panel stays on that Prescription: choosing something else or saving shows what is wrong. Removing the Prescription still works.
@@ -191,6 +191,32 @@ Decided in [the Routine editor and Settings](https://github.com/Noodleyy/truebet
 ### Routine icon
 
 Each Routine has an icon, chosen from a small fixed set. It is part of the Routine record and of the export file. Store our own key for the icon, not the Lucide name, so a renamed icon in the library never touches the data. The set must not reuse icons that already mean an action in the app.
+
+## Sharing a Routine
+
+The editor of a saved Routine has a **Share routine** button in its header, beside "Archive routine" or "Delete routine": an icon, with its words from 1024 px. A new Routine and Home have none.
+
+It unfolds a card below the header, which pushes the editor down. The button tells whether the card is open. The button closes it, and so does Escape on the button or in the card; the focus then goes to the button. The card holds:
+
+- That exercises, sets, weights and ladders go along, and results and notes do not.
+- "The link works for" 1, 7 or 30 days, with 7 chosen.
+- "Copy link", which then says "Copied"; a screen reader hears "Link copied". When copying fails, an alert says so.
+- Until which day TrueBeta opens the link.
+
+The link holds the Routine as it is stored (`docs/share-link.md`). It is made before the tap, and anew when the days, the Routine, one of its Exercises or the day changes.
+
+## A Shared Routine
+
+A Share link opens `/shared`, a page inside the app with its tabs or sidebar, called "Shared routine". It counts as Home, as a Routine does, and has no back button. It stores nothing. A second link opened in the same tab takes the place of the first.
+
+It shows the icon and name, and one list in the order of the Routine: each Exercise with its dose, Added weight, rest, tempo and Progression ladder.
+
+A link that does not work shows an icon, a heading, one sentence and "Go to Home":
+
+| | Heading | Sentence |
+| --- | --- | --- |
+| Damaged, cut off or without data | This link is not complete | A part of it is missing. Copy the whole link again, or ask for a new one. |
+| Expired | This link has expired | Ask the person who sent it for a new one. |
 
 ## Archiving and deleting
 

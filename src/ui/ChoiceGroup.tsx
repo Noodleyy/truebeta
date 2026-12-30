@@ -9,18 +9,21 @@ export function ChoiceGroup<T extends string>({
   value,
   onChange,
   stacked = false,
+  showLegend = false,
 }: {
   legend: string
-  choices: readonly { value: T; label: string; Icon: LucideIcon }[]
+  choices: readonly { value: T; label: string; Icon?: LucideIcon }[]
   value: T
   onChange: (value: T) => void
   /** Icon above the word, so that three fit side by side on a phone. */
   stacked?: boolean
+  /** Where the choices need words to say what they are. */
+  showLegend?: boolean
 }) {
   const name = useId()
   return (
     <fieldset className="flex gap-2">
-      <legend className="sr-only">{legend}</legend>
+      <legend className={showLegend ? 'mb-1 text-muted' : 'sr-only'}>{legend}</legend>
       {choices.map((choice) => (
         <label
           key={choice.value}
@@ -36,7 +39,7 @@ export function ChoiceGroup<T extends string>({
             onChange={() => onChange(choice.value)}
             className="accent-accent"
           />
-          <choice.Icon aria-hidden className="size-6" />
+          {choice.Icon && <choice.Icon aria-hidden className="size-6" />}
           {choice.label}
         </label>
       ))}

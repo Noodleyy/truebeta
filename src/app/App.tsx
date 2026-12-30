@@ -7,6 +7,7 @@ import { paths } from '../domain-ui/routes.ts'
 import { HomeScreen } from '../features/home/HomeScreen.tsx'
 import { EditRoutineScreen, NewRoutineScreen } from '../features/routine/RoutineScreen.tsx'
 import { LogScreen } from '../features/session/LogScreen.tsx'
+import { SharedScreen } from '../features/shared/SharedScreen.tsx'
 import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
 import { AppShell } from './AppShell.tsx'
@@ -45,6 +46,7 @@ function createAppRouter() {
         { path: paths.session(':id'), element: <LogScreen /> },
         { path: paths.settings(), element: <SettingsScreen installSetting={<InstallSetting />} /> },
         { path: paths.about(), element: <AboutScreen /> },
+        { path: paths.shared(), element: <SharedScreen /> },
         { path: '*', element: <Navigate to={paths.home()} replace /> },
       ],
     },

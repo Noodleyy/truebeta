@@ -3,10 +3,13 @@ import { stepEnds } from '../data/ladder.ts'
 import type { Prescription, Range } from '../data/routines.ts'
 import { measureTypes } from './measureTypes.ts'
 
-const describeRange = ({ min, max }: Range) => (min === max ? `${min}` : `${min}–${max}`)
+export const describeRange = ({ min, max }: Range) => (min === max ? `${min}` : `${min}–${max}`)
 
 /** Such as "3–4 × 6–8" or "3 × 10 s · Tuck–Straddle". */
-export function describeDose({ sets, amount, step }: Prescription, exercise: Exercise) {
+export function describeDose(
+  { sets, amount, step }: Prescription,
+  exercise: Pick<Exercise, 'measureType' | 'ladder'>,
+) {
   const { suffix } = measureTypes[exercise.measureType]
   const steps = stepEnds(exercise.ladder, step)
     .map((each) => each.name)

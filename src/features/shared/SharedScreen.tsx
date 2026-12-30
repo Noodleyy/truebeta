@@ -1,0 +1,108 @@
+import { clsx } from 'clsx'
+import { CalendarX, House, Link2Off, type LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router'
+import type { Prescription } from '../../data/routines.ts'
+import {
+  readShareLink,
+  type OpenedLink,
+  type SharedExercise,
+  type SharedRoutine,
+} from '../../data/shareLink.ts'
+import { describeDose, describeRange, describeRestAndTempo } from '../../domain-ui/dose.ts'
+import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
+import { paths } from '../../domain-ui/routes.ts'
+import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
+import { buttonClass } from '../../ui/buttonClass.ts'
+import { Card } from '../../ui/Card.tsx'
+
+/** The page that a Share link leads to. It stores nothing. */
+export function SharedScreen() {
+  const code = useLocation().hash.slice(1)
+  const [read, setRead] = useState<{ code: string; link: OpenedLink }>()
+
+  useEffect(() => {
+    let current = true
+    void readShareLink(code).then((link) => {
+      if (current) setRead({ code, link })
+    })
+    return () => {
+      current = false
+    }
+  }, [code])
+
+  // Nothing of the link before this one.
+  if (read?.code !== code) return null
+  if ('problem' in read.link) return <Problem {...problems[read.link.problem]} />
+  return <Shared routine={read.link.shared} />
+}
+
+const problems = {
+  damaged: {
+    Icon: Link2Off,
+    title: 'This link is not complete',
+    text: 'A part of it is missing. Copy the whole link again, or ask for a new one.',
+  },
+  expired: {
+    Icon: CalendarX,
+    title: 'This link has expired',
+    text: 'Ask the person who sent it for a new one.',
+  },
+}
+
+function Problem({ Icon, title, text }: { Icon: LucideIcon; title: string; text: string }) {
+  return (
+    <Screen title={title}>
+      <div className="flex flex-col items-center gap-4 py-8 text-center">
+        <Icon aria-hidden className="size-16 text-muted" />
+        <p>{text}</p>
+        <Link to={paths.home()} className={clsx(buttonClass('primary', 'wide'), 'px-6')}>
+          <House aria-hidden className="size-6" />
+          Go to Home
+        </Link>
+      </div>
+    </Screen>
+  )
+}
+
+function Shared({ routine }: { routine: SharedRoutine }) {
+  return (
+    <Screen title="Shared routine" colour={routine.colour}>
+      <div className="flex items-center gap-3">
+        <RoutineBadge icon={routine.icon} colour={routine.colour} />
+        <Subheading className="min-w-0 text-xl font-bold break-words">{routine.name}</Subheading>
+      </div>
+      <Card as="ul" aria-label="Exercises" className="divide-y divide-edge">
+        {routine.prescriptions.map((prescription) => (
+          <Row
+            key={prescription.id}
+            prescription={prescription}
+            exercise={routine.exercises.find((each) => each.id === prescription.exerciseId)!}
+          />
+        ))}
+      </Card>
+    </Screen>
+  )
+}
+
+function Row({ prescription, exercise }: { prescription: Prescription; exercise: SharedExercise }) {
+  const { addedWeight } = prescription
+  const more = [
+    addedWeight && `+${describeRange(addedWeight)} kg`,
+    describeRestAndTempo(prescription),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <li className="flex flex-col px-4 py-3 break-words">
+      <span className="font-bold">{exercise.name}</span>
+      <span className="text-muted">{describeDose(prescription, exercise)}</span>
+      {more && <span className="text-muted">{more}</span>}
+      {exercise.ladder && (
+        <span className="text-sm text-muted">
+          Ladder: {exercise.ladder.map((step) => step.name).join(' → ')}
+        </span>
+      )}
+    </li>
+  )
+}

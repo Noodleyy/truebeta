@@ -1,4 +1,4 @@
-import { CloudOff, Dumbbell, Lock, TriangleAlert } from 'lucide-react'
+import { CloudOff, Dumbbell, Link, Lock, TriangleAlert } from 'lucide-react'
 import { Card } from '../../ui/Card.tsx'
 import { StatusLine } from '../../ui/StatusLine.tsx'
 
@@ -10,7 +10,12 @@ export function AboutText() {
         A private tracker for climbing-related training: strength and flexibility.
       </StatusLine>
       <StatusLine Icon={Lock}>
-        Everything stays on this device: no account, no server, no tracking.
+        Everything stays on this device until you share it yourself: no account, no server, no
+        tracking.
+      </StatusLine>
+      <StatusLine Icon={Link}>
+        A share link holds the routine itself, so the app you send it with has it too. After its
+        last day TrueBeta no longer opens it, but it can still be read.
       </StatusLine>
       <StatusLine Icon={CloudOff}>The app works without internet.</StatusLine>
       <StatusLine Icon={TriangleAlert}>

@@ -42,6 +42,10 @@ Empty screens, installing, storage and offline status, the backup notice, and ho
 
 File format, versioning, validation and the Merge/Replace rules: see `docs/export-format.md`.
 
+## Share links
+
+The format of the link that holds a Shared Routine, its versions and what goes along: see `docs/share-link.md`.
+
 ## CI and dependencies
 
 CI workflows, the pre-push hook, Dependabot and the vulnerability policy: see `docs/ci.md`.
