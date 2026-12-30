@@ -1,6 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createExercise, renameExercise } from '../../data/exercises.ts'
+// eslint-disable-next-line no-restricted-imports -- to read the ids of the steps it made
+import { db } from '../../data/db.ts'
+import { addStep, createExercise, renameExercise } from '../../data/exercises.ts'
 import { createRoutine, type Prescription } from '../../data/routines.ts'
 import { makeShareLink, readShareLink } from '../../data/shareLink.ts'
 import { renderApp } from '../../test/renderApp.tsx'
@@ -263,7 +265,7 @@ describe('Sharing with unsaved changes', () => {
     await screen.findByRole('button', { name: 'Copy link' })
     expect(screen.getByRole('heading', { level: 1, name: 'Edit routine' })).toBeDefined()
     expect(screen.getByRole<HTMLInputElement>('radio', { name: '30 days' }).checked).toBe(true)
-    expect(document.activeElement).toBe(card())
+    await waitFor(() => expect(document.activeElement).toBe(card()))
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Copy link' }).ariaDisabled).toBe('false'),
     )
@@ -331,6 +333,35 @@ describe('Sharing with unsaved changes', () => {
     await user.click(screen.getByRole('button', { name: 'Increase sets to' }))
     expectUnsaved()
     await user.click(screen.getByRole('button', { name: 'Decrease sets to' }))
+    expectChoices()
+  })
+
+  it('does not count steps that the panel writes anew after a change of the ladder', async () => {
+    const exercise = await createExercise({ name: 'Front lever', measureType: 'seconds' })
+    await addStep(exercise.id, 'Tuck')
+    await addStep(exercise.id, 'Full')
+    const [tuck, full] = (await db.exercises.get(exercise.id))!.ladder!
+    const planned = { sets: { min: 3, max: 3 }, amount: { min: 10, max: 10 } }
+    const routine = await createRoutine({
+      name: 'Levers',
+      icon: 'power',
+      colour: 2,
+      prescriptions: [
+        // In the order the ladder had before, and with a step that is no longer on it.
+        { ...planned, id: 'a', exerciseId: exercise.id, step: { from: full!.id, to: tuck!.id } },
+        { ...planned, id: 'b', exerciseId: exercise.id, step: { from: 'gone', to: full!.id } },
+      ],
+    })
+    const { user } = renderApp(`/routines/${routine.id}`, { desktop: true })
+    await user.click(await shareButton())
+    await screen.findByRole('heading', { level: 2, name: 'Front lever' })
+    expectChoices()
+
+    await user.click(
+      within(screen.getByRole('list', { name: 'Exercises' })).getAllByRole('button', {
+        name: /^Front lever/,
+      })[1]!,
+    )
     expectChoices()
   })
 

@@ -138,11 +138,13 @@ export function RoutineEditor({
     focusPanel()
   }
 
+  /** What saving would store. */
+  const fields = { name: name.trim(), icon, colour, prescriptions }
+
   /** Stores the draft and does what comes after, unless something cannot be stored. */
   const saveDraft = async (then: () => void | Promise<void>) => {
     if (refuseToLeave()) return
     if (!name.trim()) return setNameMissing(true)
-    const fields = { name: name.trim(), icon, colour, prescriptions }
     await save(async () => {
       await (routine ? updateRoutine(routine.id, fields) : createRoutine(fields))
       await then()
@@ -182,8 +184,7 @@ export function RoutineEditor({
 
   // What the card of sharing asks to save first.
   const unsaved =
-    routine !== undefined &&
-    ((desktop && invalid) || !isUnchanged({ name, icon, colour, prescriptions }, routine))
+    routine !== undefined && ((desktop && invalid) || !isUnchanged(fields, routine, exercises))
 
   // Of a saved Routine only: the link holds what is stored.
   const share = routine && (

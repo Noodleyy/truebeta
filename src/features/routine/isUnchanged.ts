@@ -1,6 +1,6 @@
-import type { Routine } from '../../data/routines.ts'
-
-type Fields = Pick<Routine, 'name' | 'icon' | 'colour' | 'prescriptions'>
+import type { Exercise } from '../../data/exercises.ts'
+import { stepEnds } from '../../data/ladder.ts'
+import type { Prescription, Routine, RoutineFields } from '../../data/routines.ts'
 
 /** The same values, in any order of keys. A key that holds `undefined` counts as left out. */
 function isSame(a: unknown, b: unknown): boolean {
@@ -10,17 +10,27 @@ function isSame(a: unknown, b: unknown): boolean {
   return [...keys].every((key) => isSame(left![key], right![key]))
 }
 
-/** Whether saving the draft would leave the stored Routine as it is. */
-export function isUnchanged(draft: Fields, stored: Routine) {
-  // Outer spaces of the name are not stored.
-  const name = draft.name === stored.name ? draft.name : draft.name.trim()
+/**
+ * The planned steps as the app shows them: in the order of the ladder, without one that was removed
+ * from it. The panel writes them so without the athlete changing anything.
+ */
+function asShown(prescriptions: Prescription[], exercises: Exercise[]) {
+  return prescriptions.map((each) => {
+    const ladder = exercises.find((exercise) => exercise.id === each.exerciseId)?.ladder
+    return { ...each, step: stepEnds(ladder, each.step).map((step) => step.id) }
+  })
+}
+
+/** Whether saving these fields would leave the stored Routine as the athlete sees it. */
+export function isUnchanged(fields: RoutineFields, stored: Routine, exercises: Exercise[]) {
   return isSame(
-    { ...draft, name },
+    { ...fields, prescriptions: asShown(fields.prescriptions, exercises) },
     {
-      name: stored.name,
+      // Outer spaces of a name are never stored by the editor.
+      name: stored.name.trim(),
       icon: stored.icon,
       colour: stored.colour,
-      prescriptions: stored.prescriptions,
+      prescriptions: asShown(stored.prescriptions, exercises),
     },
   )
 }
