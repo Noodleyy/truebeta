@@ -32,6 +32,10 @@ test(
     await expect(tooltip(page)).toBeHidden()
 
     await page.getByRole('link', { name: 'Back' }).focus()
+    // First the button above the name, which has its words and so no tooltip.
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Paste a shared routine' })).toBeFocused()
+    await expect(tooltip(page)).toBeHidden()
     await page.keyboard.press('Tab')
     await expect(button).toBeFocused()
     await expect(tooltip(page)).toHaveText('Icon and colour')

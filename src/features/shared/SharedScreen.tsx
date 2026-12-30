@@ -10,6 +10,7 @@ import {
   type SharedExercise,
   type SharedRoutine,
 } from '../../data/shareLink.ts'
+import { isInstalled } from '../../data/storage.ts'
 import { addedState } from '../../domain-ui/added.ts'
 import { describeDose, describeRange, describeRestAndTempo } from '../../domain-ui/dose.ts'
 import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
@@ -19,6 +20,7 @@ import { buttonClass } from '../../ui/buttonClass.ts'
 import { Card } from '../../ui/Card.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { AddBar } from './AddBar.tsx'
+import { Elsewhere } from './Elsewhere.tsx'
 import { UpdateForLink } from './UpdateForLink.tsx'
 
 /** The page that a Share link leads to. Nothing is stored before the tap. */
@@ -128,6 +130,7 @@ function Shared({ routine }: { routine: SharedRoutine }) {
           />
         ))}
       </Card>
+      {adding.withoutData && !isInstalled() && <Elsewhere />}
       <AddBar error={error} onAdd={add} />
     </Screen>
   )

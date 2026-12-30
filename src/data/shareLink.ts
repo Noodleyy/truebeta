@@ -227,3 +227,13 @@ export async function readShareLink(code: string): Promise<OpenedLink> {
   if (Date.now() >= opened.expires * 1000) return { problem: 'expired' }
   return { shared: opened.shared }
 }
+
+/**
+ * The code of the first Share link in a text, such as a whole chat message. It goes by the path and
+ * the code, not by the host: the app may have more than one address. It does not say that the code
+ * can be read.
+ */
+export function findShareCode(text: string): string | undefined {
+  // A version number and the characters of a code, without the punctuation around the link.
+  return /\/shared\/?(?:\?[^\s#]*)?#(\d+-[A-Za-z0-9.-]*[A-Za-z0-9])/.exec(text)?.[1]
+}
