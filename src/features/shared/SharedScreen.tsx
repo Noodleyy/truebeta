@@ -2,7 +2,12 @@ import { clsx } from 'clsx'
 import { CalendarX, CircleArrowUp, House, Link2Off, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { addSharedRoutine, useAdding, type Adding } from '../../data/addShared.ts'
+import {
+  addSharedRoutine,
+  useAdding,
+  type Adding,
+  type ExerciseChange,
+} from '../../data/addShared.ts'
 import type { Prescription } from '../../data/routines.ts'
 import {
   readShareLink,
@@ -90,7 +95,9 @@ function Shared({ routine }: { routine: SharedRoutine }) {
   const adding = tapped ?? current
   if (!adding) return null
 
-  const add = () =>
+  const add = () => {
+    // Added already, and this page not gone yet: the second of a double tap.
+    if (tapped) return
     void save(async () => {
       setTapped(adding)
       let name
@@ -103,6 +110,7 @@ function Shared({ routine }: { routine: SharedRoutine }) {
       // In the place of this page, so that Back does not offer to add it again.
       await navigate(paths.home(), { replace: true, state: addedState(name) })
     })
+  }
 
   return (
     <Screen title="Shared routine" colour={routine.colour}>
@@ -122,11 +130,19 @@ function Shared({ routine }: { routine: SharedRoutine }) {
         </p>
       )}
       <Card as="ul" aria-label="Exercises" className="divide-y divide-edge">
-        {routine.prescriptions.map((prescription) => (
+        {routine.prescriptions.map((prescription, at) => (
           <Row
             key={prescription.id}
             prescription={prescription}
             exercise={routine.exercises.find((each) => each.id === prescription.exerciseId)!}
+            change={adding.changes.get(prescription.exerciseId)!}
+            // What changes is said once, also when the Routine holds the Exercise twice.
+            first={
+              routine.prescriptions.findIndex(
+                (each) => each.exerciseId === prescription.exerciseId,
+              ) === at
+            }
+            tagged={!adding.withoutData}
           />
         ))}
       </Card>
@@ -136,7 +152,33 @@ function Shared({ routine }: { routine: SharedRoutine }) {
   )
 }
 
-function Row({ prescription, exercise }: { prescription: Prescription; exercise: SharedExercise }) {
+/** What adding changes about an Exercise, a line each. */
+function describeChange(change: ExerciseChange, { measureType }: SharedExercise) {
+  const steps = change.addedSteps.map((step) => `“${step}”`)
+  const last = steps.pop()
+  return [
+    change.comesBack && 'Comes back from Archived',
+    last &&
+      (steps.length > 0
+        ? `Adds the steps ${steps.join(', ')} and ${last} to your ladder`
+        : `Adds the step ${last} to your ladder`),
+    change.hidesWeight && 'You have added weight off, so its planned weight stays hidden',
+    change.otherMeasureType &&
+      `You have one in ${change.otherMeasureType}. This one is in ${measureType}, so it is added separately`,
+  ].filter((line) => typeof line === 'string')
+}
+
+interface RowProps {
+  prescription: Prescription
+  exercise: SharedExercise
+  change: ExerciseChange
+  /** The first place of this Exercise in the Routine. */
+  first: boolean
+  /** Says whether the athlete has it, or it is new. */
+  tagged: boolean
+}
+
+function Row({ prescription, exercise, change, first, tagged }: RowProps) {
   const { addedWeight } = prescription
   const more = [
     addedWeight && `+${describeRange(addedWeight)} kg`,
@@ -146,14 +188,36 @@ function Row({ prescription, exercise }: { prescription: Prescription; exercise:
     .join(' · ')
   return (
     <li className="flex flex-col px-4 py-3 break-words">
-      <span className="font-bold">{exercise.name}</span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="min-w-0 font-bold">{exercise.name}</span>
+        {tagged && <Tag own={change.own} />}
+      </span>
       <span className="text-muted">{describeDose(prescription, exercise)}</span>
       {more && <span className="text-muted">{more}</span>}
-      {exercise.ladder && (
+      {!change.own && exercise.ladder && (
         <span className="text-sm text-muted">
           Ladder: {exercise.ladder.map((step) => step.name).join(' → ')}
         </span>
       )}
+      {first &&
+        describeChange(change, exercise).map((line) => (
+          <span key={line} className="text-sm font-bold">
+            {line}
+          </span>
+        ))}
     </li>
+  )
+}
+
+function Tag({ own }: { own: boolean }) {
+  return (
+    <span
+      className={clsx(
+        'shrink-0 rounded-hold-wide px-2 py-0.5 text-sm font-bold',
+        own ? 'bg-fill' : 'border border-edge',
+      )}
+    >
+      {own ? 'Yours' : 'New'}
+    </span>
   )
 }

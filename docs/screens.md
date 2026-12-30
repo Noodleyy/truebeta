@@ -214,9 +214,14 @@ The link holds the Routine as it is stored (`docs/share-link.md`). It is made be
 
 A Share link opens `/shared`, a page inside the app with its tabs or sidebar, called "Shared routine". It counts as Home, as a Routine does, and has no back button. It stores nothing before the tap on "Add to my routines". A second link opened in the same tab takes the place of the first.
 
-It shows the icon and name, and one list in the order of the Routine: each Exercise with its dose, Added weight, rest, tempo and Progression ladder. "Add to my routines" stays in view at the bottom, in the Routine colour.
+It shows the icon and name, and one list in the order of the Routine: each Exercise with its dose, Added weight, rest and tempo, and a tag "Yours" or "New". A new one also shows its Progression ladder. "Add to my routines" stays in view at the bottom, in the Routine colour.
 
-- **Without data on this device**, that is without an Exercise, Routine or Session that is not deleted, the page starts with "TrueBeta is a free tracker for climbing training. It works in your browser, without an account."
+- **Without data on this device**, that is without an Exercise, Routine or Session that is not deleted, there are no tags, and the page starts with "TrueBeta is a free tracker for climbing training. It works in your browser, without an account."
+- **What adding changes** is said under the Exercise it is about, at its first place when the Routine holds it twice. Which Exercise counts as theirs: `docs/share-link.md`.
+  - "Comes back from Archived"
+  - "Adds the step “Advanced tuck” to your ladder", or "Adds the steps “Tuck” and “Straddle” to your ladder" for more steps or a whole ladder
+  - "You have added weight off, so its planned weight stays hidden"
+  - "You have one in reps. This one is in seconds, so it is added separately", and the other way round
 - **A name that is taken** is said beforehand: "You already have a routine “Pull day”. This one is added as Pull day (2)."
 - **Without data on this device** the list is also followed by "Already use TrueBeta somewhere else? Copy the link and paste it there.", with **Copy link**, which copies the address of the page and then says "Copied"; a screen reader hears "Link copied". When copying fails, an alert says so. The installed app leaves this out.
 - **Adding** makes a copy (`docs/share-link.md`) and leads to Home, which says "“Pull day” is added to your routines.", without Undo. Home takes the place of the page in the history, so that Back does not return to it. When the device is full, the page stays, with the message for that, and nothing is stored.
