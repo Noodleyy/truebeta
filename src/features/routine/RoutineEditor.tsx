@@ -29,6 +29,7 @@ import { useDesktop } from '../../ui/useDesktop.ts'
 import { cardClass } from '../../ui/cardClass.ts'
 import { isUnchanged } from './isUnchanged.ts'
 import { LookSheet } from './LookSheet.tsx'
+import { PasteShared } from './PasteShared.tsx'
 import { describeDose } from '../../domain-ui/dose.ts'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { PrescriptionSheet } from './PrescriptionSheet.tsx'
@@ -299,6 +300,8 @@ export function RoutineEditor({
       aside={aside}
       wideAside
     >
+      {/* Only while a new Routine is still empty. */}
+      {!routine && prescriptions.length === 0 && <PasteShared />}
       <div className="flex items-end gap-2">
         <RoutineBadgeButton
           ref={lookButton}
