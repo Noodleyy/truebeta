@@ -225,6 +225,7 @@ test('the focused button keeps the focus, with a tooltip only where it has no wo
   page,
 }) => {
   const look = page.getByRole('button', { name: 'Icon and colour' })
+  const paste = page.getByRole('button', { name: 'Paste a shared routine' })
   const back = page.getByRole('link', { name: 'Back' })
   await back.focus()
   await page.keyboard.press('Tab')
@@ -232,8 +233,14 @@ test('the focused button keeps the focus, with a tooltip only where it has no wo
 
   await narrow(page)
   await expect(back).toBeFocused()
+  // A button with its words, above the name: no tooltip.
+  await page.keyboard.press('Tab')
+  await expect(paste).toBeFocused()
+  await expect(page.getByRole('tooltip')).toBeHidden()
   await page.keyboard.press('Tab')
   await expect(look).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(paste).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(page.getByRole('tooltip')).toHaveText('Back')
 

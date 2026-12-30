@@ -4,7 +4,7 @@ The format of a Share link, and its versions. Why it is as it is: ADR 0008. It i
 
 ## The link
 
-The app's own origin, the route `/shared`, and after `#` the code, so that the host never sees the data.
+The app's own origin, the route `/shared`, and after `#` the code, so that the host never sees the data. A link of more than 4,096 characters, address included, is not offered: WhatsApp passes on no more.
 
 The code of version 1 is `1-`, the data, and a closing `z`:
 
@@ -23,6 +23,10 @@ The code of version 1 is `1-`, the data, and a closing `z`:
 - `expires`: the first moment at which the link no longer works, in epoch seconds: the end of the day that the sender chose, in the sender's time zone.
 - `measureType`: 0 for reps, 1 for seconds. `noAddedWeight`: 0 or 1.
 - A range is `[min, max]`. `0` stands for a range or tempo that is left out, and `-1` for no step.
+
+## Finding a link in a text
+
+What is pasted is searched for the path `/shared` and the code after its `#`, not for a host, and the address is never visited. A code starts with a version number and `-`, so another site's `/shared#` is not a link. The first link counts. The code ends at the first character that no code holds, without the punctuation at its end. Whether it can be read is up to the page.
 
 ## What goes along
 
