@@ -1,22 +1,17 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRoutine } from '../../data/routines.ts'
 import { makeShareLink } from '../../data/shareLink.ts'
+import { paths } from '../../domain-ui/routes.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { addNewExercise } from '../../test/routineSteps.ts'
 
 /** A link to a Routine of one Exercise, made by another address of the app. */
 async function linkTo(name: string) {
-  const exercise = {
-    id: 'pull',
-    name: 'Pull-up',
-    measureType: 'reps' as const,
-    createdAt: 1,
-    updatedAt: 1,
-    deletedAt: null,
-  }
+  const stamp = { createdAt: 1, updatedAt: 1, deletedAt: null }
+  const exercise = { ...stamp, id: 'pull', name: 'Pull-up', measureType: 'reps' as const }
   const routine = {
-    ...exercise,
+    ...stamp,
     id: 'routine',
     name,
     icon: 'power' as const,
@@ -26,7 +21,7 @@ async function linkTo(name: string) {
     ],
   }
   const { url } = await makeShareLink(
-    'https://preview.example/shared',
+    `https://preview.example${paths.shared()}`,
     routine,
     [exercise],
     7,
@@ -77,7 +72,7 @@ describe('Pasting a shared routine', () => {
     await screen.findByRole('button', { name: 'Paste a shared routine' })
     await addNewExercise(user, 'Plank', 'Reps')
 
-    expect(openButton()).toBeNull()
+    await waitFor(() => expect(openButton()).toBeNull())
   })
 
   it('is not offered in a saved Routine, also without Exercises', async () => {
@@ -103,13 +98,16 @@ describe('Pasting a shared routine', () => {
 
     await heading('Shared routine')
     await heading('Pull day', 2)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('takes the first of two links', async () => {
     const { user } = await openSheet()
 
-    await pasteInField(user, `${await linkTo('First day')} or ${await linkTo('Second day')}`)
+    await pasteInField(
+      user,
+      `https://example.com/shared#intro ${await linkTo('First day')} or ${await linkTo('Second day')}`,
+    )
 
     await heading('First day', 2)
   })
@@ -126,6 +124,7 @@ describe('Pasting a shared routine', () => {
     'See you Friday at the wall',
     'https://example.com/routines#1-abcz',
     'https://preview.example/shared',
+    'https://example.com/shared#intro',
   ])('says that "%s" is not a link to a routine', async (text) => {
     const { user } = await openSheet()
 

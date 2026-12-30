@@ -143,6 +143,7 @@ describe('Someone who uses TrueBeta somewhere else', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('can copy the link on a device without data', async () => {
@@ -187,6 +188,5 @@ describe('Someone who uses TrueBeta somewhere else', () => {
 
     await heading('Pull day', 2)
     expect(screen.queryByText(elsewhere)).toBeNull()
-    vi.unstubAllGlobals()
   })
 })

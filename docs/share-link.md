@@ -26,7 +26,7 @@ The code of version 1 is `1-`, the data, and a closing `z`:
 
 ## Finding a link in a text
 
-What is pasted is searched for the path `/shared` and the code after its `#`, not for a host, and the address is never visited. The first link counts. The code ends at the first character that no code holds, without the punctuation at its end. Whether it can be read is up to the page.
+What is pasted is searched for the path `/shared` and the code after its `#`, not for a host, and the address is never visited. A code starts with a version number and `-`, so another site's `/shared#` is not a link. The first link counts. The code ends at the first character that no code holds, without the punctuation at its end. Whether it can be read is up to the page.
 
 ## What goes along
 

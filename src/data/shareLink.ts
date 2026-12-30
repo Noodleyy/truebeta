@@ -225,6 +225,6 @@ export async function readShareLink(code: string): Promise<OpenedLink> {
  * can be read.
  */
 export function findShareCode(text: string): string | undefined {
-  // The characters of a code, without the punctuation of the sentence around the link.
-  return /\/shared\/?(?:\?[^\s#]*)?#([A-Za-z0-9.-]*[A-Za-z0-9])/.exec(text)?.[1]
+  // A version number and the characters of a code, without the punctuation around the link.
+  return /\/shared\/?(?:\?[^\s#]*)?#(\d+-[A-Za-z0-9.-]*[A-Za-z0-9])/.exec(text)?.[1]
 }
