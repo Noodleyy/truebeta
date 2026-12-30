@@ -223,6 +223,9 @@ A link that does not work shows an icon, a heading, one sentence and "Go to Home
 | --- | --- | --- |
 | Damaged, cut off or without data | This link is not complete | A part of it is missing. Copy the whole link again, or ask for a new one. |
 | Expired | This link has expired | Ask the person who sent it for a new one. |
+| From a newer version, when updating did not work | This link needs a newer TrueBeta | Updating did not work just now. Connect to the internet and open the link again. |
+
+A link from a newer version first says "Looking for an update…" and opens after the reload (`docs/share-link.md`).
 
 ## Pasting a Share link
 

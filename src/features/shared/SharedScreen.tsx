@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { CalendarX, House, Link2Off, type LucideIcon } from 'lucide-react'
+import { CalendarX, CircleArrowUp, House, Link2Off, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { addSharedRoutine, useAdding, type Adding } from '../../data/addShared.ts'
@@ -21,6 +21,7 @@ import { Card } from '../../ui/Card.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { AddBar } from './AddBar.tsx'
 import { Elsewhere } from './Elsewhere.tsx'
+import { UpdateForLink } from './UpdateForLink.tsx'
 
 /** The page that a Share link leads to. Nothing is stored before the tap. */
 export function SharedScreen() {
@@ -39,7 +40,11 @@ export function SharedScreen() {
 
   // Nothing of the link before this one.
   if (read?.code !== code) return null
-  if ('problem' in read.link) return <Problem {...problems[read.link.problem]} />
+  if ('problem' in read.link) {
+    const problem = <Problem {...problems[read.link.problem]} />
+    if (read.link.problem !== 'newer') return problem
+    return <UpdateForLink key={code} code={code} fallback={problem} />
+  }
   return <Shared routine={read.link.shared} />
 }
 
@@ -53,6 +58,11 @@ const problems = {
     Icon: CalendarX,
     title: 'This link has expired',
     text: 'Ask the person who sent it for a new one.',
+  },
+  newer: {
+    Icon: CircleArrowUp,
+    title: 'This link needs a newer TrueBeta',
+    text: 'Updating did not work just now. Connect to the internet and open the link again.',
   },
 }
 

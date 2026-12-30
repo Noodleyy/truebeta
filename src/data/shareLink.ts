@@ -29,7 +29,8 @@ export interface ShareLink {
 // The version stands in front, not compressed. A letter ends the code, so that no punctuation mark
 // does: chat apps leave that out of a link. `.` stands for base64url's `_`, which Telegram can take
 // for formatting.
-const prefix = '1-'
+const version = 1
+const prefix = `${version}-`
 const end = 'z'
 
 async function transform(bytes: Uint8Array, stream: CompressionStream | DecompressionStream) {
@@ -199,10 +200,12 @@ function unpack(data: unknown) {
   return { expires, shared }
 }
 
-export type OpenedLink = { shared: SharedRoutine } | { problem: 'damaged' | 'expired' }
+export type OpenedLink = { shared: SharedRoutine } | { problem: 'newer' | 'damaged' | 'expired' }
 
 /** `code` is what stands after the `#` of a Share link. */
 export async function readShareLink(code: string): Promise<OpenedLink> {
+  // Any later version, whatever stands behind its number.
+  if (Number(/^(\d+)-/.exec(code)?.[1]) > version) return { problem: 'newer' }
   let opened
   try {
     if (!code.startsWith(prefix) || !code.endsWith(end)) throw new Error('Not whole')
