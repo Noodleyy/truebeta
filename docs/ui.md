@@ -107,6 +107,8 @@ value(t) = 1 − e^(−decay·t) × (cos(speed·t) + decay / speed × sin(speed�
 | Mark under the tab icon | Slides to the new tab | 200 ms, small bounce |
 | Sheet opens | Slides up from the bottom edge; the backdrop fades in | 480 ms spring; backdrop 250 ms calm |
 | Sheet closes | Slides down; the backdrop fades out | 200 ms leaving |
+| Card for sharing opens | Spreads as a circle from the Share button and makes its room, pushing the editor down; its rows come in one after the other | Circle 420 ms calm; room 360 ms calm; a row 280 ms calm, 55 ms apart, the first after 90 ms |
+| Card for sharing closes | The reverse, without the rows | 240 ms leaving |
 | Hold timer opens and closes | Fades | 150 ms, also on desktop |
 | Press | Shrinks: small buttons to 0.88, wide ones and cards to 0.96, plus a shade of 14% of the text colour | 80 ms down, 320 ms spring back |
 | Press on a row in a shared card | The shade only | |

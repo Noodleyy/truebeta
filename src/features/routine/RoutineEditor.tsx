@@ -34,6 +34,7 @@ import { describeDose } from '../../domain-ui/dose.ts'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { PrescriptionSheet } from './PrescriptionSheet.tsx'
 import { ShareCard } from './ShareCard.tsx'
+import { Unfold } from './Unfold.tsx'
 
 /** What is being edited beside the draft: its look, the choice of an Exercise, or a Prescription. */
 type Editing = 'look' | 'add' | { id: string }
@@ -283,16 +284,17 @@ export function RoutineEditor({
         </>
       }
       above={
-        sharing &&
         routine && (
-          <ShareCard
-            routine={routine}
-            exercises={exercises}
-            unsaved={unsaved}
-            // It stays in the editor.
-            onSave={saveDraft}
-            onKeyDown={closeSharingOnEscape}
-          />
+          <Unfold open={sharing} from={shareButton}>
+            <ShareCard
+              routine={routine}
+              exercises={exercises}
+              unsaved={unsaved}
+              // It stays in the editor.
+              onSave={saveDraft}
+              onKeyDown={closeSharingOnEscape}
+            />
+          </Unfold>
         )
       }
       aside={aside}
