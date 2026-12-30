@@ -24,9 +24,19 @@ import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { WeekRow } from './WeekRow.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { Share2 } from 'lucide-react'
+import { useLocation } from 'react-router'
+import { useExercises } from '../../data/exercises.ts'
+import { PasteOnHome } from '../../prototype93/Paste.tsx'
+import { QuickShare, QuickShared } from '../../prototype93/Share.tsx'
+import { usePrototype } from '../../prototype93/state.ts'
 
 export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const navigate = useNavigate()
+  const proto = usePrototype()
+  const added = (useLocation().state as { added?: string } | null)?.added
+  const allExercises = useExercises() ?? []
+  const [sharedId, setSharedId] = useState<string>()
   const routines = useRoutines()
   const sessions = useSessions()
   const current = routines?.filter((routine) => !routine.archived) ?? []
@@ -61,6 +71,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         variant="secondary"
         wordOnDesktop
       />
+      {proto.paste === 'A' && <PasteOnHome />}
       <Button
         name="Start empty session"
         Icon={CirclePlay}
@@ -78,6 +89,11 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       above={
         <>
           <PutAwayMessage />
+          {added && (
+            <Card role="status" className="p-4">
+              “{added}” is added to your routines.
+            </Card>
+          )}
           {!desktop && <WeekRow />}
           {!desktop && <Continue />}
           <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
@@ -97,15 +113,38 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       {error && <Alert>{error}</Alert>}
       {current.length > 0 && (
         <ul data-motion-list aria-label="Routines" className="flex flex-col gap-3">
-          {current.map((routine) => (
+          {current.flatMap((routine) => [
             <RoutineRow
               key={routine.id}
+              share={
+                proto.share === 'B' ? (
+                  <IconLink
+                    to={`/routines/${routine.id}/share`}
+                    name={`Share ${routine.name}`}
+                    Icon={Share2}
+                  />
+                ) : proto.share === 'C' ? (
+                  <QuickShare
+                    routine={routine}
+                    exercises={allExercises}
+                    onSaid={() => setSharedId(routine.id)}
+                  />
+                ) : null
+              }
               routine={routine}
               // The latest start first, so the first one found is the last time.
               last={sessions?.find((session) => session.routineId === routine.id)}
               onStart={() => void start(routine)}
-            />
-          ))}
+            />,
+            proto.share === 'C' && sharedId === routine.id && (
+              <QuickShared
+                key="shared"
+                routine={routine}
+                exercises={allExercises}
+                onClose={() => setSharedId(undefined)}
+              />
+            ),
+          ])}
         </ul>
       )}
       {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
@@ -133,7 +172,9 @@ function RoutineRow({
   routine,
   last,
   onStart,
+  share,
 }: {
+  share: ReactNode
   routine: Routine
   /** Its latest Session, if it has one. */
   last: Session | undefined
@@ -157,6 +198,7 @@ function RoutineRow({
           )}
         </span>
       </ListLink>
+      {share}
       <IconButton name={`Start ${routine.name}`} Icon={Play} variant="routine" onClick={onStart} />
     </Card>
   )

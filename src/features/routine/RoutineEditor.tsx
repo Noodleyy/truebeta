@@ -1,4 +1,4 @@
-import { Archive, Check, Plus, Trash2 } from 'lucide-react'
+import { Archive, Check, Plus, Share2, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { putAway, useUsedIds } from '../../data/archive.ts'
@@ -26,6 +26,10 @@ import { useSave } from '../../ui/useSave.ts'
 import { InPanel } from '../../ui/Sheet.tsx'
 import { useDesktop } from '../../ui/useDesktop.ts'
 import { cardClass } from '../../ui/cardClass.ts'
+import { IconLink } from '../../ui/IconLink.tsx'
+import { PasteInNewRoutine } from '../../prototype93/Paste.tsx'
+import { ShareSheet } from '../../prototype93/Share.tsx'
+import { usePrototype } from '../../prototype93/state.ts'
 import { LookSheet } from './LookSheet.tsx'
 import { describeDose } from '../../domain-ui/dose.ts'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
@@ -49,6 +53,8 @@ export function RoutineEditor({
   onLeaving?: () => void
 }) {
   const navigate = useNavigate()
+  const proto = usePrototype()
+  const [sharing, setSharing] = useState(false)
   const [name, setName] = useState(routine?.name ?? '')
   const [prescriptions, setPrescriptions] = useState<Prescription[]>(routine?.prescriptions ?? [])
   const [icon, setIcon] = useState<RoutineIcon>(routine?.icon ?? defaultRoutineIcon)
@@ -162,6 +168,34 @@ export function RoutineEditor({
     />
   )
 
+  const fields = { name: name.trim(), icon, colour, prescriptions }
+  const dirty =
+    routine !== undefined &&
+    JSON.stringify(fields) !==
+      JSON.stringify({
+        name: routine.name,
+        icon: routine.icon,
+        colour: routine.colour,
+        prescriptions: routine.prescriptions,
+      })
+  const shareButton =
+    routine && proto.share === 'A' ? (
+      <Button
+        name="Share routine"
+        Icon={Share2}
+        variant="quiet"
+        wordOnDesktop
+        onClick={() => setSharing(true)}
+      />
+    ) : routine && proto.share === 'B' && !dirty ? (
+      <IconLink
+        to={`/routines/${routine.id}/share`}
+        name="Share routine"
+        Icon={Share2}
+        wordOnDesktop
+      />
+    ) : null
+
   const aside = (
     <div
       ref={panel}
@@ -238,10 +272,31 @@ export function RoutineEditor({
       title={routine ? 'Edit routine' : 'New routine'}
       back={paths.home()}
       colour={colour}
-      action={putAwayButton}
+      action={
+        <>
+          {shareButton}
+          {putAwayButton}
+        </>
+      }
       aside={aside}
       wideAside
     >
+      {sharing && routine && (
+        <ShareSheet
+          routine={routine}
+          exercises={exercises}
+          dirty={dirty}
+          onSave={() => {
+            if (name.trim()) void updateRoutine(routine.id, fields)
+            else {
+              setNameMissing(true)
+              setSharing(false)
+            }
+          }}
+          onClose={() => setSharing(false)}
+        />
+      )}
+      {!routine && proto.paste === 'B' && rows.length === 0 && <PasteInNewRoutine />}
       <div className="flex items-end gap-2">
         <RoutineBadgeButton
           ref={lookButton}

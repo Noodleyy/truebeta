@@ -1,0 +1,134 @@
+/* eslint-disable */
+// PROTOTYPE for ticket 93, throwaway. Not part of the design.
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import {
+  copyFriendLink,
+  setState,
+  situations,
+  usePrototype,
+  variants,
+  type Part,
+  type Variant,
+} from './state.ts'
+
+const letters = ['A', 'B', 'C'] as const
+const partNames: Record<Part, string> = {
+  share: 'Sharing',
+  receive: 'Receiving',
+  paste: 'Paste a link',
+}
+
+export function PrototypeBar() {
+  const state = usePrototype()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [picked, setPicked] = useState<Part>()
+  const natural: Part =
+    pathname === '/shared'
+      ? 'receive'
+      : pathname === '/settings' || pathname === '/routines/new'
+        ? 'paste'
+        : 'share'
+  const part = picked ?? natural
+  useEffect(() => setPicked(undefined), [pathname])
+
+  const turn = (by: number) =>
+    setState({ [part]: letters[(letters.indexOf(state[part]) + by + 3) % 3] as Variant })
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const at = event.target as HTMLElement
+      if (
+        at.closest('input, textarea, [contenteditable], dialog') ||
+        pathname.startsWith('/sessions')
+      )
+        return
+      if (event.key === 'ArrowLeft') turn(-1)
+      if (event.key === 'ArrowRight') turn(1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const button = 'min-h-10 min-w-10 cursor-pointer rounded px-2 font-bold'
+  return (
+    <div className="sticky top-0 z-50 bg-text text-surface shadow-lg">
+      <div className="mx-auto flex max-w-2xl items-center gap-1 px-2 text-sm">
+        <button
+          type="button"
+          aria-label="Previous variant"
+          className={button}
+          onClick={() => turn(-1)}
+        >
+          ←
+        </button>
+        <button
+          type="button"
+          className={`${button} min-w-0 flex-1 truncate`}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {partNames[part]} {state[part]}: {variants[part][state[part]]} {open ? '▴' : '▾'}
+        </button>
+        <button type="button" aria-label="Next variant" className={button} onClick={() => turn(1)}>
+          →
+        </button>
+      </div>
+      {open && (
+        <div className="mx-auto flex max-h-[75dvh] max-w-2xl flex-col gap-3 overflow-y-auto p-3 text-sm">
+          {(Object.keys(partNames) as Part[]).map((each) => (
+            <div key={each}>
+              <p className="font-bold">{partNames[each]}</p>
+              <div className="flex flex-wrap gap-1">
+                {letters.map((letter) => (
+                  <button
+                    key={letter}
+                    type="button"
+                    aria-pressed={state[each] === letter}
+                    className={`${button} border border-current ${state[each] === letter ? 'bg-surface text-text' : ''}`}
+                    onClick={() => {
+                      setPicked(each)
+                      setState({ [each]: letter })
+                    }}
+                  >
+                    {letter} {variants[each][letter]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div>
+            <p className="font-bold">Situations (each resets the test data)</p>
+            <div className="flex flex-col items-start">
+              {Object.entries(situations).map(([name, go]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={`${button} text-left underline`}
+                  onClick={() => {
+                    setState({ ios: false })
+                    void go().then((to) => {
+                      setOpen(false)
+                      return navigate(to)
+                    })
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`${button} text-left underline`}
+                onClick={() => void copyFriendLink().then(() => setCopied(true))}
+              >
+                {copied ? 'Copied: now paste it in the app' : 'Copy a friend’s message, to paste'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

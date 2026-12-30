@@ -9,6 +9,8 @@ import { Sidebar } from './Sidebar.tsx'
 import { TabBar } from './TabBar.tsx'
 import { useDesktop } from '../ui/useDesktop.ts'
 import { clsx } from 'clsx'
+import { PrototypeBar } from '../prototype93/PrototypeBar.tsx'
+import { usePrototype } from '../prototype93/state.ts'
 
 /**
  * One centred column with the tabs at the bottom. From 1024 px a sidebar and a wide surface in one
@@ -19,7 +21,9 @@ export function AppShell() {
   const { pathname } = useLocation()
   // Before the focus moves, and before the new screen is pictured.
   useLayoutEffect(scrollShownScreen, [pathname])
-  const { asking, skip } = useIosFirstVisit()
+  const { asking: firstVisit, skip } = useIosFirstVisit()
+  const asking = firstVisit && pathname !== '/shared'
+  const bare = usePrototype().receive === 'C' && pathname === '/shared'
   const desktop = useDesktop()
   const ref = useRef<HTMLDivElement>(null)
   const [skippedNow, setSkippedNow] = useState(false)
@@ -33,31 +37,34 @@ export function AppShell() {
   }, [skippedNow])
 
   return (
-    <div
-      ref={ref}
-      // The install screen of a first visit stays the phone column at any width.
-      data-frame={asking ? undefined : true}
-      className={clsx(
-        'mx-auto flex min-h-dvh max-w-md flex-col bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
-        !asking && 'lg:max-w-[82rem] lg:flex-row lg:gap-5 lg:bg-transparent lg:p-5',
-      )}
-    >
-      {asking ? (
-        <IosInstallScreen
-          onSkip={() => {
-            skip()
-            setSkippedNow(true)
-          }}
-        />
-      ) : (
-        <>
-          {/* Each keeps its place, so that crossing 1024 px leaves the screen mounted. */}
-          {desktop && <Sidebar />}
-          <Outlet />
-          {!desktop && <TabBar />}
-        </>
-      )}
-    </div>
+    <>
+      <PrototypeBar />
+      <div
+        ref={ref}
+        // The install screen of a first visit stays the phone column at any width.
+        data-frame={asking ? undefined : true}
+        className={clsx(
+          'mx-auto flex min-h-dvh max-w-md flex-col bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
+          !asking && 'lg:max-w-[82rem] lg:flex-row lg:gap-5 lg:bg-transparent lg:p-5',
+        )}
+      >
+        {asking ? (
+          <IosInstallScreen
+            onSkip={() => {
+              skip()
+              setSkippedNow(true)
+            }}
+          />
+        ) : (
+          <>
+            {/* Each keeps its place, so that crossing 1024 px leaves the screen mounted. */}
+            {desktop && !bare && <Sidebar />}
+            <Outlet />
+            {!desktop && !bare && <TabBar />}
+          </>
+        )}
+      </div>
+    </>
   )
 }
 

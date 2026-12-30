@@ -40,6 +40,8 @@ import { useSave } from '../../ui/useSave.ts'
 import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
 import { AboutText } from './AboutText.tsx'
 import { useOfflineReady } from './useOfflineReady.ts'
+import { PasteInSettings } from '../../prototype93/Paste.tsx'
+import { usePrototype } from '../../prototype93/state.ts'
 import { Card } from '../../ui/Card.tsx'
 import { cardClass } from '../../ui/cardClass.ts'
 
@@ -57,6 +59,7 @@ export function SettingsScreen({ installSetting }: { installSetting: ReactNode }
       <Card className="divide-y divide-edge">
         <StorageStatus />
         <Backup />
+        {usePrototype().paste === 'C' && <PasteInSettings />}
         {installSetting}
         {offlineReady ? (
           <StatusLine Icon={CircleCheck}>Works offline</StatusLine>

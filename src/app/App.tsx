@@ -17,6 +17,8 @@ import { RunningTimer } from './RunningTimer.tsx'
 import { connectScreenTransitions } from './screenTransitions.ts'
 import { useCheckForUpdates } from './useCheckForUpdates.ts'
 import { InstallCard } from '../features/install/InstallCard.tsx'
+import { ReceiveScreen } from '../prototype93/Receive.tsx'
+import { ShareScreen } from '../prototype93/Share.tsx'
 import { InstallSetting } from '../features/install/InstallSetting.tsx'
 
 function createAppRouter() {
@@ -42,6 +44,8 @@ function createAppRouter() {
         },
         { path: paths.newRoutine(), element: <NewRoutineScreen /> },
         { path: paths.routine(':id'), element: <EditRoutineScreen /> },
+        { path: '/routines/:id/share', element: <ShareScreen /> },
+        { path: '/shared', element: <ReceiveScreen /> },
         { path: paths.session(':id'), element: <LogScreen /> },
         { path: paths.settings(), element: <SettingsScreen installSetting={<InstallSetting />} /> },
         { path: paths.about(), element: <AboutScreen /> },
