@@ -27,6 +27,7 @@ import { useSave } from '../../ui/useSave.ts'
 import { InPanel } from '../../ui/Sheet.tsx'
 import { useDesktop } from '../../ui/useDesktop.ts'
 import { cardClass } from '../../ui/cardClass.ts'
+import { isUnchanged } from './isUnchanged.ts'
 import { LookSheet } from './LookSheet.tsx'
 import { PasteShared } from './PasteShared.tsx'
 import { describeDose } from '../../domain-ui/dose.ts'
@@ -64,7 +65,8 @@ export function RoutineEditor({
   const panel = useRef<HTMLDivElement>(null)
   const lookButton = useRef<HTMLButtonElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
-  const invalid = useRef(false)
+  // Something typed in the panel that cannot be stored.
+  const [invalid, setInvalid] = useState(false)
   const [sharing, setSharing] = useState(false)
   const shareButton = useRef<HTMLButtonElement>(null)
 
@@ -91,7 +93,7 @@ export function RoutineEditor({
 
   /** Shows what cannot be stored, instead of leaving it and dropping it. */
   const refuseToLeave = () => {
-    if (!desktop || !invalid.current) return false
+    if (!desktop || !invalid) return false
     focusPanel()
     panel.current?.querySelector('[role=alert]')?.scrollIntoView?.({ block: 'nearest' })
     return true
@@ -137,13 +139,16 @@ export function RoutineEditor({
     focusPanel()
   }
 
-  const saveRoutine = async () => {
+  /** What saving would store. */
+  const fields = { name: name.trim(), icon, colour, prescriptions }
+
+  /** Stores the draft and does what comes after, unless something cannot be stored. */
+  const saveDraft = async (then: () => void | Promise<void>) => {
     if (refuseToLeave()) return
     if (!name.trim()) return setNameMissing(true)
-    const fields = { name: name.trim(), icon, colour, prescriptions }
     await save(async () => {
       await (routine ? updateRoutine(routine.id, fields) : createRoutine(fields))
-      await navigate(paths.home())
+      await then()
     })
   }
 
@@ -177,6 +182,10 @@ export function RoutineEditor({
     // Already used, such as to take a tooltip away.
     if (sharing && event.key === 'Escape' && !event.defaultPrevented) closeSharing()
   }
+
+  // What the card of sharing asks to save first.
+  const unsaved =
+    routine !== undefined && ((desktop && invalid) || !isUnchanged(fields, routine, exercises))
 
   // Of a saved Routine only: the link holds what is stored.
   const share = routine && (
@@ -247,9 +256,7 @@ export function RoutineEditor({
               setChosen(undefined)
             }}
             onChange={change}
-            onInvalid={(value) => {
-              invalid.current = value
-            }}
+            onInvalid={setInvalid}
             onRemove={() => {
               setPrescriptions((current) =>
                 current.filter((each) => each.id !== openPrescription.id),
@@ -278,7 +285,14 @@ export function RoutineEditor({
       above={
         sharing &&
         routine && (
-          <ShareCard routine={routine} exercises={exercises} onKeyDown={closeSharingOnEscape} />
+          <ShareCard
+            routine={routine}
+            exercises={exercises}
+            unsaved={unsaved}
+            // It stays in the editor.
+            onSave={saveDraft}
+            onKeyDown={closeSharingOnEscape}
+          />
         )
       }
       aside={aside}
@@ -339,7 +353,7 @@ export function RoutineEditor({
         Icon={Check}
         variant="routine"
         wordOnDesktop
-        onClick={() => void saveRoutine()}
+        onClick={() => void saveDraft(() => navigate(paths.home()))}
       />
     </Screen>
   )

@@ -200,8 +200,13 @@ It unfolds a card below the header, which pushes the editor down. The button tel
 
 - That exercises, sets, weights and ladders go along, and results and notes do not.
 - "The link works for" 1, 7 or 30 days, with 7 chosen.
-- "Copy link", which then says "Copied"; a screen reader hears "Link copied". When copying fails, an alert says so.
+- "Share link", only where the browser has a share menu, and beside it "Copy link". The share menu gets the link alone, as text. Cancelling it does nothing.
+- "Copy link" then says "Copied", and a screen reader hears "Link copied". When sharing or copying fails, an alert says so, and the other button still works.
 - Until which day TrueBeta opens the link.
+
+While the draft differs from what is stored, the card holds only "You changed this routine. Save it first, so that the link holds what you see." with **Save and go on**, which saves, stays in the editor and brings the choices back, with the focus on the card. So does taking the change back. Something in the panel that cannot be stored counts as a change. "Save and go on" refuses what "Save routine" refuses.
+
+A Routine without Exercises has only "This routine has no exercises yet. Add one first." in its card, and one whose link would be longer than 4,096 characters only "This routine is too big for a link. Shorter names or fewer exercises make it fit."
 
 The link holds the Routine as it is stored (`docs/share-link.md`). It is made before the tap, and anew when the days, the Routine, one of its Exercises or the day changes.
 
