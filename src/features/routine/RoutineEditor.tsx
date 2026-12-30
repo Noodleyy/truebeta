@@ -29,6 +29,7 @@ import { cardClass } from '../../ui/cardClass.ts'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { PasteInNewRoutine } from '../../prototype93/Paste.tsx'
 import { ShareSheet } from '../../prototype93/Share.tsx'
+import { ShareUnfold } from '../../prototype93/Unfold.tsx'
 import { usePrototype } from '../../prototype93/state.ts'
 import { LookSheet } from './LookSheet.tsx'
 import { describeDose } from '../../domain-ui/dose.ts'
@@ -178,14 +179,31 @@ export function RoutineEditor({
         colour: routine.colour,
         prescriptions: routine.prescriptions,
       })
+  const saveToShare = () => {
+    if (name.trim()) void updateRoutine(routine!.id, fields)
+    else {
+      setNameMissing(true)
+      setSharing(false)
+    }
+  }
+  const shareProps = (shared: Routine) => ({
+    routine: shared,
+    exercises,
+    dirty,
+    onSave: saveToShare,
+  })
+  const unfolds = proto.share === 'D' || proto.share === 'E'
   const shareButton =
-    routine && proto.share === 'A' ? (
+    routine && (proto.share === 'A' || unfolds) ? (
       <Button
+        data-share-button
+        aria-expanded={unfolds ? sharing : undefined}
+        className={sharing && unfolds ? 'bg-fill' : ''}
         name="Share routine"
         Icon={Share2}
         variant="quiet"
         wordOnDesktop
-        onClick={() => setSharing(true)}
+        onClick={() => setSharing(!sharing)}
       />
     ) : routine && proto.share === 'B' && !dirty ? (
       <IconLink
@@ -278,23 +296,23 @@ export function RoutineEditor({
           {putAwayButton}
         </>
       }
+      above={
+        routine &&
+        unfolds && (
+          <ShareUnfold
+            key={proto.share}
+            {...shareProps(routine)}
+            open={sharing}
+            over={proto.share === 'E'}
+            onClose={() => setSharing(false)}
+          />
+        )
+      }
       aside={aside}
       wideAside
     >
-      {sharing && routine && (
-        <ShareSheet
-          routine={routine}
-          exercises={exercises}
-          dirty={dirty}
-          onSave={() => {
-            if (name.trim()) void updateRoutine(routine.id, fields)
-            else {
-              setNameMissing(true)
-              setSharing(false)
-            }
-          }}
-          onClose={() => setSharing(false)}
-        />
+      {sharing && routine && proto.share === 'A' && (
+        <ShareSheet {...shareProps(routine)} onClose={() => setSharing(false)} />
       )}
       {!routine && proto.paste === 'B' && rows.length === 0 && <PasteInNewRoutine />}
       <div className="flex items-end gap-2">

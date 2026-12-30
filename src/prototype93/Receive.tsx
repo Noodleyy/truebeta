@@ -118,7 +118,7 @@ function Received({
     setBusy(true)
     void addShared(shared).then((name) => navigate('/', { replace: true, state: { added: name } }))
   }
-  const Page = { A: PlainList, B: Apart, C: Cover }[receive]
+  const Page = { A: PlainList, B: Apart, C: Cover }[receive] ?? PlainList
   return (
     <>
       <Page

@@ -2,19 +2,12 @@
 // PROTOTYPE for ticket 93, throwaway. Not part of the design.
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import {
-  copyFriendLink,
-  setState,
-  situations,
-  usePrototype,
-  variants,
-  type Part,
-  type Variant,
-} from './state.ts'
+import { copyFriendLink, setState, situations, usePrototype, variants, type Part } from './state.ts'
 
-const letters = ['A', 'B', 'C'] as const
+const lettersOf = (part: Part) => Object.keys(variants[part])
 const partNames: Record<Part, string> = {
   share: 'Sharing',
+  motion: 'Animation of sharing D and E',
   receive: 'Receiving',
   paste: 'Paste a link',
 }
@@ -35,8 +28,12 @@ export function PrototypeBar() {
   const part = picked ?? natural
   useEffect(() => setPicked(undefined), [pathname])
 
-  const turn = (by: number) =>
-    setState({ [part]: letters[(letters.indexOf(state[part]) + by + 3) % 3] as Variant })
+  const turn = (by: number) => {
+    const letters = lettersOf(part)
+    const next = letters.indexOf(state[part]) + by + letters.length
+    setState({ [part]: letters[next % letters.length]! })
+  }
+  const animated = /^\/routines\/(?!new)[^/]+$/.test(pathname) && 'DE'.includes(state.share)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const at = event.target as HTMLElement
@@ -54,7 +51,7 @@ export function PrototypeBar() {
 
   const button = 'min-h-10 min-w-10 cursor-pointer rounded px-2 font-bold'
   return (
-    <div className="sticky top-0 z-50 bg-text text-surface shadow-lg">
+    <div data-prototype-bar className="sticky top-0 z-50 bg-text text-surface shadow-lg">
       <div className="mx-auto flex max-w-2xl items-center gap-1 px-2 text-sm">
         <button
           type="button"
@@ -76,13 +73,38 @@ export function PrototypeBar() {
           →
         </button>
       </div>
+      {animated && !open && (
+        <div className="mx-auto flex max-w-2xl items-center justify-center gap-1 px-2 pb-1 text-sm">
+          <span>Animation</span>
+          {lettersOf('motion').map((each) => (
+            <button
+              key={each}
+              type="button"
+              aria-label={`Animation ${each}: ${variants.motion[each]}`}
+              aria-pressed={state.motion === each}
+              className={`${button} border border-current ${state.motion === each ? 'bg-surface text-text' : ''}`}
+              onClick={() => setState({ motion: each })}
+            >
+              {each}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={state.slow}
+            className={`${button} border border-current ${state.slow ? 'bg-surface text-text' : ''}`}
+            onClick={() => setState({ slow: !state.slow })}
+          >
+            Slow
+          </button>
+        </div>
+      )}
       {open && (
         <div className="mx-auto flex max-h-[75dvh] max-w-2xl flex-col gap-3 overflow-y-auto p-3 text-sm">
           {(Object.keys(partNames) as Part[]).map((each) => (
             <div key={each}>
               <p className="font-bold">{partNames[each]}</p>
               <div className="flex flex-wrap gap-1">
-                {letters.map((letter) => (
+                {lettersOf(each).map((letter) => (
                   <button
                     key={letter}
                     type="button"

@@ -6,21 +6,34 @@ import type { Exercise } from '../data/exercises.ts'
 import type { Prescription, Routine } from '../data/routines.ts'
 import { DAY, makeLink } from './link.ts'
 
-export type Variant = 'A' | 'B' | 'C'
-export type Part = 'share' | 'receive' | 'paste'
-export const variants: Record<Part, Record<Variant, string>> = {
-  share: { A: 'Sheet from the editor', B: 'Page with a preview', C: 'One tap on Home' },
+export type Part = 'share' | 'motion' | 'receive' | 'paste'
+export const variants: Record<Part, Record<string, string>> = {
+  share: {
+    A: 'Sheet from the editor',
+    B: 'Page with a preview',
+    C: 'One tap on Home',
+    D: 'Unfolds, pushes down',
+    E: 'Grows out of the button',
+  },
+  motion: { '1': 'Calm', '2': 'Springy', '3': 'Spreads from the button' },
   receive: { A: 'Plain list', B: 'New and yours apart', C: 'Cover first' },
   paste: { A: 'Button on Home', B: 'Inside New routine', C: 'Row in Settings' },
 }
 
-const key = 'prototype-93'
-type State = Record<Part, Variant> & { ios: boolean }
-const start: State = { share: 'A', receive: 'A', paste: 'A', ios: false }
+const key = 'prototype-93-round-2'
+type State = Record<Part, string> & { ios: boolean; slow: boolean }
+const start: State = {
+  share: 'D',
+  motion: '1',
+  receive: 'A',
+  paste: 'A',
+  ios: false,
+  slow: false,
+}
 let state: State = { ...start, ...(JSON.parse(localStorage.getItem(key) ?? '{}') as object) }
-for (const part of ['share', 'receive', 'paste'] as const) {
+for (const part of ['share', 'motion', 'receive', 'paste'] as const) {
   const asked = new URLSearchParams(location.search).get(part)?.toUpperCase()
-  if (asked === 'A' || asked === 'B' || asked === 'C') state = { ...state, [part]: asked }
+  if (asked && asked in variants[part]) state = { ...state, [part]: asked }
 }
 const listeners = new Set<() => void>()
 export function setState(change: Partial<State>) {

@@ -117,24 +117,19 @@ function SendButtons({ name, link }: { name: string; link: string | undefined })
 const whatGoesAlong =
   'Exercises, sets, weights and ladders go along. Your results and notes do not.'
 
-/** Variant A: a sheet over the editor. */
-export function ShareSheet({
-  routine,
-  exercises,
-  dirty,
-  onSave,
-  onClose,
-}: {
+interface ContentProps {
   routine: Routine
   exercises: Exercise[]
   dirty: boolean
   onSave: () => void
-  onClose: () => void
-}) {
+}
+
+/** Of variants A, D and E. */
+export function ShareContent({ routine, exercises, dirty, onSave }: ContentProps) {
   const [days, setDays] = useState<Days>(7)
   const { link, expires, problem } = useLink(routine, exercises, days)
   return (
-    <Sheet title={`Share ${routine.name}`} onClose={onClose}>
+    <>
       {dirty ? (
         <>
           <p>You changed this routine. Save it first, so that the link holds what you see.</p>
@@ -161,6 +156,15 @@ export function ShareSheet({
           </p>
         </>
       )}
+    </>
+  )
+}
+
+/** Variant A: a sheet over the editor. */
+export function ShareSheet({ onClose, ...content }: ContentProps & { onClose: () => void }) {
+  return (
+    <Sheet title={`Share ${content.routine.name}`} onClose={onClose}>
+      <ShareContent {...content} />
     </Sheet>
   )
 }
