@@ -5,8 +5,8 @@ import { busyLock } from './useBusy.ts'
 const pollEveryMs = 1000
 
 /**
- * Lets a waiting version take over as soon as no tab is busy. For Home only: applying it reloads
- * every tab.
+ * Lets a waiting version take over as soon as no tab is busy. Applying it reloads every tab, so only
+ * for a page where nothing is being done, such as Home.
  */
 export function useApplyUpdate() {
   useEffect(() => {
