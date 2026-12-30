@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import type { AddedState } from '../../domain-ui/added.ts'
-import { cardClass } from '../../ui/cardClass.ts'
+import { Card } from '../../ui/Card.tsx'
 
 /** Says that a Shared Routine was added. It travels with the navigation, as what was put away does. */
 export function AddedMessage() {
@@ -17,8 +17,8 @@ export function AddedMessage() {
 
   if (added === undefined) return null
   return (
-    <p role="status" className={cardClass('card', 'min-h-14 px-4 py-4 font-bold break-words')}>
+    <Card as="p" role="status" className="min-h-14 px-4 py-4 font-bold break-words">
       {said}
-    </p>
+    </Card>
   )
 }

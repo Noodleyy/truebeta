@@ -1,10 +1,10 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { makeShareLink } from '../../data/shareLink.ts'
-import type { Routine } from '../../data/routines.ts'
-import { renderApp } from '../../test/renderApp.tsx'
-import { addNewExercise, saveRoutine, startRoutine } from '../../test/routineSteps.ts'
+import { makeShareLink } from '../data/shareLink.ts'
+import type { Routine } from '../data/routines.ts'
+import { renderApp } from '../test/renderApp.tsx'
+import { addNewExercise, saveRoutine, startRoutine } from '../test/routineSteps.ts'
 
 const stamp = { createdAt: 1, updatedAt: 1, deletedAt: null }
 const about =
@@ -30,8 +30,8 @@ async function linkTo(name: string) {
 const heading = (name: string, level = 1) => screen.findByRole('heading', { level, name })
 const addButton = () => screen.findByRole('button', { name: 'Add to my routines' })
 const add = async (user: UserEvent) => user.click(await addButton())
-const routineNames = () =>
-  within(screen.getByRole('list', { name: 'Routines' }))
+const routineNames = async () =>
+  within(await screen.findByRole('list', { name: 'Routines' }))
     .getAllByRole('link')
     .map((link) => link.textContent)
 const said = (text: string) =>
@@ -55,7 +55,7 @@ describe('Adding a Shared Routine', () => {
     await heading('Home')
     await said('“Pull day” is added to your routines.')
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
-    expect(routineNames()).toEqual(['Pull day'])
+    expect(await routineNames()).toEqual(['Pull day'])
     expect(window.location.pathname + window.location.hash).toBe('/')
   })
 
@@ -79,8 +79,7 @@ describe('Adding a Shared Routine', () => {
     await user.dblClick(await addButton())
 
     await heading('Home')
-    await screen.findByRole('list', { name: 'Routines' })
-    expect(routineNames()).toEqual(['Pull day'])
+    expect(await routineNames()).toEqual(['Pull day'])
   })
 
   it('says beforehand that a taken name is numbered, and adds it so', async () => {
@@ -102,7 +101,7 @@ describe('Adding a Shared Routine', () => {
     await add(user)
 
     await said('“Pull day (2)” is added to your routines.')
-    expect(routineNames()).toEqual(['pull day', 'Pull day (2)'])
+    expect(await routineNames()).toEqual(['pull day', 'Pull day (2)'])
   })
 
   it('says nothing about a name that is free', async () => {
@@ -140,15 +139,21 @@ describe('Adding a Shared Routine', () => {
     await app.user.click(await screen.findByRole('button', { name: 'Log set' }))
     await screen.findByRole('button', { name: 'Set 1, 5 reps' })
     const session = window.location.pathname
-    cleanup()
+    const stillRunning = async () => {
+      cleanup()
+      renderApp(session)
+      expect(await screen.findByRole('button', { name: 'Set 1, 5 reps' })).toBeDefined()
+      expect(await screen.findByRole('button', { name: 'Skip rest' })).toBeDefined()
+      cleanup()
+    }
 
+    // Only looking first, then adding.
+    renderApp(await linkTo('Pull day'))
+    await addButton()
+    await stillRunning()
     const { user } = renderApp(await linkTo('Pull day'))
     await add(user)
     await heading('Home')
-    cleanup()
-
-    renderApp(session)
-    expect(await screen.findByRole('button', { name: 'Set 1, 5 reps' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Skip rest' })).toBeDefined()
+    await stillRunning()
   })
 })
