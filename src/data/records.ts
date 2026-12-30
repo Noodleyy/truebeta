@@ -11,18 +11,23 @@ export interface StoredRecord {
 
 type Fields<T> = Omit<T, keyof StoredRecord>
 
-export async function addRecord<T extends StoredRecord>(
-  table: EntityTable<T, 'id'>,
-  fields: Fields<T>,
-): Promise<T> {
+/** A new record, stamped and not yet stored: for a write of more than one in one transaction. */
+export function newRecord<T extends StoredRecord>(fields: Fields<T>): T {
   const now = Date.now()
-  const record = {
+  return {
     ...fields,
     id: crypto.randomUUID(),
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
   } as unknown as T
+}
+
+export async function addRecord<T extends StoredRecord>(
+  table: EntityTable<T, 'id'>,
+  fields: Fields<T>,
+): Promise<T> {
+  const record = newRecord<T>(fields)
   await write(() => table.add(record))
   return record
 }

@@ -121,6 +121,7 @@ A new version takes over by itself, without a message, and never during a Sessio
 - The new service worker is downloaded and **waits**. The app activates it and reloads when the user is on Home with no sheet open, and no other tab is busy.
 - A tab is **busy** when it shows a Session, an editor, an import or an open sheet. After activation every tab reloads, so all tabs run the same version.
 - When every tab is closed, the waiting version takes over at the next start, which is the browser's normal behaviour.
+- A **Share link from a newer version** asks for the update itself: the page of the Shared Routine looks for one, lets it take over as Home does and reads the link again after the reload. It never reloads a tab twice for one link, and gives up after 15 seconds (`docs/share-link.md`).
 
 ### Implementation notes
 

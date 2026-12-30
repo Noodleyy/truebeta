@@ -52,6 +52,13 @@ test('a copied Share link shows the Routine in a browser without data', async ({
   await expect(receiver.getByRole('heading', { name: 'Front lever day' })).toBeVisible()
   await expect(receiver.getByRole('list', { name: 'Exercises' })).toContainText('Front lever')
   await expectNoAxeViolations(receiver)
+
+  await receiver.getByRole('button', { name: 'Add to my routines' }).click()
+  await expect(receiver.getByRole('status').getByText(/added to your routines/)).toHaveText(
+    '“Front lever day” is added to your routines.',
+  )
+  await expectNoAxeViolations(receiver)
+  await expect(receiver.getByRole('list', { name: 'Routines' })).toContainText('Front lever day')
   await other.close()
 })
 
