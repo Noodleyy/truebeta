@@ -83,7 +83,9 @@ function Shared({ routine }: { routine: SharedRoutine }) {
   const adding = tapped ?? current
   if (!adding) return null
 
-  const add = () =>
+  const add = () => {
+    // Added already, and this page not gone yet: the second of a double tap.
+    if (tapped) return
     void save(async () => {
       setTapped(adding)
       let name
@@ -96,6 +98,7 @@ function Shared({ routine }: { routine: SharedRoutine }) {
       // In the place of this page, so that Back does not offer to add it again.
       await navigate(paths.home(), { replace: true, state: addedState(name) })
     })
+  }
 
   return (
     <Screen title="Shared routine" colour={routine.colour}>
