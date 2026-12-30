@@ -79,3 +79,24 @@ test('an expired link says so and shows nothing of the Routine', async ({ page, 
   await page.getByRole('link', { name: 'Go to Home' }).click()
   await expectScreen('Home')
 })
+
+test('the card with a share menu, and with unsaved changes', async ({ page, expectScreen }) => {
+  // None of the browsers of the tests has a share menu.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: () => Promise.resolve() })
+  })
+  await saveRoutine(page)
+
+  await page.getByRole('button', { name: 'Share routine' }).click()
+  await expect(page.getByText(/TrueBeta opens this link until/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Share link' })).toBeVisible()
+  await expectScreen('Edit routine')
+
+  await page.getByRole('textbox', { name: 'Name' }).fill('Lever day')
+  await expect(page.getByRole('button', { name: 'Share link' })).toBeHidden()
+  await expectScreen('Edit routine')
+  await page.getByRole('button', { name: 'Save and go on' }).click()
+  await expect(page.getByRole('button', { name: 'Share link' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Share this routine' })).toBeFocused()
+  await expectScreen('Edit routine')
+})

@@ -24,7 +24,12 @@ export interface ShareLink {
   url: string
   /** A moment on the last day on which it works. */
   lastDay: number
+  /** Longer than chat apps pass on, so not to be sent. */
+  tooLong: boolean
 }
+
+/** Characters, address included: what WhatsApp passes on. */
+const maxLength = 4096
 
 // The version stands in front, not compressed. A letter ends the code, so that no punctuation mark
 // does: chat apps leave that out of a link. `.` stands for base64url's `_`, which Telegram can take
@@ -108,7 +113,8 @@ export async function makeShareLink(
     new Date(today.getFullYear(), today.getMonth(), today.getDate() + days + 1).getTime() / 1000
   const json = JSON.stringify(packRoutine(routine, exercises, expires))
   const bytes = await transform(new TextEncoder().encode(json), new CompressionStream('deflate'))
-  return { url: `${address}#${prefix}${toCode(bytes)}${end}`, lastDay: expires * 1000 - 1 }
+  const url = `${address}#${prefix}${toCode(bytes)}${end}`
+  return { url, lastDay: expires * 1000 - 1, tooLong: url.length > maxLength }
 }
 
 // Reading is strict, with the bounds of the Export file for the values.

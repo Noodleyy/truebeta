@@ -4,7 +4,7 @@ The format of a Share link, and its versions. Why it is as it is: ADR 0008. It i
 
 ## The link
 
-The app's own origin, the route `/shared`, and after `#` the code, so that the host never sees the data.
+The app's own origin, the route `/shared`, and after `#` the code, so that the host never sees the data. A link of more than 4,096 characters, address included, is not offered: WhatsApp passes on no more.
 
 The code of version 1 is `1-`, the data, and a closing `z`:
 
