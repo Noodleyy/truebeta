@@ -1,5 +1,6 @@
-import { Archive, Check, Plus, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Archive, Check, Plus, Share2, Trash2 } from 'lucide-react'
+import { clsx } from 'clsx'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { putAway, useUsedIds } from '../../data/archive.ts'
 import type { Exercise } from '../../data/exercises.ts'
@@ -30,6 +31,7 @@ import { LookSheet } from './LookSheet.tsx'
 import { describeDose } from '../../domain-ui/dose.ts'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { PrescriptionSheet } from './PrescriptionSheet.tsx'
+import { ShareCard } from './ShareCard.tsx'
 
 /** What is being edited beside the draft: its look, the choice of an Exercise, or a Prescription. */
 type Editing = 'look' | 'add' | { id: string }
@@ -62,6 +64,8 @@ export function RoutineEditor({
   const lookButton = useRef<HTMLButtonElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   const invalid = useRef(false)
+  const [sharing, setSharing] = useState(false)
+  const shareButton = useRef<HTMLButtonElement>(null)
 
   const rows = prescriptions.flatMap((prescription) => {
     const exercise = exercises.find((each) => each.id === prescription.exerciseId)
@@ -162,6 +166,32 @@ export function RoutineEditor({
     />
   )
 
+  const closeSharing = () => {
+    setSharing(false)
+    shareButton.current?.focus()
+  }
+
+  /** Escape on the Share button or in its card. */
+  const closeSharingOnEscape = (event: KeyboardEvent) => {
+    // Already used, such as to take a tooltip away.
+    if (sharing && event.key === 'Escape' && !event.defaultPrevented) closeSharing()
+  }
+
+  // Of a saved Routine only: the link holds what is stored.
+  const share = routine && (
+    <Button
+      ref={shareButton}
+      name="Share routine"
+      Icon={Share2}
+      variant="quiet"
+      wordOnDesktop
+      aria-expanded={sharing}
+      className={clsx(sharing && 'bg-fill')}
+      onClick={() => (sharing ? closeSharing() : setSharing(true))}
+      onKeyDown={closeSharingOnEscape}
+    />
+  )
+
   const aside = (
     <div
       ref={panel}
@@ -238,7 +268,18 @@ export function RoutineEditor({
       title={routine ? 'Edit routine' : 'New routine'}
       back={paths.home()}
       colour={colour}
-      action={putAwayButton}
+      action={
+        <>
+          {share}
+          {putAwayButton}
+        </>
+      }
+      above={
+        sharing &&
+        routine && (
+          <ShareCard routine={routine} exercises={exercises} onKeyDown={closeSharingOnEscape} />
+        )
+      }
       aside={aside}
       wideAside
     >

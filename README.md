@@ -1,6 +1,6 @@
 # TrueBeta
 
-A private, personal tracker for climbing-related training. Everything stays on your device: no account, no server, no tracking.
+A private, personal tracker for climbing-related training. Everything stays on this device until you share it yourself: no account, no server, no tracking.
 
 ## Requirements
 

@@ -10,4 +10,6 @@ export const paths = {
   settings: () => '/settings',
   about: () => '/settings/about',
   summary: (id: string) => `/sessions/${id}/summary`,
+  /** Of a Shared Routine, which stands after the `#`. */
+  shared: () => '/shared',
 }
