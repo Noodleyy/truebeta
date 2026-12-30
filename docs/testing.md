@@ -51,7 +51,7 @@ Offline/PWA tests (precache, opening offline, data surviving a reload) run only 
 
 The whole suite runs with reduced motion, set in `playwright.config.ts`: that keeps it fast and reliable. A test that needs movement asks for it with `page.emulateMedia({ reducedMotion: 'no-preference' })`.
 
-- Tests of the movement of the app go in one spec file per subject: screens, sheets, lists, logging and presses.
+- Tests of the movement of the app go in one spec file per subject: screens, sheets, lists, logging, presses and sharing.
 - Such a test checks **that the right movement started, and how it ended**: the right screen, focus, scroll position and data, and no copy left behind. In the desktop layout the right movement is the fade.
 - It never checks durations, easing or frame rate, and never compares screenshots halfway.
 - A test that acts halfway pauses the animations first and finishes them later, so that a slow machine cannot make it flaky.
@@ -71,6 +71,7 @@ The full suite runs in CI only. Locally, run the specs your change affects, with
 ## Share links
 
 - `src/data/shareLink.test.ts` covers the format: there and back, what stays behind, damage and nonsense, and the end of the last day. It opens the fixed sample link of each version (`docs/share-link.md`).
+- `e2e/motion-share.spec.ts` covers how the card for sharing comes and goes, with movement on.
 - `src/features/routine/share.test.tsx` covers the card, with a faked share menu: no Playwright browser has `navigator.share`.
 - `src/features/shared/UpdateForLink.test.tsx` covers a link from a newer version with a faked service worker. `e2e/newer-link.spec.ts` opens one for real, in Chromium only: it builds the app a second time as a "newer" one and serves that as the update.
 - `e2e/share.spec.ts` shares, copies, opens in a second browser without data and adds. `e2e/share-receive.spec.ts` opens a link during a Session and offline (Chromium only). A test that reads the clipboard stays out of WebKit, which gives the real clipboard of the PC; in Chromium it grants `clipboard-read` and `clipboard-write` first.
