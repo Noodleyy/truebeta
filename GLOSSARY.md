@@ -80,6 +80,16 @@ _Avoid_: Alarm, notification, alert
 A named set of colours for the whole app, with a light and a dark version, that the athlete chooses: Sunset or Pastel.
 _Avoid_: Theme, skin, colour scheme
 
+### Sharing
+
+**Shared Routine**:
+A one-off copy of a Routine and its Exercises, without any results, that the athlete gives to someone else.
+_Avoid_: Sync, export, template
+
+**Share link**:
+The link that holds one Shared Routine and expires after a number of days the sender chooses.
+_Avoid_: Invite, share code
+
 ### Backup
 
 **Export file**:
