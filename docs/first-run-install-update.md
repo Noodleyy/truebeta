@@ -30,6 +30,7 @@ The same style, but quieter: a faint Session row in History and a faint chart li
 
 - **The card** appears on Home after the first finished Session, meaning its summary has shown, as a Session has no status. It can be dismissed and then never comes back. Installing stays available in Settings wherever the table offers it.
 - **iPhone and iPad**: the first visit shows the install steps and the reason: Safari deletes a tab's data after 7 days without use, and data probably does not move to the installed app. A small option continues without installing. It is not a hard block, because we cannot test on a real iOS device.
+- **A Shared Routine on an iPhone or iPad** shows before anything about installing: `/shared` comes before the screen of the first visit, which every other address still shows. "Add to my routines" then opens a sheet: a button that copies the link, the install steps with their reason, where to paste the link in the installed app ("New routine", then "Paste a shared routine"), and a small "Add without installing". That adds the Routine and counts as the choice to go on without installing. The sheet shows only while the screen of a first visit would, and meanwhile the page has no line about using TrueBeta somewhere else, as the sheet has it. The installed app and someone who chose before add at once. Not tried on a real device.
 
 ## System bars
 

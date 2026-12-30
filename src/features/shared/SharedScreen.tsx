@@ -1,8 +1,9 @@
 import { clsx } from 'clsx'
 import { CalendarX, CircleArrowUp, House, Link2Off, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { addSharedRoutine, useAdding, type Adding } from '../../data/addShared.ts'
+import { useIosFirstVisit } from '../../data/install.ts'
 import type { Prescription } from '../../data/routines.ts'
 import {
   readShareLink,
@@ -21,10 +22,11 @@ import { Card } from '../../ui/Card.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { AddBar } from './AddBar.tsx'
 import { Elsewhere } from './Elsewhere.tsx'
+import { InstallSheet } from './InstallSheet.tsx'
 import { UpdateForLink } from './UpdateForLink.tsx'
 
 /** The page that a Share link leads to. Nothing is stored before the tap. */
-export function SharedScreen() {
+export function SharedScreen({ installSteps }: { installSteps: ReactNode }) {
   const code = useLocation().hash.slice(1)
   const [read, setRead] = useState<{ code: string; link: OpenedLink }>()
 
@@ -45,7 +47,7 @@ export function SharedScreen() {
     if (read.link.problem !== 'newer') return problem
     return <UpdateForLink key={code} code={code} fallback={problem} />
   }
-  return <Shared routine={read.link.shared} />
+  return <Shared routine={read.link.shared} installSteps={installSteps} />
 }
 
 const problems = {
@@ -81,12 +83,15 @@ function Problem({ Icon, title, text }: { Icon: LucideIcon; title: string; text:
   )
 }
 
-function Shared({ routine }: { routine: SharedRoutine }) {
+function Shared({ routine, installSteps }: { routine: SharedRoutine; installSteps: ReactNode }) {
   const navigate = useNavigate()
   const current = useAdding(routine)
   // As it was at the tap, so that the page does not change while what it says is being stored.
   const [tapped, setTapped] = useState<Adding>()
   const { error, save } = useSave()
+  // Whether adding asks to install first.
+  const { asking, skip } = useIosFirstVisit()
+  const [sheetOpen, setSheetOpen] = useState(false)
   const adding = tapped ?? current
   if (!adding) return null
 
@@ -130,8 +135,20 @@ function Shared({ routine }: { routine: SharedRoutine }) {
           />
         ))}
       </Card>
-      {adding.withoutData && !isInstalled() && <Elsewhere />}
-      <AddBar error={error} onAdd={add} />
+      {/* The sheet has this. */}
+      {adding.withoutData && !isInstalled() && !asking && <Elsewhere />}
+      <AddBar error={error} onAdd={asking ? () => setSheetOpen(true) : add} />
+      {sheetOpen && (
+        <InstallSheet
+          steps={installSteps}
+          onClose={() => setSheetOpen(false)}
+          onAdd={() => {
+            setSheetOpen(false)
+            skip()
+            add()
+          }}
+        />
+      )}
     </Screen>
   )
 }

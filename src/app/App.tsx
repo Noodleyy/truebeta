@@ -19,6 +19,7 @@ import { connectScreenTransitions } from './screenTransitions.ts'
 import { useCheckForUpdates } from './useCheckForUpdates.ts'
 import { InstallCard } from '../features/install/InstallCard.tsx'
 import { InstallSetting } from '../features/install/InstallSetting.tsx'
+import { IosInstallSteps } from '../features/install/InstallSteps.tsx'
 
 function createAppRouter() {
   const router = createBrowserRouter([
@@ -46,7 +47,7 @@ function createAppRouter() {
         { path: paths.session(':id'), element: <LogScreen /> },
         { path: paths.settings(), element: <SettingsScreen installSetting={<InstallSetting />} /> },
         { path: paths.about(), element: <AboutScreen /> },
-        { path: paths.shared(), element: <SharedScreen /> },
+        { path: paths.shared(), element: <SharedScreen installSteps={<IosInstallSteps />} /> },
         { path: '*', element: <Navigate to={paths.home()} replace /> },
       ],
     },

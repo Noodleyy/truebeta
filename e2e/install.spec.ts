@@ -1,6 +1,15 @@
 import type { Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
 import { createExercise, openExercises } from './layout.ts'
+
+/** The path, with the Shared Routine after `#`, of the sample link of version 1. */
+const sample = readFileSync(
+  new URL('../src/test/fixtures/share-link-v1.txt', import.meta.url),
+  'utf8',
+)
+  .trim()
+  .replace('https://truebeta.example', '')
 
 /** A Session with one logged Set, and back on Home. */
 async function finishASession(page: Page) {
@@ -72,6 +81,22 @@ test.describe('on an iPhone', () => {
     await expectScreen('Home')
 
     await page.reload()
+    await expectScreen('Home')
+  })
+
+  test('a Shared Routine shows first, and adding it asks to install', async ({
+    page,
+    expectScreen,
+    expectSheet,
+  }) => {
+    await page.goto(sample)
+    await expectScreen('Shared routine')
+
+    await page.getByRole('button', { name: 'Add to my routines' }).click()
+    await expectSheet('Install the app')
+
+    await page.getByRole('button', { name: 'Add without installing' }).click()
+    await expect(page.getByText('“Pull day” is added to your routines.')).toBeVisible()
     await expectScreen('Home')
   })
 })
