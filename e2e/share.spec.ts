@@ -59,6 +59,11 @@ test('a copied Share link shows the Routine in a browser without data', async ({
   )
   await expectNoAxeViolations(receiver)
   await expect(receiver.getByRole('list', { name: 'Routines' })).toContainText('Front lever day')
+
+  // Opened again, the Exercise is theirs by now.
+  await receiver.goto(link)
+  await expect(receiver.getByRole('list', { name: 'Exercises' })).toContainText('Yours')
+  await expectNoAxeViolations(receiver)
   await other.close()
 })
 
