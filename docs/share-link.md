@@ -8,7 +8,7 @@ The app's own origin, the route `/shared`, and after `#` the code, so that the h
 
 The code of version 1 is `1-`, the data, and a closing `z`:
 
-- The version stands in front, not compressed, so that an app can recognise a later version whatever stands behind it.
+- The version stands in front, not compressed. Every version starts with its number and `-`, so that an app recognises a later one whatever stands behind that.
 - The data is JSON in UTF-8, compressed with `deflate` by the browser. `deflate` has a check built in, so a changed or cut-off link is noticed. It is written as base64url without padding, with `.` for `_`.
 - The code never holds `_`, `~` or `*`, which chat apps can take for formatting, and the closing `z` keeps it from ending in punctuation, which they leave out of a link.
 
@@ -32,9 +32,21 @@ What stays behind: Sessions, results and notes; a planned Added weight that is h
 
 ## Reading
 
+The number in front is checked first: a later version is not read at all.
+
 Strict, with the bounds of the Export file for the values. Anything unknown, missing or out of bounds, an index that points nowhere, a range that ends below its start, or a Routine without Exercises makes the link "not complete". Nothing half-read is shown.
 
-The expiry is checked last, by the receiver's clock. An expired link shows nothing of its contents.
+The order is: a newer version, then damaged, then expired. The expiry is checked last, by the receiver's clock. An expired link shows nothing of its contents.
+
+## A link from a newer version
+
+The page says that it is looking for an update, asks the browser for one and lets it take over as Home does (`docs/first-run-install-update.md`, *Updates*). After the reload the app reads the link again.
+
+It gives up, and says that the link needs a newer TrueBeta:
+
+- at once without a service worker or Web Locks, offline, or when there is no update;
+- after 15 seconds, when the update has not taken over by then, such as while another tab is busy;
+- at once in a tab that already reloaded for this link, which `sessionStorage` remembers. Without web storage it does not look at all.
 
 ## Versions
 

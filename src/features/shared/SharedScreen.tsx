@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { CalendarX, House, Link2Off, type LucideIcon } from 'lucide-react'
+import { CalendarX, CircleArrowUp, House, Link2Off, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { Prescription } from '../../data/routines.ts'
@@ -15,6 +15,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { buttonClass } from '../../ui/buttonClass.ts'
 import { Card } from '../../ui/Card.tsx'
+import { useUpdateForLink } from './updateForLink.tsx'
 
 /** The page that a Share link leads to. It stores nothing. */
 export function SharedScreen() {
@@ -33,6 +34,9 @@ export function SharedScreen() {
 
   // Nothing of the link before this one.
   if (read?.code !== code) return null
+  if ('problem' in read.link && read.link.problem === 'newer') {
+    return <Newer key={code} code={code} />
+  }
   if ('problem' in read.link) return <Problem {...problems[read.link.problem]} />
   return <Shared routine={read.link.shared} />
 }
@@ -48,6 +52,15 @@ const problems = {
     title: 'This link has expired',
     text: 'Ask the person who sent it for a new one.',
   },
+  newer: {
+    Icon: CircleArrowUp,
+    title: 'This link needs a newer TrueBeta',
+    text: 'Updating did not work just now. Connect to the internet and open the link again.',
+  },
+}
+
+function Newer({ code }: { code: string }) {
+  return useUpdateForLink(code) ?? <Problem {...problems.newer} />
 }
 
 function Problem({ Icon, title, text }: { Icon: LucideIcon; title: string; text: string }) {
