@@ -15,7 +15,7 @@ interface PlanRoutine {
  * After training a Routine of the kind `after`, one of the kind `before` is ready once this many full
  * days have passed: with 0, from the next day. A pair without a rule needs no rest.
  */
-interface RestRule {
+export interface RestRule {
   after: RoutineKind
   before: RoutineKind
   fullDays: number
