@@ -1,0 +1,18 @@
+/*
+ * Below 1024 px the check button, and on the summary its buttons, stick above the tab bar. What gets
+ * the focus is scrolled clear of both: the page counts the room they take. That row is 5rem at most.
+ */
+@media (width < 64rem) {
+  :root:has([data-sticky-actions]) {
+    --log-actions-room: 5rem;
+    --log-covered: calc(var(--tab-bar-height) + var(--log-actions-room));
+
+    scroll-padding-bottom: var(--log-covered);
+  }
+
+  /* What lies in that room itself is in view already: the focus on it must not scroll the page. */
+  [data-sticky-actions] :is(button, a),
+  :root:has([data-sticky-actions]) [data-tab-bar] a {
+    scroll-margin-bottom: calc(-1 * var(--log-covered));
+  }
+}

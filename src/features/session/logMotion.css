@@ -1,10 +1,17 @@
 /*
  * The logging screen from one Set to the next (docs/ui.md, "Motion"): the number rolls up, a new
  * Rest timer grows in and the rest glides to its place. "set" is the name of that View Transition,
- * and "rest-end" of the one where the Rest timer leaves and the rest glides.
+ * "rest-end" of the one where the Rest timer leaves and the rest glides, and "next-exercise" and
+ * "previous-exercise" of the ones to another Exercise.
  */
 
-:root[data-motion='full']:is([data-move='set'], [data-move='rest-end']) {
+/* The parts that move by themselves, in all of these. */
+:root[data-motion='full']:is(
+    [data-move='set'],
+    [data-move='rest-end'],
+    [data-move='next-exercise'],
+    [data-move='previous-exercise']
+  ) {
   [data-log='dose'] {
     view-transition-name: log-dose;
   }
@@ -19,10 +26,6 @@
 
   [data-log='value'] {
     view-transition-name: log-value;
-  }
-
-  [data-log='value'] input {
-    view-transition-name: log-number;
   }
 
   [data-log='hold'] {
@@ -40,6 +43,17 @@
   &::view-transition-group(*) {
     animation-duration: 300ms;
     animation-timing-function: var(--ease-calm);
+  }
+
+  /* Only when there was none before. */
+  &::view-transition-new(log-ring):only-child {
+    animation: log-grow-in 416ms var(--ease-spring) both;
+  }
+}
+
+:root[data-motion='full']:is([data-move='set'], [data-move='rest-end']) {
+  [data-log='value'] input {
+    view-transition-name: log-number;
   }
 
   /* What has no name of its own stays where it is: only the new picture of it, without a fade. */
@@ -65,14 +79,62 @@
     animation: log-roll-in 320ms var(--ease-spring) 100ms both;
   }
 
-  /* Only when there was none before. */
-  &::view-transition-new(log-ring):only-child {
-    animation: log-grow-in 416ms var(--ease-spring) both;
-  }
-
   /* Only when there is none after. */
   &[data-move='rest-end']::view-transition-old(log-ring):only-child {
     animation: log-shrink-away 150ms var(--ease-leaving) both;
+  }
+}
+
+/*
+ * To another Exercise: what is about the Exercise slides a little, the old one and the new one
+ * crossing over. The check button and the page around it are there as they are, so nothing flashes.
+ */
+:root[data-motion='full']:is([data-move='next-exercise'], [data-move='previous-exercise']) {
+  --side: 1;
+
+  &[data-move='previous-exercise'] {
+    --side: -1;
+  }
+
+  /* The name of the Exercise. */
+  main header h1 {
+    view-transition-name: log-title;
+  }
+
+  &::view-transition-old(*) {
+    animation: log-exercise-out 200ms var(--ease-calm) both;
+  }
+
+  &::view-transition-new(*) {
+    animation: log-exercise-in 300ms var(--ease-calm) both;
+  }
+
+  /* A Rest timer that stays does not move, and a new one grows in (above). */
+  &::view-transition-old(root),
+  &::view-transition-old(log-check),
+  &::view-transition-old(log-ring) {
+    display: none;
+  }
+
+  &::view-transition-new(root),
+  &::view-transition-new(log-check),
+  &::view-transition-new(log-ring):not(:only-child) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+}
+
+@keyframes log-exercise-out {
+  to {
+    translate: calc(var(--side) * -1.5rem) 0;
+    opacity: 0;
+  }
+}
+
+@keyframes log-exercise-in {
+  from {
+    translate: calc(var(--side) * 1.5rem) 0;
+    opacity: 0;
   }
 }
 

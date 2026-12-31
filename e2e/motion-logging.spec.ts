@@ -25,7 +25,7 @@ async function watchMovement(page: Page) {
     document.startViewTransition = (update) => {
       const transition = start(update)
       const move = document.documentElement.dataset.move ?? ''
-      if (['set', 'to-left', 'to-right', 'rest-end'].includes(move)) {
+      if (['set', 'next-exercise', 'previous-exercise', 'rest-end'].includes(move)) {
         const entry = { move, animations: [] as string[] }
         seen.transitions.push(entry)
         transition.ready.then(
@@ -134,10 +134,14 @@ test('logging a Set moves the screen on, to the next Set and the next Exercise',
   await expect(page.getByRole('heading', { name: 'Row' })).toBeVisible()
   await settled(page)
   now = await seen(page)
-  expect(now.transitions.map(({ move }) => move)).toEqual(['set', 'set', 'set', 'set', 'to-right'])
-  if (full) {
-    expect(now.transitions.at(-1)!.animations).toContain('::view-transition-new(root) sideways-in')
-  }
+  expect(now.transitions.map(({ move }) => move)).toEqual([
+    'set',
+    'set',
+    'set',
+    'set',
+    'next-exercise',
+  ])
+  if (full) expectExerciseMove(now.transitions.at(-1)!.animations)
   // Neither the other Exercise nor its Sets pop.
   expect(now.pops).toEqual(full ? ['Set 1, 5 reps', 'Set 2, 5 reps'] : [])
 
@@ -153,6 +157,47 @@ test('logging a Set moves the screen on, to the next Set and the next Exercise',
   await logSet(page).click()
   await expect(page.getByRole('list', { name: 'Logged', exact: true })).toContainText('5 · 5 · 5')
   expect(await moves(page)).toEqual(['set', 'set'])
+})
+
+/** Only what is about the Exercise slides: the check button and the page around it stay as they are. */
+function expectExerciseMove(animations: string[]) {
+  for (const part of ['log-title', 'log-dose', 'log-extras', 'log-value', 'log-sets']) {
+    // The old and the new cross over.
+    expect(animations).toEqual(
+      expect.arrayContaining([
+        `::view-transition-old(${part}) log-exercise-out`,
+        `::view-transition-new(${part}) log-exercise-in`,
+      ]),
+    )
+  }
+  const names = animations.join()
+  for (const still of ['old(root)', 'new(root)', 'old(log-check)', 'new(log-check)'])
+    expect(names).not.toContain(still)
+}
+
+test('the last Set of an Exercise brings an earlier one in from its side', async ({ page }) => {
+  await watchMovement(page)
+  await startSession(page)
+  await openExercises(page)
+  await page
+    .getByRole('list', { name: 'In this session' })
+    .getByRole('button', { name: /^Row/ })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Row' })).toBeVisible()
+  await settled(page)
+  for (const next of ['Set 2, empty', 'Set 3, empty']) {
+    await logSet(page).click()
+    await expect(set(page, next)).toHaveAttribute('aria-current', 'true')
+    await settled(page)
+  }
+
+  await logSet(page).click()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Pull-up' })).toBeVisible()
+  await settled(page)
+  const last = (await seen(page)).transitions.at(-1)!
+  expect(last.move).toBe('previous-exercise')
+  if (!isDesktop(page)) expectExerciseMove(last.animations)
 })
 
 const restTimer = (page: Page) => page.getByRole('timer', { name: 'Rest timer' })

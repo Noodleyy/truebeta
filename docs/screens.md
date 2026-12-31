@@ -148,6 +148,7 @@ A bell, with a vibration where the browser can do it, for the athlete who does n
 
 - Climbing holds fall over the summary of a Session that was just finished, from 0.3 s on, so that on a phone the summary has slid in first.
 - A Session still has no status. The summary lists what was logged, with the RPE, offers a note, and its main button only goes Home.
+- Below 1024 px "Edit session" and "Done" stay in view above the tab bar, however long the summary is, and what gets the focus is scrolled clear of them.
 - A Session without a logged Set and without a note, also none on an Exercise, is discarded when the user leaves it, and never shows up in History. An RPE alone does not keep it.
 - Deleting a Session can be undone from a short message, instead of asking for confirmation first.
 
