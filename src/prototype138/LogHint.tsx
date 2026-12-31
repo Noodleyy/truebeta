@@ -9,7 +9,7 @@ import { Card } from '../ui/Card.tsx'
 import { describeValues } from '../domain-ui/measureTypes.ts'
 import { transitionWithin } from '../ui/motion.ts'
 import type { Hint } from './rules.ts'
-import { accept, putOff, useHints } from './state.ts'
+import { accept, putOff } from './state.ts'
 import { action, reason, target, title } from './words.ts'
 
 export interface LogHintProps {

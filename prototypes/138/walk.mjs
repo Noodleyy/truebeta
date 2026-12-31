@@ -82,7 +82,7 @@ jobs['off for one, and off for all'] = async () => {
   await p.getByText('Advanced tuck').waitFor()
   await is('pull-up', await p.getByText('12.5 kg').count(), 0)
   await p.goto(`${base}/settings`)
-  await p.getByRole('switch', { name: 'Progress hints' }).uncheck()
+  await p.locator('label', { hasText: 'Progress hints' }).click()
   await p.goto(`${base}/progress`)
   await p.getByText('Dip').waitFor()
   await is('all', await p.getByText('Advanced tuck').count(), 0)
