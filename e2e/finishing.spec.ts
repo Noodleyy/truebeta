@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test'
 import { expect, goOnWithoutInstalling, test } from './fixtures.ts'
-import { createExercise, isDesktop, mainNav, openExercises } from './layout.ts'
+import { createExercise, isDesktop, mainNav, openExercises, sessionRow } from './layout.ts'
 
 test('climbing holds fall when a Session is finished, and Home marks the day', async ({
   page,
@@ -76,8 +76,18 @@ test('on a phone the buttons of a long summary stay in view, and cover no field'
     expect(y + height).toBeLessThanOrEqual(await tabsTop())
   }
 
-  await note.focus()
-  await expect(note).toBeInViewport({ ratio: 1 })
-  const { y, height } = await box(note)
-  expect(y + height).toBeLessThanOrEqual((await box(done)).y)
+  const expectNoteUncovered = async () => {
+    await note.focus()
+    await expect(note).toBeInViewport({ ratio: 1 })
+    const { y, height } = await box(note)
+    expect(y + height).toBeLessThanOrEqual((await box(done)).y)
+  }
+  await expectNoteUncovered()
+
+  // Opened from History it is the same.
+  await done.click()
+  await mainNav(page).getByRole('link', { name: 'History' }).click()
+  await sessionRow(page, 'Pull day').click()
+  await expect(done).toBeInViewport({ ratio: 1 })
+  await expectNoteUncovered()
 })

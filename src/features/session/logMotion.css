@@ -96,6 +96,11 @@
     --side: -1;
   }
 
+  /* A part of its own, so that nothing slides over the tabs. */
+  [data-tab-bar] {
+    view-transition-name: log-tabs;
+  }
+
   /* The name of the Exercise. */
   main header h1 {
     view-transition-name: log-title;
@@ -112,11 +117,13 @@
   /* A Rest timer that stays does not move, and a new one grows in (above). */
   &::view-transition-old(root),
   &::view-transition-old(log-check),
-  &::view-transition-old(log-ring) {
+  &::view-transition-old(log-ring),
+  &::view-transition-old(log-tabs) {
     display: none;
   }
 
   &::view-transition-new(root),
+  &::view-transition-new(log-tabs),
   &::view-transition-new(log-check),
   &::view-transition-new(log-ring):not(:only-child) {
     animation: none;

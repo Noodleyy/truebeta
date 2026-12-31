@@ -171,7 +171,15 @@ function expectExerciseMove(animations: string[]) {
     )
   }
   const names = animations.join()
-  for (const still of ['old(root)', 'new(root)', 'old(log-check)', 'new(log-check)'])
+  // The tabs have a layer of their own, above what slides.
+  expect(names).toContain('::view-transition-group(log-tabs)')
+  for (const still of [
+    'old(root)',
+    'new(root)',
+    'old(log-check)',
+    'new(log-check)',
+    '(log-tabs) log-',
+  ])
     expect(names).not.toContain(still)
 }
 

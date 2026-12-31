@@ -4,15 +4,15 @@
  */
 @media (width < 64rem) {
   :root:has([data-sticky-actions]) {
-    --log-actions-room: 5rem;
-    --log-covered: calc(var(--tab-bar-height) + var(--log-actions-room));
+    --actions-room: 5rem;
+    --actions-covered: calc(var(--tab-bar-height) + var(--actions-room));
 
-    scroll-padding-bottom: var(--log-covered);
+    scroll-padding-bottom: var(--actions-covered);
   }
 
   /* What lies in that room itself is in view already: the focus on it must not scroll the page. */
   [data-sticky-actions] :is(button, a),
   :root:has([data-sticky-actions]) [data-tab-bar] a {
-    scroll-margin-bottom: calc(-1 * var(--log-covered));
+    scroll-margin-bottom: calc(-1 * var(--actions-covered));
   }
 }
