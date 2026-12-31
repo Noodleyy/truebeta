@@ -1,6 +1,9 @@
 import { clsx } from 'clsx'
 import type { Exercise, MeasureType } from '../../data/exercises.ts'
+import type { DoneOn } from '../../data/lastTime.ts'
 import type { Prescription } from '../../data/routines.ts'
+import type { SessionExercise } from '../../data/sessions.ts'
+import { describeAddedWeight } from '../../domain-ui/describeSession.ts'
 import { describeDose, describeRestAndTempo } from '../../domain-ui/dose.ts'
 import { describeValues } from '../../domain-ui/measureTypes.ts'
 import { describeRpe } from './describeRpe.ts'
@@ -10,19 +13,26 @@ export function PlannedDose({
   prescription,
   exercise,
   lastTime,
-  lastRpe,
+  last,
+  on,
   measureType,
   compact,
 }: {
   prescription: Prescription | undefined
   exercise: Exercise
   lastTime: number | undefined
-  lastRpe: number | undefined
+  /** Last time itself, whose step and weight are named when they were other ones. */
+  last: SessionExercise | undefined
+  /** What the next Set is done on. */
+  on: DoneOn
   measureType: MeasureType
   /** On one line, to give the Rest timer room. */
   compact: boolean
 }) {
   const restAndTempo = prescription && describeRestAndTempo(prescription)
+  const otherStep =
+    last?.step !== on.step ? exercise.ladder?.find((step) => step.id === last?.step) : undefined
+  const otherWeight = last && (last.addedWeight ?? 0) !== (on.addedWeight ?? 0)
   return (
     <div
       data-log="dose"
@@ -37,7 +47,9 @@ export function PlannedDose({
         <p>
           {[
             `Last time: ${describeValues([lastTime], measureType)}`,
-            lastRpe !== undefined && describeRpe(lastRpe),
+            otherStep?.name,
+            otherWeight && describeAddedWeight(last.addedWeight ?? 0),
+            last?.rpe !== undefined && describeRpe(last.rpe),
           ]
             .filter(Boolean)
             .join(' · ')}

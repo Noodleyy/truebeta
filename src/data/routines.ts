@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import { isLive } from './live.ts'
-import { addRecord, updateRecord, type StoredRecord } from './records.ts'
+import { addRecord, changeRecord, type StoredRecord } from './records.ts'
 import type { RoutineColour, RoutineIcon } from './routineLook.ts'
 
 /** A single number is a range whose ends are equal. */
@@ -79,10 +79,49 @@ export function useRoutinesById(): Map<string, Routine> | undefined {
   })
 }
 
+const sameAmount = (a: Range | undefined, b: Range | undefined) =>
+  a?.min === b?.min && a?.max === b?.max
+
+/** The same two steps, in either order: the ladder gives the order. */
+const sameSteps = (a: StepRange | undefined, b: StepRange | undefined) =>
+  (a?.from === b?.from && a?.to === b?.to) || (a?.from === b?.to && a?.to === b?.from)
+
+/**
+ * Stamps when the athlete chose each planned step and Added weight, by comparing with what was
+ * stored. A Prescription that is new, or whose Exercise was swapped, chooses what is filled in.
+ * Taking the planned weight away chooses to go without; without a planned step nothing is chosen.
+ */
+function stampChoices(prescriptions: Prescription[], stored: Prescription[]): Prescription[] {
+  const now = Date.now()
+  return prescriptions.map((given) => {
+    // Whatever stamps it came with are not the athlete's choices about these values.
+    const prescription = { ...given }
+    delete prescription.stepChosenAt
+    delete prescription.addedWeightChosenAt
+    const before = stored.find(
+      (each) => each.id === given.id && each.exerciseId === given.exerciseId,
+    )
+    const stepAt = before && sameSteps(before.step, given.step) ? before.stepChosenAt : now
+    if (given.step && stepAt !== undefined) prescription.stepChosenAt = stepAt
+    const weightKept = before
+      ? sameAmount(before.addedWeight, given.addedWeight)
+      : !given.addedWeight
+    const weightAt = weightKept ? before?.addedWeightChosenAt : now
+    if (weightAt !== undefined) prescription.addedWeightChosenAt = weightAt
+    return prescription
+  })
+}
+
 export function createRoutine(fields: RoutineFields): Promise<Routine> {
-  return addRecord(db.routines, fields)
+  return addRecord(db.routines, {
+    ...fields,
+    prescriptions: stampChoices(fields.prescriptions, []),
+  })
 }
 
 export function updateRoutine(id: string, fields: RoutineFields): Promise<void> {
-  return updateRecord(db.routines, id, fields)
+  return changeRecord(db.routines, id, ({ prescriptions }) => ({
+    ...fields,
+    prescriptions: stampChoices(fields.prescriptions, prescriptions),
+  }))
 }
