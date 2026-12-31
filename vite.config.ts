@@ -129,6 +129,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       include: ['src/**/*.test.{ts,tsx}', 'hosting/**/*.test.ts'],
       setupFiles: ['src/test/setup.ts'],
+      // One zone with daylight saving time, so that days and clock changes are the same everywhere.
+      env: { TZ: 'Europe/Amsterdam' },
       // These tests drive the whole app: on a busy machine some take far longer than the 5 s default.
       testTimeout: 30_000,
       coverage: {

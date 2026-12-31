@@ -32,7 +32,7 @@ What is pasted is searched for the path `/shared` and the code after its `#`, no
 
 A one-off copy of everything the athlete sees in the Routine: name, icon and Routine colour; every Prescription in order; every Exercise in it with its name, Measure type, "Uses added weight" and whole Progression ladder. Archived ones travel as ordinary ones.
 
-What stays behind: Sessions, results and notes; a planned Added weight that is hidden because its Exercise does not use it; the Archived mark; ids and timestamps. A Prescription whose Exercise is gone does not go along, nor a planned step that is no longer on the ladder; if one end of a range of steps is left, that one is the step.
+What stays behind: Sessions, results and notes; a planned Added weight that is hidden because its Exercise does not use it; the Archived mark; ids and timestamps. Of a Routine of a Plan it goes along as an ordinary one with the Sets of week 1, also during a later week: the Sets of the other weeks, the Plan, the category, the choice for the Progress hint, when a step or Added weight was chosen and the Exercise's amount of weight to go up or down by stay behind. So the link stays version 1. A Prescription whose Exercise is gone does not go along, nor a planned step that is no longer on the ladder; if one end of a range of steps is left, that one is the step.
 
 ## Reading
 

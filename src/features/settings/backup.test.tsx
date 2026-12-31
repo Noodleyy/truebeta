@@ -5,7 +5,7 @@ import packageJson from '../../../package.json' with { type: 'json' }
 import { db } from '../../data/db.ts'
 import { readImportFile } from '../../data/importFile.ts'
 import sample from '../../test/fixtures/export-v1.json' with { type: 'json' }
-import sampleV3 from '../../test/fixtures/export-v3.json' with { type: 'json' }
+import sampleV4 from '../../test/fixtures/export-v4.json' with { type: 'json' }
 import { renderApp } from '../../test/renderApp.tsx'
 
 /** jsdom cannot download: this keeps what the browser would have saved. */
@@ -63,18 +63,14 @@ describe('saving a backup', () => {
   })
 
   it('makes a file that reads back as the same records', async () => {
-    await db.table('exercises').bulkAdd(sampleV3.exercises)
-    await db.table('routines').bulkAdd(sampleV3.routines)
-    await db.table('sessions').bulkAdd(sampleV3.sessions)
+    const { exercises, routines, sessions, plans, cycles } = sampleV4
+    const records = { exercises, routines, sessions, plans, cycles }
+    for (const [table, list] of Object.entries(records)) await db.table(table).bulkAdd(list)
     const { user } = renderApp('/settings')
 
-    const { exercises, routines, sessions } = readImportFile(JSON.stringify(await savedFile(user)))
+    const read = readImportFile(JSON.stringify(await savedFile(user)))
 
-    expect({ exercises, routines, sessions }).toEqual({
-      exercises: sampleV3.exercises,
-      routines: sampleV3.routines,
-      sessions: sampleV3.sessions,
-    })
+    expect(read).toMatchObject(records)
   })
 
   it('saves a file named after the local date and time', async () => {
@@ -86,12 +82,14 @@ describe('saving a backup', () => {
     expect(downloads[0]!.name).toBe('truebeta-2026-03-05-0907.json')
     expect(JSON.parse(await downloads[0]!.blob.text())).toEqual({
       format: 'truebeta-export',
-      formatVersion: 3,
+      formatVersion: 4,
       exportedAt: new Date(2026, 2, 5, 9, 7).getTime(),
       appVersion: packageJson.version,
       exercises: [],
       routines: [],
       sessions: [],
+      plans: [],
+      cycles: [],
     })
   })
 })
@@ -126,7 +124,7 @@ describe('the last backup', () => {
 
     const file = await savedFile(user)
 
-    expect(Object.keys(file)).toEqual(Object.keys(sample))
+    expect(Object.keys(file)).toEqual([...Object.keys(sample), 'plans', 'cycles'])
   })
 
   it('saves the file also when the date cannot be remembered', async () => {

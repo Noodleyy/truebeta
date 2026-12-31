@@ -115,11 +115,11 @@ _Avoid_: Invite, share code
 ### Backup
 
 **Export file**:
-A file the athlete saves that holds all their Exercises, Routines and Sessions, including Archived and deleted ones.
+A file the athlete saves that holds all their Exercises, Routines, Sessions, Plans and Cycles, including Archived and deleted ones.
 _Avoid_: Dump, sync file
 
 **Merge**:
-Importing an Export file into the existing data, where the most recently changed version of each Exercise, Routine or Session is kept.
+Importing an Export file into the existing data, where the most recently changed version of each Exercise, Routine, Session, Plan or Cycle is kept.
 _Avoid_: Sync, combine
 
 **Replace**:

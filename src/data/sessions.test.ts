@@ -7,11 +7,13 @@ import {
   deleteSession,
   lastTimes,
   logSet,
+  rangeOf,
   setAddedWeight,
   startSession,
   swapSessionExercise,
 } from './sessions.ts'
 import type { Prescription, Routine } from './routines.ts'
+import type { Session } from './sessions.ts'
 
 const prescription = (exerciseId: string): Prescription => ({
   id: crypto.randomUUID(),
@@ -162,5 +164,93 @@ describe('a new Session exercise of an Exercise that does not use Added weight',
     await setUsesAddedWeight(id, true)
 
     expect((await startSession(routine)).exercises[0]!.addedWeight).toBe(5)
+  })
+})
+
+/** A Routine of a Plan, with every field that only the Routine keeps. */
+const planned = {
+  id: 'routine',
+  prescriptions: [
+    {
+      ...prescription('pull-up'),
+      amount: { min: 8, max: 12 },
+      laterSets: [
+        { min: 3, max: 3 },
+        { min: 4, max: 4 },
+      ],
+      category: 'vertical-pull',
+      progressHint: 'everySet',
+      stepChosenAt: 1,
+      addedWeightChosenAt: 2,
+    },
+  ],
+} as Routine
+
+/** What the Session stores of its Plan and week. */
+const weekOf = ({ planId, cycleId, week, deload, weekChoiceId }: Session) => ({
+  planId,
+  cycleId,
+  week,
+  deload,
+  weekChoiceId,
+})
+
+describe('starting a Session for a week', () => {
+  const cycle = { cycleId: 'cycle', week: 3, deload: false, weekChoiceId: 'choice' }
+
+  it('stores the Plan, Cycle, week and choice, and takes the Sets of that week', async () => {
+    const started = await startSession(planned, { planId: 'plan', cycle })
+
+    const stored = (await db.sessions.get(started.id))!
+    expect(weekOf(stored)).toEqual({ planId: 'plan', ...cycle })
+    expect(stored.exercises[0]!.sets).toEqual([null, null, null, null])
+    expect(stored.prescriptions[0]!.sets).toEqual({ min: 4, max: 4 })
+  })
+
+  it('takes 1 Set in a Deload week that is left out, and says that it was one', async () => {
+    const started = await startSession(planned, {
+      planId: 'plan',
+      cycle: { ...cycle, week: 6, deload: true },
+    })
+
+    expect(started.deload).toBe(true)
+    expect(started.exercises[0]!.sets).toEqual([null])
+  })
+
+  it('holds only the Plan without a running Cycle, with the Sets of week 1', async () => {
+    const started = await startSession(planned, { planId: 'plan' })
+
+    expect(weekOf(started)).toEqual({ planId: 'plan' })
+    expect(started.exercises[0]!.sets).toEqual([null, null])
+  })
+
+  it.each([
+    ['for a week', { planId: 'plan', cycle }],
+    ['without one', undefined],
+  ])('keeps in its copy only what was planned that day, %s', async (_, plan) => {
+    const started = await startSession(planned, plan)
+
+    expect(Object.keys(started.prescriptions[0]!).sort()).toEqual([
+      'amount',
+      'exerciseId',
+      'id',
+      'sets',
+    ])
+  })
+})
+
+describe('the range of a Session exercise', () => {
+  it('is that of the Session’s own copy of its Prescription', async () => {
+    const started = await startSession(planned)
+
+    expect(rangeOf(started, started.exercises[0]!)).toEqual({ min: 8, max: 12 })
+  })
+
+  it('is not there for an Exercise that the Session did not begin with', async () => {
+    const started = await startSession(planned)
+    await addSessionExercise(started.id, 'plank')
+    const stored = (await db.sessions.get(started.id))!
+
+    expect(rangeOf(stored, stored.exercises[1]!)).toBeUndefined()
   })
 })

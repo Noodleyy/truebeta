@@ -27,16 +27,18 @@ export const rememberMergedChange = () => rememberTime(mergedKey, Date.now())
 
 /** What the records say. Tombstones count for the dates: a deletion is a change too. */
 function readRecords() {
-  return db.transaction('r', [db.exercises, db.routines, db.sessions], async () => {
+  return db.transaction('r', db.tables, async () => {
     const exercises = await db.exercises.toArray()
     const routines = await db.routines.toArray()
     // Not the empty ones: starting a Session and leaving it is not a change.
     const sessions = (await db.sessions.toArray()).filter(isKept)
     const sessionCount = sessions.filter(isLive).length
-    const all = [...exercises, ...routines, ...sessions]
+    const plans = await db.plans.toArray()
+    const cycles = await db.cycles.toArray()
+    const all = [...exercises, ...routines, ...sessions, ...plans, ...cycles]
     return {
       // Without anything that is shown there is nothing to lose.
-      hasData: sessionCount > 0 || [...exercises, ...routines].some(isLive),
+      hasData: sessionCount > 0 || [...exercises, ...routines, ...plans].some(isLive),
       firstData: all.reduce((first, { createdAt }) => Math.min(first, createdAt), Infinity),
       lastChange: all.reduce(
         (last, { updatedAt }) => Math.max(last, updatedAt),

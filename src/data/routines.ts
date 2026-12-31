@@ -29,6 +29,19 @@ export interface Prescription {
   /** Planned only: four digits. */
   tempo?: string
   step?: StepRange
+  /**
+   * The Sets of weeks 2 and later, the first of these being week 2. `sets` is week 1. Read them with
+   * `setsOfWeek`, which knows what a week means that is left out: `null`, or past the end.
+   */
+  laterSets?: (Range | null)[]
+  /** The category of the Built-in plan that the Exercise was chosen for. */
+  category?: string
+  /** How strict the Progress hint is, or off. Left out means near the top. */
+  progressHint?: 'nearTop' | 'everySet' | 'off'
+  /** When the athlete last chose the planned step. */
+  stepChosenAt?: number
+  /** When the athlete last chose the planned Added weight. */
+  addedWeightChosenAt?: number
 }
 
 export interface Routine extends StoredRecord {

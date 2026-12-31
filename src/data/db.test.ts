@@ -19,3 +19,29 @@ describe('the database', () => {
     expect(await db.sessions.toArray()).toEqual([])
   })
 })
+
+describe('the database, version 4', () => {
+  it('gains Plans and Cycles, and leaves every record as it was', async () => {
+    await db.delete()
+    const old = new Dexie('truebeta')
+    old.version(1).stores({ exercises: 'id', routines: 'id' })
+    old.version(2).stores({ sessions: 'id' })
+    old.version(3).stores({})
+    const exercise = { id: 'a', name: 'Plank', updatedAt: 1 }
+    const routine = { id: 'b', name: 'Core', prescriptions: [{ id: 'p' }], updatedAt: 2 }
+    const session = { id: 'c', routineId: 'b', exercises: [], updatedAt: 3 }
+    await old.open()
+    await old.table('exercises').add(exercise)
+    await old.table('routines').add(routine)
+    await old.table('sessions').add(session)
+    old.close()
+
+    await db.open()
+
+    expect(await db.exercises.toArray()).toEqual([exercise])
+    expect(await db.routines.toArray()).toEqual([routine])
+    expect(await db.sessions.toArray()).toEqual([session])
+    expect(await db.plans.toArray()).toEqual([])
+    expect(await db.cycles.toArray()).toEqual([])
+  })
+})
