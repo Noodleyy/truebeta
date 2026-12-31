@@ -37,7 +37,7 @@ import { ShareCard } from './ShareCard.tsx'
 import { Unfold } from './Unfold.tsx'
 
 /** What is being edited beside the draft: its look, the choice of an Exercise, or a Prescription. */
-type Editing = 'look' | 'add' | { id: string }
+type Editing = 'look' | 'add' | { id: string; swapping?: boolean }
 
 /** A draft of a Routine: nothing of it is stored until it is saved. */
 export function RoutineEditor({
@@ -66,13 +66,19 @@ export function RoutineEditor({
   const panel = useRef<HTMLDivElement>(null)
   const lookButton = useRef<HTMLButtonElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
+  // One made while swapping is in the draft before it is in `exercises`: without it, the row would
+  // be gone for a moment, and with it the place where the focus comes back to.
+  const [swappedIn, setSwappedIn] = useState<Exercise>()
   // Something typed in the panel that cannot be stored.
   const [invalid, setInvalid] = useState(false)
   const [sharing, setSharing] = useState(false)
   const shareButton = useRef<HTMLButtonElement>(null)
 
+  const exerciseOf = (id: string | undefined) =>
+    exercises.find((each) => each.id === id) ?? (swappedIn?.id === id ? swappedIn : undefined)
+
   const rows = prescriptions.flatMap((prescription) => {
-    const exercise = exercises.find((each) => each.id === prescription.exerciseId)
+    const exercise = exerciseOf(prescription.exerciseId)
     if (!exercise) return []
     const dose = describeDose(prescription, exercise)
     return [{ id: prescription.id, name: exercise.name, dose }]
@@ -80,9 +86,11 @@ export function RoutineEditor({
   // From 1024 px the panel always shows something: unless chosen, the first Exercise.
   const byDefault: Editing | undefined = rows[0] ? { id: rows[0].id } : 'add'
   const editing = chosen ?? (desktop ? byDefault : undefined)
-  const openId = typeof editing === 'object' ? editing.id : undefined
+  const opened = typeof editing === 'object' ? editing : undefined
+  const openId = opened?.id
+  const swapping = opened?.swapping === true
   const openPrescription = prescriptions.find((each) => each.id === openId)
-  const openExercise = exercises.find((each) => each.id === openPrescription?.exerciseId)
+  const openExercise = exerciseOf(openPrescription?.exerciseId)
 
   const keepOpen = () => {
     if (desktop) setChosen(editing)
@@ -124,8 +132,18 @@ export function RoutineEditor({
   const change = (changed: Prescription) =>
     setPrescriptions((current) => current.map((each) => (each.id === changed.id ? changed : each)))
 
+  /** Opens the Exercises to swap the open one for, or goes back to its Prescription. */
+  const setSwapping = (swapping: boolean) => {
+    if (openId !== undefined) setChosen({ id: openId, swapping })
+    focusPanel()
+  }
+
+  const defaultAmountOf = ({ measureType }: Exercise) => {
+    const amount = measureTypes[measureType].defaultAmount
+    return { min: amount, max: amount }
+  }
+
   const add = (exercise: Exercise) => {
-    const amount = measureTypes[exercise.measureType].defaultAmount
     const id = crypto.randomUUID()
     setPrescriptions((current) => [
       ...current,
@@ -133,11 +151,21 @@ export function RoutineEditor({
         id,
         exerciseId: exercise.id,
         sets: { min: 3, max: 3 },
-        amount: { min: amount, max: amount },
+        amount: defaultAmountOf(exercise),
       },
     ])
     setChosen(desktop ? { id } : undefined)
     focusPanel()
+  }
+
+  /** Takes the place of a Prescription's Exercise. Only what belongs to the old one goes. */
+  const swap = (prescription: Prescription, from: Exercise, to: Exercise) => {
+    const swapped = { ...prescription, exerciseId: to.id }
+    delete swapped.addedWeight
+    delete swapped.step
+    if (to.measureType !== from.measureType) swapped.amount = defaultAmountOf(to)
+    setSwappedIn(to)
+    change(swapped)
   }
 
   /** What saving would store. */
@@ -222,7 +250,9 @@ export function RoutineEditor({
       // Safari does not focus a button that is clicked or tapped.
       onPointerDown={keepOpen}
       onKeyDown={(event) => {
-        if (desktop && event.key === 'Escape' && !event.defaultPrevented) leavePanel()
+        if (!desktop || event.key !== 'Escape' || event.defaultPrevented) return
+        if (swapping) return setSwapping(false)
+        leavePanel()
       }}
     >
       <InPanel value={desktop}>
@@ -246,8 +276,8 @@ export function RoutineEditor({
         )}
         {openPrescription && openExercise && (
           <PrescriptionSheet
-            // It starts from the Prescription it is given.
-            key={openPrescription.id}
+            // It starts from the Prescription and the Exercise it is given.
+            key={`${openPrescription.id} ${openExercise.id}`}
             prescription={openPrescription}
             fallbackFocus={addButton}
             exercise={openExercise}
@@ -257,6 +287,10 @@ export function RoutineEditor({
               setChosen(undefined)
             }}
             onChange={change}
+            exercises={exercises}
+            swapping={swapping}
+            onSwapping={setSwapping}
+            onSwap={(changed, to) => swap(changed, openExercise, to)}
             onInvalid={setInvalid}
             onRemove={() => {
               setPrescriptions((current) =>
