@@ -1,11 +1,12 @@
-// Adding a Built-in plan: the athlete gets a Plan with Routines of their own. Exercises, ladders and
-// the number behind a name follow the rules of a Shared Routine.
+// Adding a Built-in plan: the athlete gets a Plan with Routines of their own. Exercises and ladders
+// follow the rules of a Shared Routine. A number behind a name is counted among the Plans from the
+// same Built-in plan, not among the Routine names.
 import {
+  comparable,
   findOwn,
   freeName,
   planAdding,
   readStored,
-  sameName,
   storeExercises,
   type Stored,
 } from './addShared.ts'
@@ -35,6 +36,8 @@ interface Chosen {
   steps: string[]
 }
 
+const isNamed = (name: string) => (other: string) => comparable(other) === comparable(name)
+
 /** Which Exercise each category gets, under an id of its own, and its step. */
 function choose(builtIn: BuiltInPlan, choices: Record<string, CategoryChoice>, stored: Stored) {
   const exercises = new Map<string, Chosen>()
@@ -42,15 +45,16 @@ function choose(builtIn: BuiltInPlan, choices: Record<string, CategoryChoice>, s
 
   for (const category of builtIn.categories) {
     const { exercise, step } = choices[category.id]!
+    // Every Exercise of a category counts the same.
+    const measureType = category.exercises[0]!.measureType
     const picked =
       'id' in exercise
-        ? stored.exercises.find((each) => isLive(each) && each.id === exercise.id)
+        ? stored.exercises.find(
+            (each) => isLive(each) && each.id === exercise.id && each.measureType === measureType,
+          )
         : undefined
     const name = 'id' in exercise ? picked?.name : exercise.name
-    const offered = category.exercises.find(
-      (each) =>
-        !!name && sameName({ name })(each) && (!picked || picked.measureType === each.measureType),
-    )
+    const offered = name ? category.exercises.find((each) => isNamed(name)(each.name)) : undefined
     const own = picked ?? (offered && findOwn(offered, stored))
     const id = own?.id ?? offered?.name
     if (!id) throw new Error(`No Exercise for ${category.name}`)
@@ -67,15 +71,17 @@ function choose(builtIn: BuiltInPlan, choices: Record<string, CategoryChoice>, s
 }
 
 /** As a Shared Routine would hold it. A step's id is made of its name. */
-const stepId = (exerciseId: string, name: string) => `${exerciseId}/${name.trim().toLowerCase()}`
+const stepId = (exerciseId: string, name: string) => `${exerciseId}/${comparable(name)}`
 
 function asShared(id: string, { offered, own, steps }: Chosen): SharedExercise {
   const { name, measureType, noAddedWeight } = (offered ?? own)!
   const ladder = [...(offered?.ladder ?? own?.ladder?.map((step) => step.name) ?? [])]
   for (const step of steps) {
-    if (ladder.some((each) => sameName({ name: each })({ name: step }))) continue
+    if (ladder.some(isNamed(step))) continue
     // A step of their own, which the plan's ladder does not have.
-    if (!own?.ladder?.some(sameName({ name: step }))) throw new Error(`No step ${step} of ${name}`)
+    if (!own?.ladder?.some((each) => isNamed(step)(each.name))) {
+      throw new Error(`No step ${step} of ${name}`)
+    }
     ladder.push(step)
   }
   return {

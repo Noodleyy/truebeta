@@ -11,9 +11,9 @@ import type { SharedExercise, SharedRoutine } from './shareLink.ts'
 import { write } from './storage.ts'
 
 /** Names that differ only in capitals and outer spaces are one. */
-const comparable = (name: string) => name.trim().toLowerCase()
+export const comparable = (name: string) => name.trim().toLowerCase()
 
-export const sameName =
+const sameName =
   ({ name }: { name: string }) =>
   (other: { name: string }) =>
     comparable(other.name) === comparable(name)

@@ -278,6 +278,16 @@ describe('An Exercise that the athlete already has', () => {
     expect(filled).toMatchObject({ exercise: dips, step: 'Bars' })
   })
 
+  it('is not taken for a category that counts something else', async () => {
+    await db.exercises.add(own('mine', 'Dead hang', { measureType: 'seconds' }))
+
+    await expect(
+      add(hypertrophy, choices({ 'vertical-pull': { exercise: { id: 'mine' } } })),
+    ).rejects.toThrow()
+
+    expect(await db.routines.count()).toBe(0)
+  })
+
   it('gets the whole ladder of the plan when it has none', async () => {
     await db.exercises.add(own('mine', 'Bodyweight row'))
 

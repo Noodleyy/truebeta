@@ -180,9 +180,9 @@ const hypertrophy = (
   ...(progressHint && { progressHint }),
 })
 
-/** One full day between two workouts of the kind. */
+/** One full day between two Sessions of the kind. */
 const dayBetween = (kind: RoutineKind): RestRule => ({ after: kind, before: kind, fullDays: 1 })
-/** After a hypertrophy workout, a skill workout is ready from the next day. */
+/** After a hypertrophy Routine, a skill one is ready from the next day. */
 const skillNextDay: RestRule = { after: 'hypertrophy', before: 'skill', fullDays: 0 }
 
 const credit = {
