@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { Check, ChevronRight, Feather, Play } from 'lucide-react'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router'
 import type { HomePlan } from '../../data/cycleRules.ts'
 import type { Exercise } from '../../data/exercises.ts'
@@ -30,6 +30,14 @@ export function PlanGroup({
   const headingId = useId()
   const next = upNext?.routine
   const others = routines.filter((routine) => routine.id !== next?.id)
+  // "Start cycle" goes once it did its work: the focus moves on to the button of what is up next.
+  const startNext = useRef<HTMLButtonElement>(null)
+  const startedCycle = useRef(false)
+  useEffect(() => {
+    if (!startedCycle.current || !startNext.current) return
+    startedCycle.current = false
+    startNext.current.focus()
+  })
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       {/* A card about this Plan goes here, above its heading: after a break (#159), the advice (#162). */}
@@ -58,7 +66,16 @@ export function PlanGroup({
         </p>
       )}
       {!running && (
-        <Button name="Start cycle" Icon={Play} shape="wide" className="px-4" onClick={onStartCycle}>
+        <Button
+          name="Start cycle"
+          Icon={Play}
+          shape="wide"
+          className="px-4"
+          onClick={() => {
+            startedCycle.current = true
+            onStartCycle()
+          }}
+        >
           Start cycle
         </Button>
       )}
@@ -93,6 +110,7 @@ export function PlanGroup({
             })}
           </ul>
           <Button
+            ref={startNext}
             name={`Start ${next.name}`}
             Icon={Play}
             variant="routine"
@@ -104,48 +122,55 @@ export function PlanGroup({
           </Button>
         </Card>
       )}
-      <ul
-        className={clsx(
-          'grid gap-2',
-          others.length === 4 ? 'grid-cols-2' : 'grid-cols-2 min-[22.5rem]:grid-cols-3',
-        )}
-      >
-        {others.map((routine) => (
-          <Card
-            as="li"
-            key={routine.id}
-            data-routine-colour={routine.colour}
-            className="flex min-w-0 flex-col items-center gap-2 p-2"
-          >
-            <Link
-              data-press-row
-              to={paths.routine(routine.id)}
-              className="flex w-full flex-1 flex-col items-center gap-1 rounded-[inherit] pt-1 text-center"
-            >
-              <span className="relative">
-                <span className={clsx('block', running?.done.has(routine.id) && 'opacity-50')}>
-                  <RoutineBadge icon={routine.icon} colour={routine.colour} />
-                </span>
-                {running?.done.has(routine.id) && (
-                  <span className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border-2 border-card bg-text text-surface">
-                    <Check aria-hidden className="size-4" strokeWidth={3} />
+      {others.length > 0 && (
+        <ul
+          data-motion-list
+          aria-label={`Routines of ${plan.name}`}
+          className={clsx(
+            'grid grid-cols-2 gap-2',
+            others.length !== 4 && 'min-[22.5rem]:grid-cols-3',
+          )}
+        >
+          {others.map((routine) => {
+            const done = running?.done.has(routine.id)
+            return (
+              <Card
+                as="li"
+                key={routine.id}
+                data-routine-colour={routine.colour}
+                className="flex min-w-0 flex-col items-center gap-2 p-2"
+              >
+                <Link
+                  data-press-row
+                  to={paths.routine(routine.id)}
+                  className="flex w-full flex-1 flex-col items-center gap-1 rounded-[inherit] pt-1 text-center"
+                >
+                  <span className="relative">
+                    <span className={clsx('block', done && 'opacity-50')}>
+                      <RoutineBadge icon={routine.icon} colour={routine.colour} />
+                    </span>
+                    {done && (
+                      <span className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border-2 border-card bg-text text-surface">
+                        <Check aria-hidden className="size-4" strokeWidth={3} />
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-              <span className="w-full text-sm font-bold break-words">{routine.name}</span>
-              {running?.done.has(routine.id) && <span className="sr-only">, done this week</span>}
-            </Link>
-            <IconButton
-              name={`Start ${routine.name}`}
-              Icon={Play}
-              shape="wide"
-              variant={running ? 'secondary' : 'routine'}
-              className="w-full"
-              onClick={() => onStart(routine)}
-            />
-          </Card>
-        ))}
-      </ul>
+                  <span className="w-full text-sm font-bold break-words">{routine.name}</span>
+                  {done && <span className="sr-only">, done this week</span>}
+                </Link>
+                <IconButton
+                  name={`Start ${routine.name}`}
+                  Icon={Play}
+                  shape="wide"
+                  variant={running ? 'secondary' : 'routine'}
+                  className="w-full"
+                  onClick={() => onStart(routine)}
+                />
+              </Card>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

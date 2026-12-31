@@ -35,10 +35,12 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const sessions = useSessions()
   const planned = useHomePlans()
   const exercises = useExercises()
-  // Waited for, so that no Routine of a Plan is first listed among the others.
+  // Both waited for, so that no Routine of a Plan is first listed among the others, and no Plan
+  // comes in above them later.
+  const loaded = planned && exercises
   const current =
-    (planned && routines?.filter((each) => !each.archived && !planned.inPlan.has(each.id))) ?? []
-  const plans = (exercises && planned?.plans) ?? []
+    (loaded && routines?.filter((each) => !each.archived && !planned.inPlan.has(each.id))) || []
+  const plans = loaded ? planned.plans : []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
   const { lastExport, saveExport } = useExportFile()
@@ -59,7 +61,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const start = (routine: Routine) => open(() => startFromRoutine(routine))
 
   // Unseen until what is above them is known, or they would move as they are tapped.
-  const hiddenWhileLoading = !(routines && sessions && planned && exercises) && 'invisible'
+  const hiddenWhileLoading = !(routines && sessions && loaded) && 'invisible'
   // At the end of a phone's screen, and beside the Routines from 1024 px.
   const actions = (
     <>

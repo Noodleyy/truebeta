@@ -84,7 +84,7 @@ describe('a Plan on Home', () => {
     await setVisibility('visible')
 
     expect(await screen.findByText('Up next')).toBeTruthy()
-    expect(screen.queryByText('Up next, rest first')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Up next, rest first')).toBeNull())
   })
 
   it('has a line in the Deload week', async () => {
@@ -115,7 +115,10 @@ describe('a Plan on Home', () => {
     await user.click(plan.getByRole('button', { name: 'Start cycle' }))
 
     expect(await plan.findByText('Week 1 of 6')).toBeTruthy()
-    expect(plan.getByText('Up next')).toBeTruthy()
+    expect(await plan.findByText('Up next')).toBeTruthy()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(plan.getByRole('button', { name: 'Start Routine 1' })),
+    )
   })
 
   it('gives each Plan its own week', async () => {
@@ -146,11 +149,12 @@ describe('a Plan on Home', () => {
     ['without Routines', (plan: TestPlan) => archiveRoutines(plan.routineIds)],
   ])('is not shown when it is %s', async (_, arrange) => {
     const plan = await running()
+    // Its Routine shows once the Plans are known.
+    await addOwnRoutine('Own routine', plan.routineIds[0]!)
     await arrange(plan)
     renderApp()
 
-    await waitFor(() => expect(screen.getByRole('list', { name: 'This week' })).toBeTruthy())
-    await screen.findByRole('link', { name: 'New routine' })
+    await screen.findByRole('link', { name: /Own routine/ })
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Start Routine/ })).toBeNull()
   })
