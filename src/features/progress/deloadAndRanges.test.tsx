@@ -65,19 +65,23 @@ const figures = () => screen.getAllByRole('figure').map((figure) => figure.ariaL
 
 describe('a Deload week in Progress', () => {
   it('says so in the table, and is not the latest result in the list', async () => {
-    await store(session(2, 9), session(9, 4, { deload: true }))
+    await store(session(2, 9), session(4, 9), session(9, 4, { deload: true }))
     const { user } = renderApp('/progress')
 
     const list = await screen.findByRole('list', { name: 'Exercises' })
     expect(list.textContent).toBe('Row9 reps')
-    // Its trend line has one point left.
-    expect(list.querySelectorAll('polyline')).toHaveLength(1)
-    expect(list.querySelector('polyline')?.getAttribute('points')).toBe('40,16 40,16')
+    // Its trend line goes through the two other results alone.
+    expect(list.querySelector('polyline')?.getAttribute('points')?.split(' ')).toHaveLength(2)
 
     await user.click(screen.getByRole('link', { name: /^Row/ }))
     await heading('Row')
     await click(user, 'Show table')
-    expect(rows()).toEqual(['Date | Reps', 'Mon, 9 Mar 2026Deload week | 4', 'Mon, 2 Mar 2026 | 9'])
+    expect(rows()).toEqual([
+      'Date | Reps',
+      'Mon, 9 Mar 2026Deload week | 4',
+      'Wed, 4 Mar 2026 | 9',
+      'Mon, 2 Mar 2026 | 9',
+    ])
   })
 
   it('is shown in the list when there is nothing else', async () => {

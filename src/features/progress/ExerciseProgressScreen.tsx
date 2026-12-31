@@ -45,9 +45,9 @@ function ProgressOf({ exercise, ranges, ...all }: ExerciseProgress) {
   const [asTable, setAsTable] = useState(false)
   const [chosen, setChosen] = useState(allRanges)
   const { name, measureType } = exercise
-  const describe = (range: Range) => describeAmount(range, measureType)
+  const rangeLabel = (range: Range) => describeAmount(range, measureType)
   // A range that is gone, after a Session was deleted or changed, gives way to all of them.
-  const ofRange = ranges.find(({ range }) => describe(range) === chosen)
+  const ofRange = ranges.find(({ range }) => rangeLabel(range) === chosen)
   const { results, best } = ofRange ?? all
   const label = `${name}, best Set per Session`
   const weighted = hasAddedWeight(results)
@@ -93,7 +93,7 @@ function ProgressOf({ exercise, ranges, ...all }: ExerciseProgress) {
       {ranges.length > 0 && (
         <FilterChoices
           legend="Range"
-          choices={[allRanges, ...ranges.map(({ range }) => describe(range))]}
+          choices={[allRanges, ...ranges.map(({ range }) => rangeLabel(range))]}
           value={ofRange ? chosen : allRanges}
           onChange={setChosen}
         />

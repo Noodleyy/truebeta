@@ -17,7 +17,7 @@ export interface SessionResult {
 }
 
 /** The results of an Exercise, all of them or those of one range. */
-export interface ProgressResults {
+interface ProgressResults {
   /**
    * One per Session that logged a Set of it, oldest first, on the hardest Progression step done in
    * that Session: an easier one next to it is a warm-up or back-off. Never empty.
