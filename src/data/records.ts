@@ -12,8 +12,7 @@ export interface StoredRecord {
 type Fields<T> = Omit<T, keyof StoredRecord>
 
 /** A new record, stamped and not yet stored: for a write of more than one in one transaction. */
-export function newRecord<T extends StoredRecord>(fields: Fields<T>): T {
-  const now = Date.now()
+export function newRecord<T extends StoredRecord>(fields: Fields<T>, now = Date.now()): T {
   return {
     ...fields,
     id: crypto.randomUUID(),

@@ -17,17 +17,16 @@ export const routineColours = [1, 2, 3, 4, 5, 6] as const
 
 export type RoutineColour = (typeof routineColours)[number]
 
+type Coloured = { colour: RoutineColour; archived?: boolean }
+
 /**
- * The one used least among the Routines, the lowest number on a tie. Archived ones do not count;
- * the caller leaves out deleted ones.
+ * Every Routine colour, the one used least among the Routines first, the lowest number first on a
+ * tie. Archived ones do not count; the caller leaves out deleted ones.
  */
-export function leastUsedColour(
-  routines: { colour: RoutineColour; archived?: boolean }[],
-): RoutineColour {
+export function coloursByUse(routines: Coloured[]): RoutineColour[] {
   const inUse = routines.filter((each) => !each.archived)
   const uses = (colour: RoutineColour) => inUse.filter((each) => each.colour === colour).length
-  return routineColours.reduce<RoutineColour>(
-    (least, colour) => (uses(colour) < uses(least) ? colour : least),
-    1,
-  )
+  return [...routineColours].sort((a, b) => uses(a) - uses(b))
 }
+
+export const leastUsedColour = (routines: Coloured[]): RoutineColour => coloursByUse(routines)[0]!

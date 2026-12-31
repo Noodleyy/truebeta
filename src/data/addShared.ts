@@ -1,10 +1,10 @@
-// Adding a Shared Routine (docs/share-link.md).
+// Adding a Shared Routine (docs/share-link.md). `addPlan.ts` matches Exercises by the same rules.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import type { Exercise, MeasureType, ProgressionStep } from './exercises.ts'
 import { plannedStepIds } from './ladder.ts'
 import { isLive } from './live.ts'
-import { newRecord, updateRecord } from './records.ts'
+import { newRecord, updateRecord, type StoredRecord } from './records.ts'
 import type { Prescription, Routine } from './routines.ts'
 import { loggedSets, type Session } from './sessions.ts'
 import type { SharedExercise, SharedRoutine } from './shareLink.ts'
@@ -13,13 +13,14 @@ import { write } from './storage.ts'
 /** Names that differ only in capitals and outer spaces are one. */
 const comparable = (name: string) => name.trim().toLowerCase()
 
-const sameName =
+export const sameName =
   ({ name }: { name: string }) =>
   (other: { name: string }) =>
     comparable(other.name) === comparable(name)
 
-function freeName(wanted: string, routines: Routine[]) {
-  const taken = new Set(routines.filter(isLive).map((routine) => comparable(routine.name)))
+/** The name, or with the first number that none of the others that are not deleted has. */
+export function freeName(wanted: string, others: (StoredRecord & { name: string })[]) {
+  const taken = new Set(others.filter(isLive).map((other) => comparable(other.name)))
   let name = wanted
   for (let number = 2; taken.has(comparable(name)); number++) {
     name = `${wanted.trim()} (${number})`
@@ -27,7 +28,7 @@ function freeName(wanted: string, routines: Routine[]) {
   return name
 }
 
-interface Stored {
+export interface Stored {
   exercises: Exercise[]
   routines: Routine[]
   sessions: Session[]
@@ -51,7 +52,10 @@ function lastTrained(exerciseId: string, sessions: Session[]) {
  * The athlete's Exercise of this name and Measure type. Of more than one: not Archived first, then
  * the one trained last, then the oldest.
  */
-function findOwn(theirs: SharedExercise, { exercises, sessions }: Stored) {
+export function findOwn(
+  theirs: Pick<SharedExercise, 'name' | 'measureType'>,
+  { exercises, sessions }: Stored,
+) {
   return exercises
     .filter(
       (each) => isLive(each) && each.measureType === theirs.measureType && sameName(theirs)(each),
@@ -98,8 +102,15 @@ export interface ExerciseChange {
   otherMeasureType?: MeasureType
 }
 
-/** What adding would do. The page says it beforehand, and `addSharedRoutine` carries it out. */
-export function planAdding(shared: SharedRoutine, stored: Stored) {
+/**
+ * What adding would do. The page says it beforehand, and `addSharedRoutine` carries it out. `picked`
+ * holds the athlete's own Exercise for one of theirs, by its id, where the name does not decide.
+ */
+export function planAdding(
+  shared: Pick<SharedRoutine, 'name' | 'exercises' | 'prescriptions'>,
+  stored: Stored,
+  picked: ReadonlyMap<string, Exercise> = new Map(),
+) {
   const added: Exercise[] = []
   /** Of the athlete's own Exercises, by id. One that does not change is not in it. */
   const updates = new Map<string, { archived?: false; ladder?: ProgressionStep[] }>()
@@ -110,7 +121,7 @@ export function planAdding(shared: SharedRoutine, stored: Stored) {
   for (const theirs of shared.exercises) {
     const prescriptions = shared.prescriptions.filter((each) => each.exerciseId === theirs.id)
     const steps = theirs.ladder ?? []
-    const own = findOwn(theirs, stored)
+    const own = picked.get(theirs.id) ?? findOwn(theirs, stored)
     if (!own) {
       const { id, ladder, ...fields } = theirs
       const copied = ladder?.map(copyStep)
@@ -172,7 +183,13 @@ export type Adding = ReturnType<typeof planAdding> & {
   withoutData: boolean
 }
 
-async function readStored(): Promise<Stored> {
+/** Inside a transaction, after `planAdding`. */
+export async function storeExercises({ added, updates }: ReturnType<typeof planAdding>) {
+  await db.exercises.bulkAdd(added)
+  for (const [id, update] of updates) await updateRecord(db.exercises, id, update)
+}
+
+export async function readStored(): Promise<Stored> {
   return {
     exercises: await db.exercises.toArray(),
     routines: await db.routines.toArray(),
@@ -198,9 +215,9 @@ export function addSharedRoutine(shared: SharedRoutine): Promise<string> {
   return write(() =>
     db.transaction('rw', db.exercises, db.routines, db.sessions, async () => {
       // Worked out again: the page may be behind what is stored by now.
-      const { name, added, updates, prescriptions } = planAdding(shared, await readStored())
-      await db.exercises.bulkAdd(added)
-      for (const [id, update] of updates) await updateRecord(db.exercises, id, update)
+      const adding = planAdding(shared, await readStored())
+      const { name, prescriptions } = adding
+      await storeExercises(adding)
       const { icon, colour } = shared
       await db.routines.add(newRecord<Routine>({ name, icon, colour, prescriptions }))
       return name

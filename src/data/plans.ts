@@ -4,7 +4,7 @@ import type { StoredRecord } from './records.ts'
 import type { Prescription, Range } from './routines.ts'
 
 /** Whether a Routine of a Plan is for skill or for hypertrophy. */
-type RoutineKind = 'skill' | 'hypertrophy'
+export type RoutineKind = 'skill' | 'hypertrophy'
 
 interface PlanRoutine {
   routineId: string
@@ -15,7 +15,7 @@ interface PlanRoutine {
  * After training a Routine of the kind `after`, one of the kind `before` is ready once this many full
  * days have passed: with 0, from the next day. A pair without a rule needs no rest.
  */
-interface RestRule {
+export interface RestRule {
   after: RoutineKind
   before: RoutineKind
   fullDays: number
