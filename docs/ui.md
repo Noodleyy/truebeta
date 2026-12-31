@@ -115,7 +115,7 @@ value(t) = 1 − e^(−decay·t) × (cos(speed·t) + decay / speed × sin(speed�
 | Logged Set, and the check mark at the target of the Hold timer | Pops from 0.6 to full size | 480 ms spring |
 | Next Set | The number rolls up, the Rest timer grows in from 0.7, the rest glides | Glide 300 ms; number 150 ms out, 320 ms spring in; Rest timer 416 ms spring |
 | Rest timer leaves, on Skip rest, on Close and when its Set is taken back | Shrinks to 0.7 and fades, the rest glides | 150 ms leaving; glide 300 ms calm |
-| Next Exercise | Like a tab, from its side, without waiting for the pop | 200 ms calm |
+| Next or previous Exercise | The name, the dose, the buttons below it, the number and the Sets slide 1.5rem from its side, the old and the new crossing over; the check button and the rest of the screen stay as they are; a new Rest timer grows in. Without waiting for the pop | 300 ms in, 200 ms out, calm; Rest timer 416 ms spring |
 | List item added | Grows from 0.8 and fades in | 400 ms spring; fade 150 ms |
 | List item removed | Shrinks to 0.8 and fades out | 150 ms |
 | Rows make room for a dragged one | Move to their place | 200 ms calm |
