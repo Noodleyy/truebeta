@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import { isLive } from './live.ts'
-import { addRecord, updateRecord, type StoredRecord } from './records.ts'
+import { stepSetsOfWeek } from './plans.ts'
+import { addRecord, changeRecord, updateRecord, type StoredRecord } from './records.ts'
 import type { RoutineColour, RoutineIcon } from './routineLook.ts'
 
 /** A single number is a range whose ends are equal. */
@@ -85,4 +86,19 @@ export function createRoutine(fields: RoutineFields): Promise<Routine> {
 
 export function updateRoutine(id: string, fields: RoutineFields): Promise<void> {
   return updateRecord(db.routines, id, fields)
+}
+
+/** One more or one less Set in one week, stored at once. See `stepSetsOfWeek`. */
+export function changeSetsOfWeek(
+  routineId: string,
+  prescriptionId: string,
+  week: number,
+  weeks: number,
+  by: 1 | -1,
+): Promise<void> {
+  return changeRecord(db.routines, routineId, ({ prescriptions }) => ({
+    prescriptions: prescriptions.map((each) =>
+      each.id === prescriptionId ? stepSetsOfWeek(each, week, weeks, by) : each,
+    ),
+  }))
 }

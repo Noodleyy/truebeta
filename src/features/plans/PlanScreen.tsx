@@ -1,0 +1,161 @@
+import { CalendarSync, Check, CircleStop, Feather, Play, type LucideIcon } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router'
+import { builtInPlans } from '../../data/builtInPlans.ts'
+import { finishCycle, goToWeek, startCycle, stopCycle, usePlan } from '../../data/cycles.ts'
+import type { ShownPlan } from '../../data/cycles.ts'
+import { useExercises, type Exercise } from '../../data/exercises.ts'
+import { changeSetsOfWeek } from '../../data/routines.ts'
+import { paths } from '../../domain-ui/routes.ts'
+import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
+import { Alert } from '../../ui/Alert.tsx'
+import { Button } from '../../ui/Button.tsx'
+import type { ButtonVariant } from '../../ui/buttonClass.ts'
+import { Disclosure } from '../../ui/Disclosure.tsx'
+import { useSave } from '../../ui/useSave.ts'
+import { PlanText } from './PlanText.tsx'
+import { WeekPath } from './WeekPath.tsx'
+import { WeekRoutine } from './WeekRoutine.tsx'
+
+/** The page of a Plan, week by week (paths.plan()). */
+export function PlanScreen() {
+  const { id = '' } = useParams()
+  const shown = usePlan(id)
+  const exercises = useExercises()
+  if (shown === null) return <Navigate to={paths.home()} replace />
+  if (!shown || !exercises) return null
+  // Keyed, so that another Plan starts at its own week.
+  return <PlanPage key={shown.plan.id} {...shown} exercises={exercises} />
+}
+
+/** A button with its word, over the full width. */
+function WideButton({
+  name,
+  Icon,
+  variant,
+  onClick,
+}: {
+  name: string
+  Icon: LucideIcon
+  variant?: ButtonVariant
+  onClick: () => void
+}) {
+  return (
+    <Button
+      name={name}
+      Icon={Icon}
+      shape="wide"
+      className="px-4"
+      onClick={onClick}
+      {...(variant && { variant })}
+    >
+      {name}
+    </Button>
+  )
+}
+
+function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercises: Exercise[] }) {
+  const navigate = useNavigate()
+  const { error, save, saveEach } = useSave()
+  // Left out, it follows the week of the Cycle. Looking at a week changes nothing.
+  const [chosen, setChosen] = useState<number>()
+  const week = chosen ?? running?.week ?? 1
+  const deload = week === plan.weeks
+  const here = running?.week === week
+  const builtIn = builtInPlans.find((each) => each.id === plan.builtIn)
+  const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]))
+
+  const shownWeek = useRef<HTMLButtonElement>(null)
+  /** The button that was pressed goes, so the focus moves to the week. */
+  const choose = (write: () => Promise<unknown>) =>
+    void save(async () => {
+      await write()
+      setChosen(undefined)
+    }).then((saved) => saved && shownWeek.current?.focus())
+
+  return (
+    <Screen title={plan.name} back={paths.home()}>
+      <WeekPath
+        weeks={plan.weeks}
+        current={running?.week}
+        shown={week}
+        shownRef={shownWeek}
+        onShow={setChosen}
+      />
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-2">
+        <Subheading className="text-lg font-bold">
+          Week {week}
+          {deload && ' · Deload'}
+        </Subheading>
+        {here && <span className="text-muted">You are here</span>}
+        {running && !here && (
+          <WideButton
+            name="Go to this week"
+            Icon={CalendarSync}
+            onClick={() => choose(() => goToWeek(running.cycle.id, week))}
+          />
+        )}
+      </div>
+      {running && !here && (
+        <p className="text-sm text-muted">
+          The week you go to starts fresh. Everything you logged stays.
+        </p>
+      )}
+      {deload && (
+        <p className="flex items-center gap-2 text-muted">
+          <Feather aria-hidden className="size-5 shrink-0" />
+          Deload week: 1 set of everything, and go lighter too.
+        </p>
+      )}
+      {error && <Alert>{error}</Alert>}
+      {routines.map((routine) => (
+        <WeekRoutine
+          key={routine.id}
+          routine={routine}
+          exercises={byId}
+          week={week}
+          deload={deload}
+          done={here && running.done.has(routine.id)}
+          onStep={(prescription, by) =>
+            void saveEach(() => changeSetsOfWeek(routine.id, prescription.id, week, plan.weeks, by))
+          }
+        />
+      ))}
+      {!running && (
+        <WideButton
+          name="Start cycle"
+          Icon={Play}
+          variant="primary"
+          onClick={() => choose(() => startCycle(plan.id))}
+        />
+      )}
+      {builtIn && (
+        <Disclosure summary="How this plan works">
+          <div className="border-t border-edge p-4">
+            <PlanText builtIn={builtIn} />
+          </div>
+        </Disclosure>
+      )}
+      {running &&
+        (running.deload ? (
+          <WideButton
+            name="Finish cycle"
+            Icon={Check}
+            onClick={() =>
+              void save(async () => {
+                await finishCycle(running.cycle.id)
+                await navigate(paths.home(), { replace: true })
+              })
+            }
+          />
+        ) : (
+          <WideButton
+            name="Stop cycle"
+            Icon={CircleStop}
+            variant="quiet"
+            onClick={() => choose(() => stopCycle(running.cycle.id))}
+          />
+        ))}
+    </Screen>
+  )
+}
