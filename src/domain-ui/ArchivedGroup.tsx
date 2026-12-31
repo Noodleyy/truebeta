@@ -12,7 +12,9 @@ export function ArchivedGroup({
   kind,
   items,
   markedId,
+  extra,
 }: {
+  extra?: React.ReactNode
   kind: Kind
   /** With `to` when there is something left to look at. */
   items: { id: string; name: string; to?: string | undefined }[]
@@ -21,7 +23,7 @@ export function ArchivedGroup({
 }) {
   const { restore } = usePutAway()
   const { error, save } = useSave()
-  if (items.length === 0) return null
+  if (items.length === 0 && !extra) return null
   return (
     <Disclosure summary="Archived">
       <ul
@@ -29,6 +31,7 @@ export function ArchivedGroup({
         aria-label={`Archived ${kind}s`}
         className="divide-y divide-edge border-t border-edge"
       >
+        {extra}
         {items.map(({ id, name, to }) => (
           <li key={id} className="flex items-center gap-2 pr-2">
             {to === undefined ? (

@@ -43,6 +43,8 @@ import { useFromSummary } from './useFromSummary.ts'
 import { useHoldTimer } from './useHoldTimer.ts'
 import { useLogPosition } from './useLogPosition.ts'
 import { useSessionId } from './useSessionId.ts'
+import { DeloadLine } from '../../prototype136/bits.tsx'
+import { usePrototype } from '../../prototype136/state.ts'
 import { ValueEntry } from './ValueEntry.tsx'
 
 export function LogScreen() {
@@ -102,6 +104,7 @@ function SessionLogger({
 }) {
   const navigate = useNavigate()
   const { from, back } = useFromSummary(session.id)
+  const inDeload = usePrototype().tags[session.id]?.deload
   const { position, setPosition, selectedSet, focusSetAt } = useLogPosition(session, from)
   // A changed number, until it is confirmed. It belongs to one place only.
   // With it, the time the Hold timer measured past its target, until it is used.
@@ -179,7 +182,8 @@ function SessionLogger({
     prescription?.amount,
   )
   // Only a suggestion: it is not data until it is confirmed.
-  const suggestion = logged?.value ?? suggested
+  const suggestion =
+    logged?.value ?? (inDeload ? (prescription?.amount.min ?? suggested) : suggested)
   // Without one yet, the ladder was made after the Session started: it starts at the first step.
   const step = current.step ?? exercise.ladder?.[0]?.id
   const place = `${current.id}:${position.set}`
@@ -318,6 +322,11 @@ function SessionLogger({
         }}
       />
       <SessionProgress index={exerciseIndex} total={session.exercises.length} />
+      {inDeload && (
+        <div className="flex justify-center">
+          <DeloadLine>Deload week: go lighter too</DeloadLine>
+        </div>
+      )}
       <PlannedDose
         prescription={prescription}
         exercise={exercise}

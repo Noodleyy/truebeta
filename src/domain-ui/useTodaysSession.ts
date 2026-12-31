@@ -9,6 +9,7 @@ export function useTodaysSession() {
   if (!latest || !routines || !isSameDay(latest.startedAt, new Date())) return undefined
   return {
     id: latest.id,
+    routineId: latest.routineId,
     name: sessionName(latest, routines),
     colour: sessionRoutine(latest, routines)?.colour,
   }

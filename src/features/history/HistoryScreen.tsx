@@ -9,6 +9,7 @@ import { Screen } from '../../domain-ui/Screen.tsx'
 import { sessionDate, sessionName, sessionRoutine } from '../../domain-ui/describeSession.ts'
 import { UndoMessage } from '../../ui/UndoMessage.tsx'
 import { useDeletedSession } from '../../domain-ui/useDeletedSession.ts'
+import { PlanName } from '../../prototype136/bits.tsx'
 import { Card } from '../../ui/Card.tsx'
 
 export function HistoryScreen({
@@ -74,6 +75,7 @@ export function HistoryScreen({
                   <RoutineBadge icon={routine?.icon} colour={routine?.colour} />
                   <span className="flex min-w-0 flex-col">
                     <span className="font-bold break-words">{sessionName(session, routines)}</span>
+                    <PlanName routineId={session.routineId} />
                     <span className="text-muted">{sessionDate(session)}</span>
                   </span>
                 </ListLink>

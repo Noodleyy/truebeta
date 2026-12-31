@@ -38,6 +38,9 @@ import {
 import { describeRpe } from './describeRpe.ts'
 import { FallingHolds } from './FallingHolds.tsx'
 import type { Finished, FromSummary } from './position.ts'
+import { AfterSession } from '../../prototype136/Home.tsx'
+import { PlanName } from '../../prototype136/bits.tsx'
+import { startPlanned } from '../../prototype136/state.ts'
 import { Card } from '../../ui/Card.tsx'
 
 export function SummaryScreen({ id }: { id: string }) {
@@ -193,6 +196,8 @@ function Summary({
       {finished && session.exercises.some((each) => loggedSets(each).length > 0) && (
         <FallingHolds />
       )}
+      <PlanName routineId={session.routineId} />
+      {finished && <AfterSession place="top" session={session} onStart={() => {}} />}
       {deletion.error && <Alert>{deletion.error}</Alert>}
       <TextField
         label="Date and time"
@@ -225,6 +230,15 @@ function Summary({
         }}
       />
       {error && <Alert>{error}</Alert>}
+      {finished && (
+        <AfterSession
+          place="bottom"
+          session={session}
+          onStart={(routine) =>
+            void startPlanned(routine).then((next) => navigate(paths.session(next.id)))
+          }
+        />
+      )}
       <div className="flex justify-center gap-4">
         <IconLink
           to={paths.session(session.id)}

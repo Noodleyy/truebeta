@@ -1,4 +1,5 @@
-import { Check, Footprints, Pencil, Trash2 } from 'lucide-react'
+import { SetsPerWeek, WeekSets } from '../../prototype136/bits.tsx'
+import { ArrowLeftRight, Check, Footprints, Pencil, Trash2 } from 'lucide-react'
 import {
   useContext,
   useEffect,
@@ -42,9 +43,11 @@ export function PrescriptionSheet({
   onChange,
   onInvalid,
   onRemove,
+  onSwap,
   onClose,
   fallbackFocus,
 }: {
+  onSwap: () => void
   prescription: Prescription
   exercise: Exercise
   /** Step ids that the rest of the unsaved Routine holds for this Exercise. */
@@ -60,6 +63,7 @@ export function PrescriptionSheet({
   fallbackFocus: RefObject<HTMLButtonElement | null>
 }) {
   const inPanel = useContext(InPanel)
+  const weekSets = useContext(WeekSets)
   const [editingLadder, setEditingLadder] = useState(false)
   const [sets, setSets] = useState(prescription.sets)
   const [amount, setAmount] = useState(prescription.amount)
@@ -180,7 +184,15 @@ export function PrescriptionSheet({
         />
       )}
 
-      <RangeSteppers label="sets" range={sets} onChange={setSets} />
+      {weekSets ? (
+        <SetsPerWeek
+          sets={weekSets.setsOf(prescription)}
+          week={weekSets.week}
+          onChange={(next) => weekSets.change(prescription.id, next)}
+        />
+      ) : (
+        <RangeSteppers label="sets" range={sets} onChange={setSets} />
+      )}
       <RangeSteppers label={unit} range={amount} onChange={setAmount} />
       {ladder.length > 0 && (
         <RangeFieldset
@@ -217,6 +229,7 @@ export function PrescriptionSheet({
 
       <div className="flex gap-2">
         <IconButton name="Remove from routine" Icon={Trash2} variant="danger" onClick={onRemove} />
+        <IconButton name={`Swap ${exercise.name}`} Icon={ArrowLeftRight} onClick={onSwap} />
         {!inPanel && (
           <IconButton
             name="Done"

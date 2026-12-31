@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useExportFile } from '../../data/exportFile.ts'
 import { useRoutines, type Routine } from '../../data/routines.ts'
-import { startEmptySession, startSession, useSessions, type Session } from '../../data/sessions.ts'
+import { startEmptySession, useSessions, type Session } from '../../data/sessions.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { Button, IconButton } from '../../ui/Button.tsx'
@@ -23,6 +23,10 @@ import { useTodaysSession } from '../../domain-ui/useTodaysSession.ts'
 import { useDesktop } from '../../ui/useDesktop.ts'
 import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
 import { useSave } from '../../ui/useSave.ts'
+import { ArchivedPlans, PlanGroups, PlanName, PlanNotices } from '../../prototype136/Home.tsx'
+import { PlansButton, PlansForNewcomer, PlansOnHome } from '../../prototype136/Find.tsx'
+import { startPlanned, usePrototype } from '../../prototype136/state.ts'
+import { Subheading } from '../../domain-ui/Screen.tsx'
 import { WeekRow } from './WeekRow.tsx'
 import { Card } from '../../ui/Card.tsx'
 
@@ -30,7 +34,10 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const navigate = useNavigate()
   const routines = useRoutines()
   const sessions = useSessions()
-  const current = routines?.filter((routine) => !routine.archived) ?? []
+  const { plans, variant } = usePrototype()
+  const planned = new Set(plans.flatMap((plan) => plan.routineIds))
+  const inPlan = plans.some((plan) => !plan.archived)
+  const current = routines?.filter((routine) => !routine.archived && !planned.has(routine.id)) ?? []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
   const { lastExport, saveExport } = useExportFile()
@@ -48,7 +55,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       await navigate(paths.session(session.id))
     })
 
-  const start = (routine: Routine) => open(() => startSession(routine))
+  const start = (routine: Routine) => open(() => startPlanned(routine))
 
   // Unseen until what is above them is known, or they would move as they are tapped.
   const hiddenWhileLoading = !(routines && sessions) && 'invisible'
@@ -62,6 +69,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         variant="secondary"
         wordOnDesktop
       />
+      <PlansButton />
       <Button
         name="Start empty session"
         Icon={CirclePlay}
@@ -80,9 +88,13 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         <>
           <PutAwayMessage />
           <AddedMessage />
+          <PlanNotices />
           {!desktop && <WeekRow />}
           {!desktop && <Continue />}
-          <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
+          {/* PROTOTYPE: the test data would always ask for a backup. */}
+          {import.meta.env.MODE === 'test' && (
+            <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
+          )}
         </>
       }
       aside={
@@ -97,6 +109,10 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       }
     >
       {error && <Alert>{error}</Alert>}
+      <PlanGroups onStart={(routine) => void start(routine)} />
+      {inPlan && current.length > 0 && (
+        <Subheading className="pt-2 text-lg font-bold">Other routines</Subheading>
+      )}
       {current.length > 0 && (
         <ul data-motion-list aria-label="Routines" className="flex flex-col gap-3">
           {current.map((routine) => (
@@ -110,7 +126,13 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
           ))}
         </ul>
       )}
-      {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
+      {noRoutines && (
+        <HologramLink to={paths.newRoutine()}>
+          {variant.find === 'B' ? 'Your first routine or training plan' : 'Your first routine'}
+        </HologramLink>
+      )}
+      {noRoutines && <PlansForNewcomer />}
+      <PlansOnHome />
       {(noRoutines || pickedBackup) && (
         <div className="flex flex-col items-center gap-2">
           <OpenBackup saveExport={saveExport} onPick={() => setPickedBackup(true)} />
@@ -122,7 +144,11 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
           Everything stays on this device.
         </p>
       )}
-      <ArchivedGroup kind="routine" items={archived} />
+      <ArchivedGroup
+        kind="routine"
+        items={archived}
+        extra={plans.some((plan) => plan.archived) && <ArchivedPlans />}
+      />
       {!desktop && (
         <div className={clsx('flex justify-center gap-4', hiddenWhileLoading)}>{actions}</div>
       )}
@@ -173,7 +199,10 @@ function Continue() {
       data-routine-colour={session.colour}
       className="flex items-center justify-between gap-2 p-2 pl-4"
     >
-      <span className="font-bold break-words">{session.name}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="font-bold break-words">{session.name}</span>
+        <PlanName routineId={session.routineId} />
+      </span>
       <IconLink
         to={paths.session(session.id)}
         name="Continue"

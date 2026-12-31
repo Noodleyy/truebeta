@@ -33,11 +33,14 @@ import { PasteShared } from './PasteShared.tsx'
 import { describeDose } from '../../domain-ui/dose.ts'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { PrescriptionSheet } from './PrescriptionSheet.tsx'
+import { PlanName, WeekSets } from '../../prototype136/bits.tsx'
+import { PlansInNewRoutine } from '../../prototype136/Find.tsx'
+import { changePlan, setsOf, usePlanOf, usePlans } from '../../prototype136/state.ts'
 import { ShareCard } from './ShareCard.tsx'
 import { Unfold } from './Unfold.tsx'
 
 /** What is being edited beside the draft: its look, the choice of an Exercise, or a Prescription. */
-type Editing = 'look' | 'add' | { id: string }
+type Editing = 'look' | 'add' | { id: string; swap?: boolean }
 
 /** A draft of a Routine: nothing of it is stored until it is saved. */
 export function RoutineEditor({
@@ -68,18 +71,27 @@ export function RoutineEditor({
   const addButton = useRef<HTMLButtonElement>(null)
   // Something typed in the panel that cannot be stored.
   const [invalid, setInvalid] = useState(false)
+  const plan = usePlanOf(routine?.id)
+  const view = usePlans()?.find((each) => each.plan.id === plan?.id)
+  const week = view?.running ? view.week : undefined
+  const [weekDraft, setWeekDraft] = useState<Record<string, number[]>>({})
   const [sharing, setSharing] = useState(false)
   const shareButton = useRef<HTMLButtonElement>(null)
 
   const rows = prescriptions.flatMap((prescription) => {
     const exercise = exercises.find((each) => each.id === prescription.exerciseId)
     if (!exercise) return []
-    const dose = describeDose(prescription, exercise)
+    const n = plan && (weekDraft[prescription.id] ?? setsOf(plan, prescription))[(week ?? 1) - 1]!
+    const dose = describeDose(
+      n ? { ...prescription, sets: { min: n, max: n } } : prescription,
+      exercise,
+    )
     return [{ id: prescription.id, name: exercise.name, dose }]
   })
   // From 1024 px the panel always shows something: unless chosen, the first Exercise.
   const byDefault: Editing | undefined = rows[0] ? { id: rows[0].id } : 'add'
   const editing = chosen ?? (desktop ? byDefault : undefined)
+  const swapping = typeof editing === 'object' && editing.swap === true
   const openId = typeof editing === 'object' ? editing.id : undefined
   const openPrescription = prescriptions.find((each) => each.id === openId)
   const openExercise = exercises.find((each) => each.id === openPrescription?.exerciseId)
@@ -140,6 +152,27 @@ export function RoutineEditor({
     focusPanel()
   }
 
+  /** The same place, Sets and rest. Reps or hold time only with the same Measure type. */
+  const swap = (exercise: Exercise) => {
+    setPrescriptions((current) =>
+      current.map((each) => {
+        if (each.id !== openId) return each
+        const old = exercises.find((one) => one.id === each.exerciseId)
+        const amount = measureTypes[exercise.measureType].defaultAmount
+        const kept = { ...each }
+        delete kept.step
+        delete kept.addedWeight
+        return {
+          ...kept,
+          exerciseId: exercise.id,
+          amount:
+            old?.measureType === exercise.measureType ? each.amount : { min: amount, max: amount },
+        }
+      }),
+    )
+    setChosen({ id: openId! })
+  }
+
   /** What saving would store. */
   const fields = { name: name.trim(), icon, colour, prescriptions }
 
@@ -148,6 +181,7 @@ export function RoutineEditor({
     if (refuseToLeave()) return
     if (!name.trim()) return setNameMissing(true)
     await save(async () => {
+      if (plan) changePlan(plan.id, (p) => ({ sets: { ...p.sets, ...weekDraft } }))
       await (routine ? updateRoutine(routine.id, fields) : createRoutine(fields))
       await then()
     })
@@ -244,10 +278,19 @@ export function RoutineEditor({
             onClose={desktop && rows.length === 0 ? undefined : closeEditing}
           />
         )}
-        {openPrescription && openExercise && (
+        {openPrescription && openExercise && swapping && (
+          <AddExerciseSheet
+            title={`Swap ${openExercise.name}`}
+            exercises={exercises.filter((each) => each.id !== openExercise.id)}
+            onPick={swap}
+            onClose={() => setChosen({ id: openPrescription.id })}
+          />
+        )}
+        {openPrescription && openExercise && !swapping && (
           <PrescriptionSheet
             // It starts from the Prescription it is given.
-            key={openPrescription.id}
+            key={`${openPrescription.id}-${openExercise.id}`}
+            onSwap={() => setChosen({ id: openPrescription.id, swap: true })}
             prescription={openPrescription}
             fallbackFocus={addButton}
             exercise={openExercise}
@@ -273,90 +316,112 @@ export function RoutineEditor({
   )
 
   return (
-    <Screen
-      title={routine ? 'Edit routine' : 'New routine'}
-      back={paths.home()}
-      colour={colour}
-      action={
-        <>
-          {share}
-          {putAwayButton}
-        </>
+    <WeekSets
+      value={
+        plan && {
+          plan,
+          week,
+          setsOf: (p) => weekDraft[p.id] ?? setsOf(plan, p),
+          change: (id, sets) => setWeekDraft((draft) => ({ ...draft, [id]: sets })),
+        }
       }
-      above={
-        routine && (
-          <Unfold open={sharing} from={shareButton}>
-            <ShareCard
-              routine={routine}
-              exercises={exercises}
-              unsaved={unsaved}
-              // It stays in the editor.
-              onSave={saveDraft}
-              onKeyDown={closeSharingOnEscape}
-            />
-          </Unfold>
-        )
-      }
-      aside={aside}
-      wideAside
     >
-      {/* Only while a new Routine is still empty. */}
-      {!routine && prescriptions.length === 0 && <PasteShared />}
-      <div className="flex items-end gap-2">
-        <RoutineBadgeButton
-          ref={lookButton}
-          name="Icon and colour"
-          icon={icon}
-          colour={colour}
-          onClick={() => choose('look')}
-        />
-        <div className="min-w-0 flex-1">
-          <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} />
+      <Screen
+        title={routine ? 'Edit routine' : 'New routine'}
+        back={paths.home()}
+        colour={colour}
+        action={
+          <>
+            {share}
+            {putAwayButton}
+          </>
+        }
+        above={
+          routine && (
+            <Unfold open={sharing} from={shareButton}>
+              <ShareCard
+                routine={routine}
+                exercises={exercises}
+                unsaved={unsaved}
+                // It stays in the editor.
+                onSave={saveDraft}
+                onKeyDown={closeSharingOnEscape}
+              />
+            </Unfold>
+          )
+        }
+        aside={aside}
+        wideAside
+      >
+        {/* Only while a new Routine is still empty. */}
+        {!routine && prescriptions.length === 0 && <PlansInNewRoutine />}
+        {!routine && prescriptions.length === 0 && <PasteShared />}
+        {plan && (
+          <p className="flex flex-col">
+            <PlanName routineId={routine?.id} />
+            <span className="text-sm text-muted">Shown with the sets of week {week ?? 1}</span>
+          </p>
+        )}
+        <div className="flex items-end gap-2">
+          <RoutineBadgeButton
+            ref={lookButton}
+            name="Icon and colour"
+            icon={icon}
+            colour={colour}
+            onClick={() => choose('look')}
+          />
+          <div className="min-w-0 flex-1">
+            <TextField
+              label="Name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
         </div>
-      </div>
-      {nameMissing && !name.trim() && <Alert>Give the routine a name.</Alert>}
+        {nameMissing && !name.trim() && <Alert>Give the routine a name.</Alert>}
 
-      {prescriptions.length > 0 && (
-        <ReorderList
-          label="Exercises"
-          tone="card"
-          items={rows}
-          onMove={(moved, target, position) =>
-            setPrescriptions((current) => move(current, moved, target, position))
-          }
-        >
-          {(row) => (
-            <ListRow
-              data-row={row.id}
-              aria-current={desktop && row.id === openId ? 'true' : undefined}
-              className="min-w-0 flex-1 lg:cursor-grab"
-              onClick={() => choose({ id: row.id })}
-            >
-              <span className="font-bold break-words">{row.name}</span>
-              <span className="text-muted">{row.dose}</span>
-            </ListRow>
-          )}
-        </ReorderList>
-      )}
+        {prescriptions.length > 0 && (
+          <ReorderList
+            label="Exercises"
+            tone="card"
+            items={rows}
+            onMove={(moved, target, position) =>
+              setPrescriptions((current) => move(current, moved, target, position))
+            }
+          >
+            {(row) => (
+              <ListRow
+                data-row={row.id}
+                aria-current={desktop && row.id === openId ? 'true' : undefined}
+                className="min-w-0 flex-1 lg:cursor-grab"
+                onClick={() => choose({ id: row.id })}
+              >
+                <span className="font-bold break-words">{row.name}</span>
+                <span className="text-muted">{row.dose}</span>
+              </ListRow>
+            )}
+          </ReorderList>
+        )}
 
-      <div className="flex justify-center">
+        <div className="flex justify-center">
+          <Button
+            ref={addButton}
+            name="Add exercise"
+            Icon={Plus}
+            wordOnDesktop
+            onClick={() => choose('add')}
+          />
+        </div>
+        {error && <Alert>{error}</Alert>}
         <Button
-          ref={addButton}
-          name="Add exercise"
-          Icon={Plus}
+          name="Save routine"
+          shape="wide"
+          Icon={Check}
+          variant="routine"
           wordOnDesktop
-          onClick={() => choose('add')}
+          onClick={() => void saveDraft(() => navigate(paths.home()))}
         />
-      </div>
-      {error && <Alert>{error}</Alert>}
-      <Button
-        name="Save routine"
-        shape="wide"
-        Icon={Check}
-        variant="routine"
-        wordOnDesktop
-        onClick={() => void saveDraft(() => navigate(paths.home()))}
-      />
-    </Screen>
+      </Screen>
+    </WeekSets>
   )
 }

@@ -10,6 +10,9 @@ import { LogScreen } from '../features/session/LogScreen.tsx'
 import { SharedScreen } from '../features/shared/SharedScreen.tsx'
 import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
+import { PlansScreen } from '../prototype136/Find.tsx'
+import { BuiltInScreen } from '../prototype136/Choose.tsx'
+import { PlanScreen } from '../prototype136/PlanScreen.tsx'
 import { AppShell } from './AppShell.tsx'
 import { HistoryRoute } from './HistoryRoute.tsx'
 import { ProgressRoute } from './ProgressRoute.tsx'
@@ -42,6 +45,9 @@ function createAppRouter() {
             { path: paths.exerciseProgress(':id'), element: null },
           ],
         },
+        { path: '/plans', element: <PlansScreen /> },
+        { path: '/plans/:key', element: <BuiltInScreen /> },
+        { path: '/plan/:id', element: <PlanScreen /> },
         { path: paths.newRoutine(), element: <NewRoutineScreen /> },
         { path: paths.routine(':id'), element: <EditRoutineScreen /> },
         { path: paths.session(':id'), element: <LogScreen /> },

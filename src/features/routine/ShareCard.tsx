@@ -14,6 +14,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Subheading } from '../../domain-ui/Screen.tsx'
 import { Alert } from '../../ui/Alert.tsx'
 import { Button } from '../../ui/Button.tsx'
+import { usePlanOf } from '../../prototype136/state.ts'
 import { Card } from '../../ui/Card.tsx'
 import { ChoiceGroup } from '../../ui/ChoiceGroup.tsx'
 
@@ -68,6 +69,7 @@ export function ShareCard({
   onKeyDown: (event: KeyboardEvent) => void
 }) {
   const heading = useId()
+  const plan = usePlanOf(routine.id)
   const card = useRef<HTMLElement>(null)
   const [days, setDays] = useState<ShareDuration>(7)
   const { link, ready } = useShareLink(routine, exercises, days)
@@ -114,6 +116,7 @@ export function ShareCard({
     return (
       <>
         <p>Exercises, sets, weights and ladders go along. Your results and notes do not.</p>
+        {plan && <p>Only the sets of week 1 go along, not those of the other weeks.</p>}
         <ChoiceGroup
           legend="The link works for"
           showLegend

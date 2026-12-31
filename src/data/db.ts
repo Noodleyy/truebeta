@@ -6,7 +6,9 @@ import type { Routine } from './routines.ts'
 import type { Session } from './sessions.ts'
 
 // Only src/data/ may import this: screens use the functions and hooks next to it (ADR 0003).
-export const db = new Dexie('truebeta') as Dexie & {
+export const db = new Dexie(
+  import.meta.env.MODE === 'test' ? 'truebeta' : 'truebeta-prototype-136',
+) as Dexie & {
   exercises: EntityTable<Exercise, 'id'>
   routines: EntityTable<Routine, 'id'>
   sessions: EntityTable<Session, 'id'>
