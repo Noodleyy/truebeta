@@ -29,8 +29,8 @@ import { ExerciseExtras } from './ExerciseExtras.tsx'
 import { useSessionExercises } from './SessionExercises.tsx'
 import { LogShortcuts } from './LogShortcuts.tsx'
 import { HoldTimer } from './HoldTimer.tsx'
-import './logCheck.css'
 import './logMotion.css'
+import './stickyActions.css'
 import { PlannedDose } from './PlannedDose.tsx'
 import { RestTimerRing } from './RestTimerRing.tsx'
 import { finishedState, nextEmpty, type Position } from './position.ts'
@@ -250,7 +250,7 @@ function SessionLogger({
   const moveNameTo = ({ sessionExerciseId }: Position) => {
     const to = session.exercises.findIndex((each) => each.id === sessionExerciseId)
     if (to === exerciseIndex) return 'set'
-    return to > exerciseIndex ? 'to-right' : 'to-left'
+    return to > exerciseIndex ? 'next-exercise' : 'previous-exercise'
   }
 
   /** Another Set of this Exercise, chosen by hand. */
@@ -385,6 +385,7 @@ function SessionLogger({
       {/* Outside the form: inside it, it could not stick above the start of the form. */}
       <div
         data-log="check"
+        data-sticky-actions
         // The margins take back the padding, which keeps what scrolls under it apart.
         className="sticky bottom-(--tab-bar-height) z-10 -my-2 flex items-center gap-2 bg-surface py-2 lg:static lg:z-auto lg:my-0 lg:bg-transparent lg:py-0"
       >
