@@ -1,4 +1,4 @@
-import { Check, Footprints, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, Check, Footprints, Pencil, Trash2 } from 'lucide-react'
 import {
   useContext,
   useEffect,
@@ -42,6 +42,7 @@ export function PrescriptionSheet({
   onChange,
   onInvalid,
   onRemove,
+  onSwap,
   onClose,
   fallbackFocus,
 }: {
@@ -56,6 +57,8 @@ export function PrescriptionSheet({
   /** Whether something typed cannot be stored, and would be lost on leaving it in the panel. */
   onInvalid: (invalid: boolean) => void
   onRemove: () => void
+  /** Takes what was chosen along, as "Done" does, on the way to choosing another Exercise. */
+  onSwap: (prescription: Prescription) => void
   onClose: () => void
   fallbackFocus: RefObject<HTMLButtonElement | null>
 }) {
@@ -126,9 +129,10 @@ export function PrescriptionSheet({
     void save(() => setUsesAddedWeight(exercise.id, uses))
   }
 
-  const done = async () => {
+  /** Hands on what was chosen, unless something cannot be stored. */
+  const finish = async (then: (changed: Prescription) => void) => {
     if (problem || !(await rename())) return
-    onDone(changedPrescription())
+    then(changedPrescription())
   }
 
   const apply = useEffectEvent(() => onChange(changedPrescription()))
@@ -217,6 +221,12 @@ export function PrescriptionSheet({
 
       <div className="flex gap-2">
         <IconButton name="Remove from routine" Icon={Trash2} variant="danger" onClick={onRemove} />
+        <IconButton
+          name={`Swap ${exercise.name}`}
+          Icon={ArrowLeftRight}
+          aria-disabled={invalid}
+          onClick={() => void finish(onSwap)}
+        />
         {!inPanel && (
           <IconButton
             name="Done"
@@ -226,7 +236,7 @@ export function PrescriptionSheet({
             className="flex-1"
             // Not `disabled`: it stays focusable, so that it can be found and explained.
             aria-disabled={invalid}
-            onClick={() => void done()}
+            onClick={() => void finish(onDone)}
           />
         )}
       </div>
