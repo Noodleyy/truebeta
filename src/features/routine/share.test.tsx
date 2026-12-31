@@ -287,6 +287,18 @@ describe('Sharing with unsaved changes', () => {
     expect(document.activeElement).toBe(name)
   })
 
+  it('brings the choices back after saving a planned Added weight', async () => {
+    const { user } = await openCard()
+    await user.click(screen.getByRole('button', { name: /^Pull-up/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Added weight from' }), '10')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    await user.click(saveAndGoOn())
+
+    await screen.findByRole('button', { name: 'Copy link' })
+    expectChoices()
+  })
+
   it('takes a changed Prescription as a change, and taking it back too', async () => {
     const { user } = await openCard()
 

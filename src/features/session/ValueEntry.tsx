@@ -4,7 +4,7 @@ import type { Ref } from 'react'
 import { Button, IconButton } from '../../ui/Button.tsx'
 import { NumberField } from '../../ui/NumberField.tsx'
 import { shortcutTarget } from './shortcutTarget.ts'
-import { stepped } from './suggestion.ts'
+import { stepped } from './stepped.ts'
 
 /**
  * The number of the Set on screen, typed or changed with minus and plus. For Hold time, the button
