@@ -3,7 +3,8 @@
 import { isLive } from './live.ts'
 import type { Cycle, Plan } from './plans.ts'
 import type { Routine } from './routines.ts'
-import { isDone, type Session } from './sessions.ts'
+import { isDone } from './lastTime.ts'
+import type { Session } from './sessions.ts'
 
 /** What the rules read. Deleted and Archived records may be among them. */
 export interface CycleRecords {

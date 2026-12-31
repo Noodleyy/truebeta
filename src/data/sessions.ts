@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
-import type { Exercise, MeasureType } from './exercises.ts'
-import { stepEnds } from './ladder.ts'
+import type { MeasureType } from './exercises.ts'
+import { isDone, lastTimesOf, startingOn, type LastTime } from './lastTime.ts'
 import { isLive } from './live.ts'
 import { setsOfWeek } from './plans.ts'
 import { addRecord, changeRecord, deleteRecordIf, type StoredRecord } from './records.ts'
-import type { Prescription, Range, Routine } from './routines.ts'
+import type { Prescription, Routine } from './routines.ts'
 
 /** One continuous effort, saying itself what its value counts. */
 export interface LoggedSet {
@@ -62,18 +62,8 @@ export interface Session extends StoredRecord {
   weekChoiceId?: string
 }
 
-/** The reps or seconds that were planned for it. `undefined` without a Prescription. */
-export function rangeOf(
-  session: Pick<Session, 'prescriptions'>,
-  { prescriptionId }: SessionExercise,
-): Range | undefined {
-  return session.prescriptions.find((each) => each.id === prescriptionId)?.amount
-}
-
 /** Its Sets without the empty places. */
 export const loggedSets = ({ sets }: SessionExercise) => sets.filter((set) => set !== null)
-
-export const isDone = (exercise: SessionExercise) => loggedSets(exercise).length > 0
 
 /** Whether it holds something the athlete put in: a logged Set or a note. */
 export const isFilled = (exercise: SessionExercise) => isDone(exercise) || !!exercise.note?.trim()
@@ -100,42 +90,11 @@ export function useSession(id: string): Session | null | undefined {
   }, [id])
 }
 
-/**
- * Last time, per Session exercise: from the Session that started latest before this one and did
- * something of that Exercise. An Exercise that comes twice is paired by its turn. Without a last
- * time there is no entry.
- */
-async function lastSessionExercises(
-  current: Pick<Session, 'startedAt' | 'exercises'>,
-): Promise<Map<string, SessionExercise>> {
-  const all = await db.sessions.toArray()
-  const earlier = all
-    .filter((session) => isLive(session) && session.startedAt < current.startedAt)
-    .sort((a, b) => b.startedAt - a.startedAt)
-
-  return new Map(
-    current.exercises.flatMap(({ id, exerciseId }) => {
-      const same = (each: SessionExercise) => each.exerciseId === exerciseId
-      const turn = current.exercises.filter(same).findIndex((each) => each.id === id)
-      const previous = earlier
-        .map((session) => session.exercises.filter(same))
-        .find((each) => each.some(isDone))
-      const paired = previous?.[turn]
-      const last = paired && isDone(paired) ? paired : previous?.findLast(isDone)
-      return last ? [[id, last] as const] : []
-    }),
-  )
-}
-
-/** What last time holds that the log screen shows. */
-export type LastTime = Pick<SessionExercise, 'sets' | 'rpe'>
-
-/** Last time, per Session exercise. Without one, its Sets are empty. */
+/** Last time, per Session exercise. */
 export async function lastTimes(
-  current: Pick<Session, 'startedAt' | 'exercises'>,
+  current: Pick<Session, 'startedAt' | 'exercises' | 'prescriptions'>,
 ): Promise<Map<string, LastTime>> {
-  const last = await lastSessionExercises(current)
-  return new Map(current.exercises.map(({ id }) => [id, last.get(id) ?? { sets: [] }]))
+  return lastTimesOf(await db.sessions.toArray(), current)
 }
 
 /** `undefined` while loading. A Session exercise that is not in it yet is still loading too. */
@@ -143,30 +102,6 @@ export function useLastTimes(session: Session) {
   // Not the Sets: logging one does not change what was done before.
   const exercises = session.exercises.map((each) => `${each.id}:${each.exerciseId}`).join()
   return useLiveQuery(() => lastTimes(session), [session.id, session.startedAt, exercises])
-}
-
-/**
- * Added weight and Progression step start from last time, otherwise from the low end of the
- * Prescription; a step that neither gives is the first of the ladder. An Exercise that does not use
- * Added weight starts without it.
- */
-function prefill(
-  fresh: SessionExercise,
-  previous: SessionExercise | undefined,
-  exercise: Exercise | undefined,
-  prescription?: SessionPrescription,
-): SessionExercise {
-  const filled = { ...fresh }
-  const ladder = exercise?.ladder ?? []
-  // Going without last time counts too: the Prescription is only for a first time.
-  const addedWeight = previous ? previous.addedWeight : prescription?.addedWeight?.min
-  if (addedWeight && !exercise?.noAddedWeight) filled.addedWeight = addedWeight
-  const step =
-    ladder.find((each) => each.id === previous?.step) ??
-    stepEnds(ladder, prescription?.step)[0] ??
-    ladder[0]
-  if (step) filled.step = step.id
-  return filled
 }
 
 /** The Plan of a Routine and, while it has a running Cycle, the week that a Session belongs to. */
@@ -196,7 +131,9 @@ export async function startSession(routine: Routine, planned?: PlannedSession): 
     prescriptionId: prescription.id,
     sets: Array.from({ length: prescription.sets.min }, () => null),
   }))
-  const last = await lastSessionExercises({ startedAt, exercises })
+  const sessions = await db.sessions.toArray()
+  const routines = await db.routines.toArray()
+  const last = lastTimesOf(sessions, { startedAt, exercises, prescriptions })
   const known = await db.exercises.bulkGet(exercises.map((each) => each.exerciseId))
   return addRecord(db.sessions, {
     startedAt,
@@ -204,7 +141,14 @@ export async function startSession(routine: Routine, planned?: PlannedSession): 
     routineId: routine.id,
     prescriptions,
     exercises: exercises.map((each, index) =>
-      prefill(each, last.get(each.id), known[index], prescriptions[index]),
+      startingOn(each, {
+        last: last.get(each.id)!,
+        exercise: known[index],
+        // As the Routine has it: the Session's copy leaves out what was chosen when.
+        planned: { prescription: routine.prescriptions[index]!, routines },
+        sessions,
+        startedAt,
+      }),
     ),
     ...(planned && { planId: planned.planId, ...planned.cycle }),
   })
@@ -232,14 +176,20 @@ async function placeExercise(
 ): Promise<string> {
   const fresh: SessionExercise = { id: crypto.randomUUID(), exerciseId, sets: [null] }
   const session = await db.sessions.get(sessionId)
-  const last =
-    session &&
-    (await lastSessionExercises({
-      startedAt: session.startedAt,
-      exercises: place(session.exercises, fresh),
-    }))
+  const sessions = await db.sessions.toArray()
+  const startedAt = session?.startedAt ?? Date.now()
+  const last = lastTimesOf(sessions, {
+    startedAt,
+    exercises: place(session?.exercises ?? [], fresh),
+    prescriptions: session?.prescriptions ?? [],
+  })
   const exercise = await db.exercises.get(exerciseId)
-  const added = prefill(fresh, last?.get(fresh.id), exercise)
+  const added = startingOn(fresh, {
+    last: last.get(fresh.id) ?? { sessions: [], turn: 0 },
+    exercise,
+    sessions,
+    startedAt,
+  })
   await changeRecord(db.sessions, sessionId, ({ exercises }) => ({
     exercises: place(exercises, added),
   }))

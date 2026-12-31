@@ -17,7 +17,13 @@ function isSame(a: unknown, b: unknown): boolean {
 function asShown(prescriptions: Prescription[], exercises: Exercise[]) {
   return prescriptions.map((each) => {
     const ladder = exercises.find((exercise) => exercise.id === each.exerciseId)?.ladder
-    return { ...each, step: stepEnds(ladder, each.step).map((step) => step.id) }
+    return {
+      ...each,
+      step: stepEnds(ladder, each.step).map((step) => step.id),
+      // Stamped when the Routine is stored, so the draft lags behind.
+      stepChosenAt: undefined,
+      addedWeightChosenAt: undefined,
+    }
   })
 }
 
