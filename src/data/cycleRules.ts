@@ -1,0 +1,139 @@
+// The rules of a Cycle: which week it is, which Routines are done and what is up next. All of it is
+// worked out from the Sessions, every time (ADR 0009). Nothing here reads or writes the database.
+import { isLive } from './live.ts'
+import type { Cycle, Plan } from './plans.ts'
+import type { Routine } from './routines.ts'
+import { loggedSets, type Session } from './sessions.ts'
+
+/** What the rules read. Deleted and Archived records may be among them. */
+export interface CycleRecords {
+  routines: Routine[]
+  cycles: Cycle[]
+  sessions: Session[]
+}
+
+/** The Routines that the Plan still has, in its order: not Archived and not deleted. */
+function planRoutines(plan: Plan, routines: Routine[]): Routine[] {
+  const byId = new Map(routines.map((routine) => [routine.id, routine]))
+  return plan.routines.flatMap(({ routineId }) => {
+    const routine = byId.get(routineId)
+    return routine && isLive(routine) && !routine.archived ? [routine] : []
+  })
+}
+
+/** A deleted Plan, or one without any Routine left, shows nowhere. An Archived one is still there. */
+export const isPlanThere = (plan: Plan, routines: Routine[]) =>
+  isLive(plan) && planRoutines(plan, routines).length > 0
+
+/** Those with at least one logged Set. A note alone does not count. */
+const trained = (sessions: Session[]) =>
+  sessions.filter(
+    (session) => isLive(session) && session.exercises.some((each) => loggedSets(each).length > 0),
+  )
+
+/** Where a Cycle stands. */
+export interface CycleState {
+  cycle: Cycle
+  /** The current week, or for one that ended the week it got to. */
+  week: number
+  /** Whether that is the Deload week. */
+  deload: boolean
+  /** The ids of the Routines that were done in that week. */
+  done: Set<string>
+  /** Left out while it runs. */
+  ended?: 'stopped' | 'finished'
+}
+
+/**
+ * The current week starts at the week that was chosen last, and moves on past every week that is
+ * done. It never lies before a week in which something was logged under that choice.
+ */
+function cycleState(plan: Plan, cycle: Cycle, { routines, sessions }: CycleRecords): CycleState {
+  const logged = trained(sessions).filter(
+    (session) => session.cycleId === cycle.id && session.weekChoiceId === cycle.choice.id,
+  )
+  const left = planRoutines(plan, routines)
+  const doneIn = (week: number) => {
+    const started = new Set(
+      logged.filter((session) => session.week === week).map((session) => session.routineId),
+    )
+    return new Set(left.flatMap(({ id }) => (started.has(id) ? [id] : [])))
+  }
+
+  let week = Math.max(cycle.choice.week, ...logged.map((session) => session.week!))
+  // Without any Routine there is nothing to do, so no week passes.
+  while (week <= plan.weeks && left.length > 0 && doneIn(week).size === left.length) week++
+
+  // After the Deload week it is finished.
+  const ended = cycle.ended ?? (week > plan.weeks ? 'finished' : undefined)
+  week = Math.min(week, plan.weeks)
+  return { cycle, week, deload: week === plan.weeks, done: doneIn(week), ...(ended && { ended }) }
+}
+
+/**
+ * The Cycles of the Plan, the one started last first. Only that one can be running: an older one
+ * without an end counts as stopped.
+ */
+export function planCycles(plan: Plan, records: CycleRecords): CycleState[] {
+  return records.cycles
+    .filter((cycle) => isLive(cycle) && cycle.planId === plan.id)
+    .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id))
+    .map((cycle, index) => {
+      const state = cycleState(plan, cycle, records)
+      return index === 0 ? state : { ...state, ended: state.ended ?? 'stopped' }
+    })
+}
+
+/** `undefined` without one, also for a Plan that is not there. */
+export function runningCycle(plan: Plan, records: CycleRecords): CycleState | undefined {
+  if (!isPlanThere(plan, records.routines)) return undefined
+  const [latest] = planCycles(plan, records)
+  return latest?.ended ? undefined : latest
+}
+
+/** The number of its calendar day in local time, whatever the clock does in between. */
+function dayOf(time: number) {
+  const date = new Date(time)
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
+}
+
+/** For each kind of Routine, the first day on which the rest rules allow it. */
+function readyDays(plan: Plan, sessions: Session[]) {
+  const kinds = new Map(plan.routines.map(({ routineId, kind }) => [routineId, kind]))
+  const ready = { skill: 0, hypertrophy: 0 }
+  for (const session of trained(sessions)) {
+    if (session.planId !== plan.id) continue
+    const kind = session.routineId && kinds.get(session.routineId)
+    for (const { after, before, fullDays } of plan.restRules) {
+      if (after !== kind) continue
+      ready[before] = Math.max(ready[before], dayOf(session.startedAt) + fullDays + 1)
+    }
+  }
+  return ready
+}
+
+export interface UpNext {
+  routine: Routine
+  /** All that is left needs rest today. */
+  restFirst: boolean
+}
+
+/**
+ * The first Routine, in the order of the Plan, that is not done this week and does not need rest
+ * today. When all that is left needs rest, the one that is ready first. `undefined` without a
+ * running Cycle.
+ */
+export function upNext(plan: Plan, records: CycleRecords, now: number): UpNext | undefined {
+  const running = runningCycle(plan, records)
+  if (!running) return undefined
+  const ready = readyDays(plan, records.sessions)
+  const kinds = new Map(plan.routines.map(({ routineId, kind }) => [routineId, kind]))
+  const today = dayOf(now)
+  const left = planRoutines(plan, records.routines)
+    .filter(({ id }) => !running.done.has(id))
+    // Everything that may be done today counts as ready today, so the order of the Plan decides.
+    .map((routine) => ({ routine, day: Math.max(today, ready[kinds.get(routine.id)!]) }))
+    .sort((a, b) => a.day - b.day)
+  const [first] = left
+  return first && { routine: first.routine, restFirst: first.day > today }
+}
