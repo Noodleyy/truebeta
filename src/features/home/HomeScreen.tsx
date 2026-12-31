@@ -2,9 +2,10 @@ import { clsx } from 'clsx'
 import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
+import { startFromRoutine } from '../../data/cycles.ts'
 import { useExportFile } from '../../data/exportFile.ts'
 import { useRoutines, type Routine } from '../../data/routines.ts'
-import { startEmptySession, startSession, useSessions, type Session } from '../../data/sessions.ts'
+import { startEmptySession, useSessions, type Session } from '../../data/sessions.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { Button, IconButton } from '../../ui/Button.tsx'
@@ -48,7 +49,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       await navigate(paths.session(session.id))
     })
 
-  const start = (routine: Routine) => open(() => startSession(routine))
+  const start = (routine: Routine) => open(() => startFromRoutine(routine))
 
   // Unseen until what is above them is known, or they would move as they are tapped.
   const hiddenWhileLoading = !(routines && sessions) && 'invisible'
