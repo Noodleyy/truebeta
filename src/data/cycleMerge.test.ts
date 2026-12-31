@@ -1,7 +1,8 @@
 // The week after a Merge of two devices: the first four rows of the table in the spec.
 import { describe, expect, it } from 'vitest'
 import { at, currentWeek, hypertrophy, setClock, train, type TestPlan } from '../test/cycles.ts'
-import { goToWeek, startCycle, stopCycle } from './cycles.ts'
+import { planCycles } from './cycleRules.ts'
+import { goToWeek, readCycleRecords, startCycle, stopCycle } from './cycles.ts'
 import { db } from './db.ts'
 import { exportFileMarker } from './exportFormat.ts'
 import { mergeImportFile, readImportFile, replaceWithImportFile } from './importFile.ts'
@@ -59,8 +60,10 @@ async function merged(before: Act, onPhone: Act, onTablet: Act) {
     await replaceWithImportFile(device!)
     await mergeImportFile(other!)
     const state = await currentWeek(plan.id)
+    const cycles = planCycles((await db.plans.get(plan.id))!, await readCycleRecords())
     after.push({
       week: state?.week,
+      stopped: cycles.map(({ week, ended }) => [week, ended]),
       done: state && state.done.size,
       sessions: (await db.sessions.toArray()).length,
       routine: (await db.routines.get(plan.routineIds[0]!))!,
@@ -104,6 +107,16 @@ describe('the week after a Merge', () => {
     for (const each of after) {
       expect(each).toMatchObject({ week, done: week && 0, sessions: 5 })
     }
+  })
+
+  it('leaves a stopped Cycle in the week in which it was stopped', async () => {
+    const after = await merged(
+      trainRoutines(0, 1, 2, 3),
+      (_, cycleId) => stopCycle(cycleId),
+      trainRoutines(0, 1, 2, 3),
+    )
+
+    for (const each of after) expect(each.stopped).toEqual([[2, 'stopped']])
   })
 
   it('is that of the Cycle that was started last, when each started one', async () => {

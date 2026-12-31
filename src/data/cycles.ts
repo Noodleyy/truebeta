@@ -8,16 +8,16 @@ import { addRecord, updateRecord } from './records.ts'
 import type { Routine } from './routines.ts'
 import { startSession, type Session } from './sessions.ts'
 
-const choose = (week: number) => ({ id: crypto.randomUUID(), week, at: Date.now() })
+const newWeekChoice = (week: number) => ({ id: crypto.randomUUID(), week, at: Date.now() })
 
 /** A new Cycle of the Plan, in week 1. An older one of it counts as stopped from now on. */
 export function startCycle(planId: string): Promise<Cycle> {
-  return addRecord(db.cycles, { planId, choice: choose(1) })
+  return addRecord(db.cycles, { planId, choice: newWeekChoice(1) })
 }
 
 /** The week starts fresh, with none of its Routines done. Logged Sessions do not change. */
 export function goToWeek(cycleId: string, week: number): Promise<void> {
-  return updateRecord(db.cycles, cycleId, { choice: choose(week) })
+  return updateRecord(db.cycles, cycleId, { choice: newWeekChoice(week) })
 }
 
 /** Ends it early: it does not count as finished. */

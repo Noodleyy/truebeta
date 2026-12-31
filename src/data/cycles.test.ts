@@ -187,10 +187,10 @@ describe('up next', () => {
         [8, 2],
       ],
     ],
-  ])('follows the Plan for %s', async (_, make, workouts) => {
+  ])('follows the Plan for %s', async (_, make, schedule) => {
     const plan = await upNextPlan(make)
 
-    for (const [day, routine] of workouts) {
+    for (const [day, routine] of schedule) {
       setClock(at(day!))
       expect(await next(plan)).toEqual([routine, false])
       await train(plan.routineIds[routine!]!)

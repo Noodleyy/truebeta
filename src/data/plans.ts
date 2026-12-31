@@ -4,7 +4,7 @@ import type { StoredRecord } from './records.ts'
 import type { Prescription, Range } from './routines.ts'
 
 /** Whether a Routine of a Plan is for skill or for hypertrophy. */
-type RoutineKind = 'skill' | 'hypertrophy'
+export type RoutineKind = 'skill' | 'hypertrophy'
 
 interface PlanRoutine {
   routineId: string

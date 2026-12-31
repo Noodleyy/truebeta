@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { goToWeek, startCycle } from '../../data/cycles.ts'
-import { hypertrophy } from '../../test/cycles.ts'
-import { renderApp } from '../../test/renderApp.tsx'
+import { goToWeek, startCycle } from '../data/cycles.ts'
+import { hypertrophy } from '../test/cycles.ts'
+import { renderApp } from '../test/renderApp.tsx'
 
 describe('starting a Routine of a Plan from Home', () => {
   it('gives it the Sets of the current week', async () => {

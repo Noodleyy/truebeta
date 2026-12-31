@@ -3,7 +3,7 @@
 import { isLive } from './live.ts'
 import type { Cycle, Plan } from './plans.ts'
 import type { Routine } from './routines.ts'
-import { loggedSets, type Session } from './sessions.ts'
+import { isDone, type Session } from './sessions.ts'
 
 /** What the rules read. Deleted and Archived records may be among them. */
 export interface CycleRecords {
@@ -27,9 +27,7 @@ export const isPlanThere = (plan: Plan, routines: Routine[]) =>
 
 /** Those with at least one logged Set. A note alone does not count. */
 const trained = (sessions: Session[]) =>
-  sessions.filter(
-    (session) => isLive(session) && session.exercises.some((each) => loggedSets(each).length > 0),
-  )
+  sessions.filter((session) => isLive(session) && session.exercises.some(isDone))
 
 /** Where a Cycle stands. */
 export interface CycleState {
@@ -50,7 +48,12 @@ export interface CycleState {
  */
 function cycleState(plan: Plan, cycle: Cycle, { routines, sessions }: CycleRecords): CycleState {
   const logged = trained(sessions).filter(
-    (session) => session.cycleId === cycle.id && session.weekChoiceId === cycle.choice.id,
+    (session) =>
+      session.cycleId === cycle.id &&
+      session.weekChoiceId === cycle.choice.id &&
+      // Another device may have gone on without knowing that it was stopped. Nothing changes a
+      // stopped Cycle afterwards, so its `updatedAt` is when that was.
+      (cycle.ended !== 'stopped' || session.createdAt <= cycle.updatedAt),
   )
   const left = planRoutines(plan, routines)
   const doneIn = (week: number) => {
@@ -97,9 +100,12 @@ function dayOf(time: number) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
 }
 
+const kindsOf = (plan: Plan) =>
+  new Map(plan.routines.map(({ routineId, kind }) => [routineId, kind]))
+
 /** For each kind of Routine, the first day on which the rest rules allow it. */
 function readyDays(plan: Plan, sessions: Session[]) {
-  const kinds = new Map(plan.routines.map(({ routineId, kind }) => [routineId, kind]))
+  const kinds = kindsOf(plan)
   const ready = { skill: 0, hypertrophy: 0 }
   for (const session of trained(sessions)) {
     if (session.planId !== plan.id) continue
@@ -127,7 +133,7 @@ export function upNext(plan: Plan, records: CycleRecords, now: number): UpNext |
   const running = runningCycle(plan, records)
   if (!running) return undefined
   const ready = readyDays(plan, records.sessions)
-  const kinds = new Map(plan.routines.map(({ routineId, kind }) => [routineId, kind]))
+  const kinds = kindsOf(plan)
   const today = dayOf(now)
   const left = planRoutines(plan, records.routines)
     .filter(({ id }) => !running.done.has(id))

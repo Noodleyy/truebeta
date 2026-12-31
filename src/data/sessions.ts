@@ -73,7 +73,7 @@ export function rangeOf(
 /** Its Sets without the empty places. */
 export const loggedSets = ({ sets }: SessionExercise) => sets.filter((set) => set !== null)
 
-const isDone = (exercise: SessionExercise) => loggedSets(exercise).length > 0
+export const isDone = (exercise: SessionExercise) => loggedSets(exercise).length > 0
 
 /** Whether it holds something the athlete put in: a logged Set or a note. */
 export const isFilled = (exercise: SessionExercise) => isDone(exercise) || !!exercise.note?.trim()

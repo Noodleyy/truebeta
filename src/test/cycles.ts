@@ -4,7 +4,7 @@ import { runningCycle } from '../data/cycleRules.ts'
 import { readCycleRecords, startFromRoutine } from '../data/cycles.ts'
 import { db } from '../data/db.ts'
 import type { Exercise } from '../data/exercises.ts'
-import type { Plan } from '../data/plans.ts'
+import type { Plan, RoutineKind } from '../data/plans.ts'
 import { newRecord } from '../data/records.ts'
 import type { Routine } from '../data/routines.ts'
 import { logSet, setSessionNote, type Session } from '../data/sessions.ts'
@@ -20,7 +20,7 @@ export function setClock(time: number) {
 export type TestPlan = Plan & { routineIds: string[] }
 
 async function addPlan(
-  kinds: ('skill' | 'hypertrophy')[],
+  kinds: RoutineKind[],
   weeks: number,
   restRules: Plan['restRules'],
 ): Promise<TestPlan> {
