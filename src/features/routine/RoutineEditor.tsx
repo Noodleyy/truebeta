@@ -36,13 +36,8 @@ import { PrescriptionSheet } from './PrescriptionSheet.tsx'
 import { ShareCard } from './ShareCard.tsx'
 import { Unfold } from './Unfold.tsx'
 
-/**
- * What is being edited beside the draft: its look, the choice of an Exercise, or a Prescription.
- * That one may be on its way to another Exercise (`swapping`), and hold what was chosen in it and
- * is not in the draft yet (`pending`).
- */
-type Editing =
-  'look' | 'add' | { id: string; swapping?: boolean; pending?: Prescription | undefined }
+/** What is being edited beside the draft: its look, the choice of an Exercise, or a Prescription. */
+type Editing = 'look' | 'add' | { id: string; swapping?: boolean }
 
 /** A draft of a Routine: nothing of it is stored until it is saved. */
 export function RoutineEditor({
@@ -93,7 +88,8 @@ export function RoutineEditor({
   const editing = chosen ?? (desktop ? byDefault : undefined)
   const opened = typeof editing === 'object' ? editing : undefined
   const openId = opened?.id
-  const openPrescription = opened?.pending ?? prescriptions.find((each) => each.id === openId)
+  const swapping = opened?.swapping === true
+  const openPrescription = prescriptions.find((each) => each.id === openId)
   const openExercise = exerciseOf(openPrescription?.exerciseId)
 
   const keepOpen = () => {
@@ -136,14 +132,18 @@ export function RoutineEditor({
   const change = (changed: Prescription) =>
     setPrescriptions((current) => current.map((each) => (each.id === changed.id ? changed : each)))
 
-  /** From the Exercises to swap to back to the Prescription, as it was filled in. */
-  const closeSwap = () => {
-    if (opened) setChosen({ id: opened.id, pending: opened.pending })
+  /** Opens the Exercises to swap the open one for, or goes back to its Prescription. */
+  const setSwapping = (swapping: boolean) => {
+    if (openId !== undefined) setChosen({ id: openId, swapping })
     focusPanel()
   }
 
+  const defaultAmountOf = ({ measureType }: Exercise) => {
+    const amount = measureTypes[measureType].defaultAmount
+    return { min: amount, max: amount }
+  }
+
   const add = (exercise: Exercise) => {
-    const amount = measureTypes[exercise.measureType].defaultAmount
     const id = crypto.randomUUID()
     setPrescriptions((current) => [
       ...current,
@@ -151,26 +151,21 @@ export function RoutineEditor({
         id,
         exerciseId: exercise.id,
         sets: { min: 3, max: 3 },
-        amount: { min: amount, max: amount },
+        amount: defaultAmountOf(exercise),
       },
     ])
     setChosen(desktop ? { id } : undefined)
     focusPanel()
   }
 
-  /** Takes the place of the open Prescription. Only what belongs to the old Exercise goes. */
+  /** Takes the place of a Prescription's Exercise. Only what belongs to the old one goes. */
   const swap = (prescription: Prescription, from: Exercise, to: Exercise) => {
     const swapped = { ...prescription, exerciseId: to.id }
     delete swapped.addedWeight
     delete swapped.step
-    if (to.measureType !== from.measureType) {
-      const amount = measureTypes[to.measureType].defaultAmount
-      swapped.amount = { min: amount, max: amount }
-    }
+    if (to.measureType !== from.measureType) swapped.amount = defaultAmountOf(to)
     setSwappedIn(to)
     change(swapped)
-    setChosen({ id: prescription.id })
-    focusPanel()
   }
 
   /** What saving would store. */
@@ -256,7 +251,7 @@ export function RoutineEditor({
       onPointerDown={keepOpen}
       onKeyDown={(event) => {
         if (!desktop || event.key !== 'Escape' || event.defaultPrevented) return
-        if (opened?.swapping) return closeSwap()
+        if (swapping) return setSwapping(false)
         leavePanel()
       }}
     >
@@ -279,18 +274,10 @@ export function RoutineEditor({
             onClose={desktop && rows.length === 0 ? undefined : closeEditing}
           />
         )}
-        {openPrescription && openExercise && opened?.swapping && (
-          <AddExerciseSheet
-            title={`Swap ${openExercise.name}`}
-            exercises={exercises.filter((each) => each.id !== openExercise.id)}
-            onPick={(exercise) => swap(openPrescription, openExercise, exercise)}
-            onClose={closeSwap}
-          />
-        )}
-        {openPrescription && openExercise && !opened?.swapping && (
+        {openPrescription && openExercise && (
           <PrescriptionSheet
-            // It starts from the Prescription it is given.
-            key={openPrescription.id}
+            // It starts from the Prescription and the Exercise it is given.
+            key={`${openPrescription.id} ${openExercise.id}`}
             prescription={openPrescription}
             fallbackFocus={addButton}
             exercise={openExercise}
@@ -300,12 +287,10 @@ export function RoutineEditor({
               setChosen(undefined)
             }}
             onChange={change}
-            onSwap={(changed) => {
-              // In the panel it is in the draft already. On a phone, picking an Exercise puts it
-              // there, and closing the list brings the sheet back as it was.
-              setChosen({ id: changed.id, swapping: true, pending: changed })
-              focusPanel()
-            }}
+            exercises={exercises}
+            swapping={swapping}
+            onSwapping={setSwapping}
+            onSwap={(changed, to) => swap(changed, openExercise, to)}
             onInvalid={setInvalid}
             onRemove={() => {
               setPrescriptions((current) =>

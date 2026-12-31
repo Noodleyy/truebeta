@@ -89,6 +89,27 @@ test('an open Prescription survives, from either side', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Pull-up' })).toBeVisible()
 })
 
+test('the list to swap an Exercise, and what was filled in before it, survive', async ({
+  page,
+}) => {
+  await addExercise(page, 'Pull-up', 'Reps')
+  await narrow(page)
+  await page.getByRole('button', { name: 'Increase sets to' }).click()
+  await page.getByRole('button', { name: 'Swap Pull-up' }).click()
+  const list = page.getByRole('heading', { level: 2, name: 'Swap Pull-up' })
+
+  // Over the sheet on one side, in the panel on the other.
+  await wide(page)
+  await expect(list).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await narrow(page)
+  await expect(page.getByRole('dialog', { name: 'Swap Pull-up' })).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await expect(page.getByRole('status', { name: 'Sets to' })).toHaveText('4')
+})
+
 test('an open dialog survives', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pull day')
   await addExercise(page, 'Pull-up', 'Reps')

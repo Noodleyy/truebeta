@@ -216,4 +216,37 @@ describe('Swapping in the panel beside the draft', () => {
       expect(focused()).toBe(panel())
     }
   })
+
+  it('keeps what was filled in on a phone when the window widens with the list open', async () => {
+    const { user, resize } = await draft()
+    resize(false)
+    await user.click(row('Plank'))
+    await user.click(dialog('Plank').getByRole('button', { name: 'Increase sets to' }))
+    await user.click(dialog('Plank').getByRole('button', { name: 'Swap Plank' }))
+
+    resize(true)
+
+    expect(inPanel().getByRole('heading', { level: 2, name: 'Swap Plank' })).toBeDefined()
+    await waitFor(() => expect(row('Plank').textContent).toContain('3–4 × 5'))
+    await user.click(inPanel().getByRole('button', { name: 'Close' }))
+    expect(inPanel().getByRole('status', { name: 'Sets to' }).textContent).toBe('4')
+  })
+
+  it('keeps a typed Added weight after the list was closed', async () => {
+    const { user } = await draft()
+    await user.click(inPanel().getByRole('button', { name: 'Swap Plank' }))
+    await user.click(inPanel().getByRole('button', { name: 'Close' }))
+    const from = () => inPanel().getByRole('textbox', { name: 'Added weight from' })
+    await user.type(from(), '10')
+    await user.type(from(), 'x')
+
+    // Off and on again: what could not be stored goes, what was stored before stays.
+    const uses = () =>
+      inPanel().getByRole<HTMLInputElement>('switch', { name: 'Uses added weight' })
+    await user.click(uses())
+    await waitFor(() => expect(uses().checked).toBe(false))
+    await user.click(uses())
+
+    await waitFor(() => expect(from()).toHaveProperty('value', '10'))
+  })
 })

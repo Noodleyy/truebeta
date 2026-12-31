@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
+import { flushSync } from 'react-dom'
 import {
   renameExercise,
   setUsesAddedWeight,
@@ -25,6 +26,7 @@ import { Stepper } from '../../ui/Stepper.tsx'
 import { Switch } from '../../ui/Switch.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useSave } from '../../ui/useSave.ts'
+import { AddExerciseSheet } from '../../domain-ui/AddExerciseSheet.tsx'
 import { LadderSheet } from './LadderSheet.tsx'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { readRange, toRangeText, type RangeText } from './optionalRange.ts'
@@ -42,6 +44,9 @@ export function PrescriptionSheet({
   onChange,
   onInvalid,
   onRemove,
+  exercises,
+  swapping,
+  onSwapping,
   onSwap,
   onClose,
   fallbackFocus,
@@ -57,8 +62,12 @@ export function PrescriptionSheet({
   /** Whether something typed cannot be stored, and would be lost on leaving it in the panel. */
   onInvalid: (invalid: boolean) => void
   onRemove: () => void
-  /** Takes what was chosen along, as "Done" does, on the way to choosing another Exercise. */
-  onSwap: (prescription: Prescription) => void
+  exercises: Exercise[]
+  /** Whether the Exercises to swap to are open: over the sheet, in the panel in its place. */
+  swapping: boolean
+  onSwapping: (swapping: boolean) => void
+  /** Takes what was chosen along, with the Exercise to swap to. */
+  onSwap: (prescription: Prescription, to: Exercise) => void
   onClose: () => void
   fallbackFocus: RefObject<HTMLButtonElement | null>
 }) {
@@ -129,11 +138,21 @@ export function PrescriptionSheet({
     void save(() => setUsesAddedWeight(exercise.id, uses))
   }
 
-  /** Hands on what was chosen, unless something cannot be stored. */
-  const finish = async (then: (changed: Prescription) => void) => {
+  /** Goes on, unless something cannot be stored. */
+  const finish = async (then: () => void) => {
     if (problem || !(await rename())) return
-    then(changedPrescription())
+    then()
   }
+
+  const swap = (to: Exercise) => {
+    // Closed first, so that the focus is back in this sheet before it makes way for the next one,
+    // which then returns it to where this one did.
+    flushSync(() => onSwapping(false))
+    onSwap(changedPrescription(), to)
+  }
+
+  // In the panel the list takes the place of all of this.
+  const replaced = inPanel && swapping
 
   const apply = useEffectEvent(() => onChange(changedPrescription()))
   useEffect(() => {
@@ -225,7 +244,7 @@ export function PrescriptionSheet({
           name={`Swap ${exercise.name}`}
           Icon={ArrowLeftRight}
           aria-disabled={invalid}
-          onClick={() => void finish(onSwap)}
+          onClick={() => void finish(() => onSwapping(true))}
         />
         {!inPanel && (
           <IconButton
@@ -236,7 +255,7 @@ export function PrescriptionSheet({
             className="flex-1"
             // Not `disabled`: it stays focusable, so that it can be found and explained.
             aria-disabled={invalid}
-            onClick={() => void finish(onDone)}
+            onClick={() => void finish(() => onDone(changedPrescription()))}
           />
         )}
       </div>
@@ -245,10 +264,10 @@ export function PrescriptionSheet({
 
   return (
     <>
-      {sheet}
+      {!replaced && sheet}
       {/* In the panel the ladder stands below. Used there, it stays open below 1024 px. */}
       <div className="contents" onFocus={() => inPanel && setEditingLadder(true)}>
-        {(inPanel || editingLadder) && (
+        {!replaced && (inPanel || editingLadder) && (
           <LadderSheet
             exercise={exercise}
             draftStepIds={new Set([...draftStepIds, ...chosen])}
@@ -256,6 +275,14 @@ export function PrescriptionSheet({
           />
         )}
       </div>
+      {swapping && (
+        <AddExerciseSheet
+          title={`Swap ${exercise.name}`}
+          exercises={exercises.filter((each) => each.id !== exercise.id)}
+          onPick={swap}
+          onClose={() => onSwapping(false)}
+        />
+      )}
     </>
   )
 }

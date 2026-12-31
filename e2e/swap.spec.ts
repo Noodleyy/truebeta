@@ -1,5 +1,11 @@
 import { expect, test } from './fixtures.ts'
-import { createExercise, editingPart, expectEditing, finishPrescription } from './layout.ts'
+import {
+  createExercise,
+  editingPart,
+  expectEditing,
+  finishPrescription,
+  isDesktop,
+} from './layout.ts'
 
 // Swapping an Exercise of a Routine, scanned as a sheet on a phone and in the panel on desktop.
 
@@ -30,6 +36,6 @@ test('an Exercise is swapped by keyboard and keeps its Sets', async ({
   const row = page.getByRole('button', { name: /^Plank/ })
   await expect(row).toContainText('3–4 × 10 s')
   // On a phone the sheet gives the focus back to the row, on desktop Escape does.
-  if (await editingPart(page, 'Plank').isVisible()) await page.keyboard.press('Escape')
+  if (isDesktop(page)) await page.keyboard.press('Escape')
   await expect(row).toBeFocused()
 })
