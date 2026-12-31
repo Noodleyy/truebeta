@@ -12,7 +12,6 @@ import {
   categories,
   categoryOrder,
   examples,
-  otherKey,
   type Category,
   type Key,
   type Kind,
