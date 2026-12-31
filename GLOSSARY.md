@@ -40,6 +40,24 @@ _Avoid_: Template, workout, plan, program
 The one colour that marks a Routine wherever it appears, chosen by the app at first and changeable by the athlete.
 _Avoid_: Hold colour, theme, accent
 
+### Plans
+
+**Built-in plan**:
+A plan that comes with the app, for which the athlete chooses the Exercises when adding it; adding it gives them a Plan of their own.
+_Avoid_: Program, template, course
+
+**Plan**:
+The athlete's own set of Routines that belong together, with the number of Sets of each Exercise for each week.
+_Avoid_: Program, schedule, block
+
+**Cycle**:
+Going through the weeks of a Plan once, from week 1 until the Deload week is over or the athlete stops.
+_Avoid_: Progression, phase, mesocycle
+
+**Deload week**:
+The last week of a Cycle, with fewer Sets so that the athlete recovers.
+_Avoid_: Rest week, recovery week
+
 ### Logging
 
 **Session**:
