@@ -230,24 +230,33 @@ function Summary({
         }}
       />
       {error && <Alert>{error}</Alert>}
-      {finished && (
-        <AfterSession
-          place="bottom"
-          session={session}
-          onStart={(routine) =>
-            void startPlanned(routine).then((next) => navigate(paths.session(next.id)))
-          }
-        />
-      )}
-      <div className="flex justify-center gap-4">
-        <IconLink
-          to={paths.session(session.id)}
-          state={fromSummary()}
-          name="Edit session"
-          Icon={Pencil}
-          variant="secondary"
-        />
-        {!besideList && <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />}
+      {/* PROTOTYPE: in view above the tabs, however long the summary is. */}
+      <div
+        className={
+          besideList
+            ? undefined
+            : 'sticky bottom-(--tab-bar-height) z-10 mt-auto -mb-4 flex flex-col gap-2 bg-surface py-2 lg:static lg:mt-0 lg:mb-0'
+        }
+      >
+        {finished && (
+          <AfterSession
+            place="bottom"
+            session={session}
+            onStart={(routine) =>
+              void startPlanned(routine).then((next) => navigate(paths.session(next.id)))
+            }
+          />
+        )}
+        <div className="flex justify-center gap-4">
+          <IconLink
+            to={paths.session(session.id)}
+            state={fromSummary()}
+            name="Edit session"
+            Icon={Pencil}
+            variant="secondary"
+          />
+          {!besideList && <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />}
+        </div>
       </div>
     </Screen>
   )

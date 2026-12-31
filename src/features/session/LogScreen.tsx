@@ -254,7 +254,7 @@ function SessionLogger({
   const moveNameTo = ({ sessionExerciseId }: Position) => {
     const to = session.exercises.findIndex((each) => each.id === sessionExerciseId)
     if (to === exerciseIndex) return 'set'
-    return to > exerciseIndex ? 'to-right' : 'to-left'
+    return to > exerciseIndex ? 'next-exercise' : 'previous-exercise'
   }
 
   /** Another Set of this Exercise, chosen by hand. */

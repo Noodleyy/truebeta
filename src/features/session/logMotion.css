@@ -103,3 +103,88 @@
     opacity: 0;
   }
 }
+
+/*
+ * To another Exercise: only what is about the Exercise slides, a little and without a moment where
+ * both are gone. The check button, the holds and the rest of the page stay as they are, so that
+ * nothing flashes.
+ */
+:root[data-motion='full']:is([data-move='next-exercise'], [data-move='previous-exercise']) {
+  --side: 1;
+
+  &[data-move='previous-exercise'] {
+    --side: -1;
+  }
+
+  main header h1 {
+    view-transition-name: log-title;
+  }
+
+  [data-log='dose'] {
+    view-transition-name: log-dose;
+  }
+
+  [data-log='ring'] {
+    view-transition-name: log-ring;
+  }
+
+  [data-log='extras'] {
+    view-transition-name: log-extras;
+  }
+
+  [data-log='value'] {
+    view-transition-name: log-value;
+  }
+
+  [data-log='sets'] {
+    view-transition-name: log-sets;
+  }
+
+  [data-log='check'] {
+    view-transition-name: log-check;
+  }
+
+  &::view-transition-group(*) {
+    animation-duration: 300ms;
+    animation-timing-function: var(--ease-calm);
+  }
+
+  &::view-transition-old(*) {
+    animation: exercise-out 200ms var(--ease-calm) both;
+  }
+
+  &::view-transition-new(*) {
+    animation: exercise-in 300ms var(--ease-calm) both;
+  }
+
+  &::view-transition-old(root),
+  &::view-transition-old(log-check),
+  &::view-transition-old(log-ring) {
+    display: none;
+  }
+
+  &::view-transition-new(root),
+  &::view-transition-new(log-check),
+  &::view-transition-new(log-ring) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  &::view-transition-new(log-ring):only-child {
+    animation: log-grow-in 416ms var(--ease-spring) both;
+  }
+}
+
+@keyframes exercise-out {
+  to {
+    translate: calc(var(--side) * -1.5rem) 0;
+    opacity: 0;
+  }
+}
+
+@keyframes exercise-in {
+  from {
+    translate: calc(var(--side) * 1.5rem) 0;
+    opacity: 0;
+  }
+}

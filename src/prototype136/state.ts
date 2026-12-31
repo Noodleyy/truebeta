@@ -67,12 +67,16 @@ interface State {
 
 const storeKey = 'prototype-136'
 const fresh = (): State => ({
-  variant: { find: 'A', choose: 'A', home: 'A', adjust: 'A' },
+  variant: { find: 'A', choose: 'A', home: 'B', adjust: 'B' },
   plans: [],
   tags: {},
   finished: [],
 })
 let state: State = { ...fresh(), ...(JSON.parse(localStorage.getItem(storeKey) ?? '{}') as object) }
+if (!localStorage.getItem('prototype-136-round-2')) {
+  localStorage.setItem('prototype-136-round-2', 'yes')
+  state = { ...state, variant: { ...state.variant, home: 'B', adjust: 'B' } }
+}
 for (const part of Object.keys(variants) as Part[]) {
   const asked = new URLSearchParams(location.search).get(part)?.toUpperCase()
   if (asked && asked in variants[part])

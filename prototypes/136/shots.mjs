@@ -87,6 +87,7 @@ shot(
   { m },
 )
 shot('history', 'week2', '', lnk('History'))
+shot('summary-long', 'after', '', undefined, { m: { width: 390, height: 664 } })
 let i = 0
 await Promise.all(
   Array.from({ length: 10 }, async () => {
