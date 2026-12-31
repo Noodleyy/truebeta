@@ -74,6 +74,10 @@ _Avoid_: Stopwatch, countdown
 The sound, with a vibration where possible, that tells the athlete that a Rest timer or Hold timer has reached a point; off until the athlete turns it on.
 _Avoid_: Alarm, notification, alert
 
+**Progress hint**:
+A suggestion to make an Exercise harder or easier, based on its latest Sessions; it never changes anything by itself.
+_Avoid_: Progression, advice, recommendation
+
 ### Appearance
 
 **Palette**:
