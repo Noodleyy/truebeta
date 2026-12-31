@@ -6,7 +6,8 @@ import { isLive } from './live.ts'
 import type { Prescription, Range, Routine } from './routines.ts'
 import type { Session, SessionExercise } from './sessions.ts'
 
-const isDone = ({ sets }: SessionExercise) => sets.some((set) => set !== null)
+/** Whether something of it was logged. */
+export const isDone = ({ sets }: SessionExercise) => sets.some((set) => set !== null)
 
 const sameRange = (a: Range | undefined, b: Range | undefined) =>
   a?.min === b?.min && a?.max === b?.max
@@ -34,7 +35,7 @@ interface Found {
 }
 
 /** The Sessions that started before `before` and did something of these, the latest first. */
-function found(
+function sessionsWith(
   sessions: Session[],
   asked: (session: Session, exercise: SessionExercise) => boolean,
   before: number,
@@ -50,7 +51,7 @@ function found(
 }
 
 /** Without the Sessions of a Deload week, unless there is nothing else. */
-function counted(all: Found[]): SessionExercise[][] {
+function withoutDeload(all: Found[]): SessionExercise[][] {
   const usual = all.filter(({ session }) => !session.deload)
   return (usual.length > 0 ? usual : all).map(({ exercises }) => exercises)
 }
@@ -66,7 +67,7 @@ export function earlierSessions(
   before = Infinity,
 ): Found[] {
   const asked = (session: Session, each: SessionExercise) => isOf(session, each, exerciseId, range)
-  return found(sessions, asked, before).filter(({ session }) => !session.deload)
+  return sessionsWith(sessions, asked, before).filter(({ session }) => !session.deload)
 }
 
 /** The one at the same turn if it was done, otherwise the last one that was. */
@@ -106,7 +107,7 @@ export function lastTimesOf(sessions: Session[], current: Current): Map<string, 
       const turn = current.exercises
         .filter((each) => asked(current, each))
         .findIndex((each) => each.id === id)
-      const earlier = counted(found(sessions, asked, current.startedAt))
+      const earlier = withoutDeload(sessionsWith(sessions, asked, current.startedAt))
       const last = earlier[0] && paired(earlier[0], turn)
       return [id, { ...(last && { last }), sessions: earlier, turn }]
     }),
@@ -209,26 +210,28 @@ export function startingOn(
   {
     last: { last, turn },
     exercise,
-    prescription,
+    planned,
     sessions,
-    routines,
     startedAt,
   }: {
     last: LastTime
     exercise: Exercise | undefined
-    /** As the Routine has it. Left out for an Exercise added during the Session. */
-    prescription?: Prescription | undefined
+    /**
+     * Its Prescription as the Routine has it, and every Routine, for what the athlete chose. Left
+     * out for an Exercise added during the Session.
+     */
+    planned?: { prescription: Prescription; routines: Routine[] } | undefined
     sessions: Session[]
-    routines: Routine[]
     startedAt: number
   },
 ): SessionExercise {
   const ladder = exercise?.ladder ?? []
+  const prescription = planned?.prescription
   const onLadder = (id: string | undefined) => ladder.find((step) => step.id === id)?.id
-  const planned = (of: Prescription | undefined) => stepEnds(ladder, of?.step)[0]?.id
+  const stepOf = (of: Prescription | undefined) => stepEnds(ladder, of?.step)[0]?.id
 
   const latestOf = (asked: (each: SessionExercise) => boolean) => {
-    const [latest] = counted(found(sessions, (_, each) => asked(each), startedAt))
+    const [latest] = withoutDeload(sessionsWith(sessions, (_, each) => asked(each), startedAt))
     return latest && paired(latest, turn)
   }
   // Only looked at without a last time with this range.
@@ -241,21 +244,21 @@ export function startingOn(
   const anyRange =
     !last && prescription ? latestOf((each) => each.exerciseId === fresh.exerciseId) : undefined
 
-  const chosenStep = prescription
-    ? choices(sessions, routines, prescription, 'stepChosenAt')
-        .map(planned)
+  const chosenStep = planned
+    ? choices(sessions, planned.routines, planned.prescription, 'stepChosenAt')
+        .map(stepOf)
         .find((id) => id)
     : undefined
   const step =
     chosenStep ??
     onLadder(last?.step) ??
     onLadder(samePlace?.step) ??
-    planned(prescription) ??
+    stepOf(prescription) ??
     onLadder(anyRange?.step) ??
     ladder[0]?.id
 
-  const [chosenWeight] = prescription
-    ? choices(sessions, routines, prescription, 'addedWeightChosenAt')
+  const [chosenWeight] = planned
+    ? choices(sessions, planned.routines, planned.prescription, 'addedWeightChosenAt')
     : []
   const before = last ?? samePlace
   // Going without counts too, chosen or done.

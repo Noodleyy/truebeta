@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { db } from './db.ts'
-import { addStep, createExercise, setUsesAddedWeight, type Exercise } from './exercises.ts'
+import {
+  addStep,
+  createExercise,
+  removeStep,
+  setUsesAddedWeight,
+  type Exercise,
+} from './exercises.ts'
 import { exportFileMarker } from './exportFormat.ts'
 import { mergeImportFile, readImportFile } from './importFile.ts'
 import { earlierSessions, suggest } from './lastTime.ts'
@@ -548,5 +554,42 @@ describe('the number without anything to compare with', () => {
     expect(
       suggest({ last, sessions: [[last]], turn: 0 }, {}, { index: 1, measureType: 'reps' }),
     ).toEqual({ value: 8 })
+  })
+})
+
+describe('saving a Routine without choosing another start', () => {
+  it('is not a choice when only the far end of a planned range changes', async () => {
+    const { exercise, step } = await row()
+    const pull = await routine([
+      prescription(exercise, { step: step('Tuck'), addedWeight: range(5) }),
+    ])
+    await train(pull, { step: step('Straddle'), addedWeight: 8 })
+    const stored = (await db.routines.get(pull.id))!
+
+    nextDay()
+    await updateRoutine(pull.id, {
+      ...stored,
+      prescriptions: [
+        {
+          ...stored.prescriptions[0]!,
+          step: { from: step('Tuck'), to: step('Advanced tuck') },
+          addedWeight: range(5, 10),
+        },
+      ],
+    })
+
+    expect(startsWith(await start(pull))).toEqual({ step: step('Straddle'), addedWeight: 8 })
+  })
+
+  it('is not a choice when the editor drops a step that was removed from the ladder', async () => {
+    const { exercise, step } = await row()
+    const planned = { from: step('Tuck'), to: step('Advanced tuck') }
+    const pull = await routine([{ ...prescription(exercise), step: planned }])
+    await train(pull, { step: step('Straddle') })
+    await removeStep(exercise.id, step('Tuck'))
+
+    await change(pull, { step: step('Advanced tuck'), sets: range(4) })
+
+    expect(startsWith(await start(pull)).step).toBe(step('Straddle'))
   })
 })

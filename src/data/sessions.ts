@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import type { MeasureType } from './exercises.ts'
-import { lastTimesOf, startingOn, type LastTime } from './lastTime.ts'
+import { isDone, lastTimesOf, startingOn, type LastTime } from './lastTime.ts'
 import { isLive } from './live.ts'
 import { setsOfWeek } from './plans.ts'
 import { addRecord, changeRecord, deleteRecordIf, type StoredRecord } from './records.ts'
@@ -64,8 +64,6 @@ export interface Session extends StoredRecord {
 
 /** Its Sets without the empty places. */
 export const loggedSets = ({ sets }: SessionExercise) => sets.filter((set) => set !== null)
-
-const isDone = (exercise: SessionExercise) => loggedSets(exercise).length > 0
 
 /** Whether it holds something the athlete put in: a logged Set or a note. */
 export const isFilled = (exercise: SessionExercise) => isDone(exercise) || !!exercise.note?.trim()
@@ -134,7 +132,7 @@ export async function startSession(routine: Routine, planned?: PlannedSession): 
     sets: Array.from({ length: prescription.sets.min }, () => null),
   }))
   const sessions = await db.sessions.toArray()
-  const routines = [...(await db.routines.toArray()), routine]
+  const routines = await db.routines.toArray()
   const last = lastTimesOf(sessions, { startedAt, exercises, prescriptions })
   const known = await db.exercises.bulkGet(exercises.map((each) => each.exerciseId))
   return addRecord(db.sessions, {
@@ -147,9 +145,8 @@ export async function startSession(routine: Routine, planned?: PlannedSession): 
         last: last.get(each.id)!,
         exercise: known[index],
         // As the Routine has it: the Session's copy leaves out what was chosen when.
-        prescription: routine.prescriptions[index],
+        planned: { prescription: routine.prescriptions[index]!, routines },
         sessions,
-        routines,
         startedAt,
       }),
     ),
@@ -191,7 +188,6 @@ async function placeExercise(
     last: last.get(fresh.id) ?? { sessions: [], turn: 0 },
     exercise,
     sessions,
-    routines: [],
     startedAt,
   })
   await changeRecord(db.sessions, sessionId, ({ exercises }) => ({

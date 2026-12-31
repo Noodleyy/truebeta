@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
+import type { Exercise } from './exercises.ts'
+import { stepEnds } from './ladder.ts'
 import { isLive } from './live.ts'
 import { addRecord, changeRecord, type StoredRecord } from './records.ts'
 import type { RoutineColour, RoutineIcon } from './routineLook.ts'
@@ -79,21 +81,19 @@ export function useRoutinesById(): Map<string, Routine> | undefined {
   })
 }
 
-const sameAmount = (a: Range | undefined, b: Range | undefined) =>
-  a?.min === b?.min && a?.max === b?.max
-
-/** The same two steps, in either order: the ladder gives the order. */
-const sameSteps = (a: StepRange | undefined, b: StepRange | undefined) =>
-  (a?.from === b?.from && a?.to === b?.to) || (a?.from === b?.to && a?.to === b?.from)
-
 /**
  * Stamps when the athlete chose each planned step and Added weight, by comparing with what was
- * stored. A Prescription that is new, or whose Exercise was swapped, chooses what is filled in.
- * Taking the planned weight away chooses to go without; without a planned step nothing is chosen.
+ * stored what a Session would start on: the easier step and the lower weight. A Prescription that is
+ * new, or whose Exercise was swapped, chooses what is filled in. Taking the planned weight away
+ * chooses to go without; without a planned step nothing is chosen.
  */
-function stampChoices(prescriptions: Prescription[], stored: Prescription[]): Prescription[] {
+function stampChoices(
+  prescriptions: Prescription[],
+  stored: Prescription[],
+  exercises: (Exercise | undefined)[],
+): Prescription[] {
   const now = Date.now()
-  return prescriptions.map((given) => {
+  return prescriptions.map((given, index) => {
     // Whatever stamps it came with are not the athlete's choices about these values.
     const prescription = { ...given }
     delete prescription.stepChosenAt
@@ -101,10 +101,13 @@ function stampChoices(prescriptions: Prescription[], stored: Prescription[]): Pr
     const before = stored.find(
       (each) => each.id === given.id && each.exerciseId === given.exerciseId,
     )
-    const stepAt = before && sameSteps(before.step, given.step) ? before.stepChosenAt : now
+    // On the ladder as it is now, so that a step that was removed or moved is no change.
+    const startStep = ({ step }: Prescription) => stepEnds(exercises[index]?.ladder, step)[0]?.id
+    const stepKept = before && startStep(before) === startStep(given)
+    const stepAt = stepKept ? before.stepChosenAt : now
     if (given.step && stepAt !== undefined) prescription.stepChosenAt = stepAt
     const weightKept = before
-      ? sameAmount(before.addedWeight, given.addedWeight)
+      ? before.addedWeight?.min === given.addedWeight?.min
       : !given.addedWeight
     const weightAt = weightKept ? before?.addedWeightChosenAt : now
     if (weightAt !== undefined) prescription.addedWeightChosenAt = weightAt
@@ -112,16 +115,18 @@ function stampChoices(prescriptions: Prescription[], stored: Prescription[]): Pr
   })
 }
 
-export function createRoutine(fields: RoutineFields): Promise<Routine> {
-  return addRecord(db.routines, {
-    ...fields,
-    prescriptions: stampChoices(fields.prescriptions, []),
-  })
+const exercisesOf = ({ prescriptions }: RoutineFields) =>
+  db.exercises.bulkGet(prescriptions.map((each) => each.exerciseId))
+
+export async function createRoutine(fields: RoutineFields): Promise<Routine> {
+  const prescriptions = stampChoices(fields.prescriptions, [], await exercisesOf(fields))
+  return addRecord(db.routines, { ...fields, prescriptions })
 }
 
-export function updateRoutine(id: string, fields: RoutineFields): Promise<void> {
-  return changeRecord(db.routines, id, ({ prescriptions }) => ({
+export async function updateRoutine(id: string, fields: RoutineFields): Promise<void> {
+  const exercises = await exercisesOf(fields)
+  await changeRecord(db.routines, id, ({ prescriptions }) => ({
     ...fields,
-    prescriptions: stampChoices(fields.prescriptions, prescriptions),
+    prescriptions: stampChoices(fields.prescriptions, prescriptions, exercises),
   }))
 }
