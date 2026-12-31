@@ -111,7 +111,7 @@ export const exportFileV3Schema = v.strictObject({
 })
 
 const weekNumber = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
-const workoutKind = v.picklist(['skill', 'hypertrophy'])
+const routineKind = v.picklist(['skill', 'hypertrophy'])
 
 const exerciseV4 = v.strictObject({
   ...exercise.entries,
@@ -121,7 +121,7 @@ const exerciseV4 = v.strictObject({
 // Only a Routine's: a Session's copy of a Prescription keeps the fields of version 1.
 const routinePrescriptionV4 = v.strictObject({
   ...prescription.entries,
-  laterSets: v.exactOptional(v.array(range)),
+  laterSets: v.exactOptional(v.array(v.nullable(range))),
   category: v.exactOptional(name),
   progressHint: v.exactOptional(v.picklist(['nearTop', 'everySet', 'off'])),
   stepChosenAt: v.exactOptional(time),
@@ -147,8 +147,8 @@ const plan = v.strictObject({
   builtIn: name,
   name,
   weeks: weekNumber,
-  routines: v.array(v.strictObject({ routineId: id, kind: workoutKind })),
-  restRules: v.array(v.strictObject({ after: workoutKind, before: workoutKind, fullDays: count })),
+  routines: v.array(v.strictObject({ routineId: id, kind: routineKind })),
+  restRules: v.array(v.strictObject({ after: routineKind, before: routineKind, fullDays: count })),
   archived: v.exactOptional(v.boolean()),
 })
 

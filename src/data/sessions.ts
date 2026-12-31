@@ -34,10 +34,15 @@ export interface SessionExercise {
  * A Session's own copy of a Prescription, with the Sets of its week. What only the Routine needs is
  * not in it (ADR 0004).
  */
-type SessionPrescription = Omit<
-  Prescription,
-  'laterSets' | 'category' | 'progressHint' | 'stepChosenAt' | 'addedWeightChosenAt'
->
+type SessionPrescription = Omit<Prescription, (typeof routineOnly)[number]>
+
+const routineOnly = [
+  'laterSets',
+  'category',
+  'progressHint',
+  'stepChosenAt',
+  'addedWeightChosenAt',
+] as const satisfies (keyof Prescription)[]
 
 export interface Session extends StoredRecord {
   startedAt: number
@@ -177,18 +182,14 @@ function copyPrescription(
 ): SessionPrescription {
   const copy = structuredClone(prescription)
   if (cycle) copy.sets = { ...setsOfWeek(prescription, cycle.week, cycle.deload) }
-  delete copy.laterSets
-  delete copy.category
-  delete copy.progressHint
-  delete copy.stepChosenAt
-  delete copy.addedWeightChosenAt
+  for (const field of routineOnly) delete copy[field]
   return copy
 }
 
 /** Starts from a copy of the Routine's Prescriptions (ADR 0004). */
-export async function startSession(routine: Routine, plan?: PlannedSession): Promise<Session> {
+export async function startSession(routine: Routine, planned?: PlannedSession): Promise<Session> {
   const startedAt = Date.now()
-  const prescriptions = routine.prescriptions.map((each) => copyPrescription(each, plan?.cycle))
+  const prescriptions = routine.prescriptions.map((each) => copyPrescription(each, planned?.cycle))
   const exercises: SessionExercise[] = prescriptions.map((prescription) => ({
     id: crypto.randomUUID(),
     exerciseId: prescription.exerciseId,
@@ -205,7 +206,7 @@ export async function startSession(routine: Routine, plan?: PlannedSession): Pro
     exercises: exercises.map((each, index) =>
       prefill(each, last.get(each.id), known[index], prescriptions[index]),
     ),
-    ...(plan && { planId: plan.planId, ...plan.cycle }),
+    ...(planned && { planId: planned.planId, ...planned.cycle }),
   })
 }
 

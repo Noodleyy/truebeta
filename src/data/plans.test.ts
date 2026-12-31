@@ -39,7 +39,14 @@ describe('changing the Sets of a week', () => {
     expect(withSetsOfWeek(prescription(), 1, four)).toEqual(prescription({ sets: four }))
   })
 
-  it('changes a later week and no other, with the weeks before it as they were', () => {
+  it('leaves the weeks before it left out, so that they still follow week 1', () => {
+    const changed = withSetsOfWeek(withSetsOfWeek(prescription(), 6, four), 1, one)
+
+    expect([2, 5].map((week) => setsOfWeek(changed, week, false))).toEqual([one, one])
+    expect(setsOfWeek(changed, 6, true)).toEqual(four)
+  })
+
+  it('changes a later week and no other', () => {
     const changed = withSetsOfWeek(prescription(), 3, four)
 
     expect([1, 2, 3, 4].map((week) => setsOfWeek(changed, week, false))).toEqual([

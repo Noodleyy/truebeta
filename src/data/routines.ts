@@ -31,9 +31,9 @@ export interface Prescription {
   step?: StepRange
   /**
    * The Sets of weeks 2 and later, the first of these being week 2. `sets` is week 1. Read them with
-   * `setsOfWeek`, which knows what a week that is left out means.
+   * `setsOfWeek`, which knows what a week means that is left out: `null`, or past the end.
    */
-  laterSets?: Range[]
+  laterSets?: (Range | null)[]
   /** The category of the Built-in plan that the Exercise was chosen for. */
   category?: string
   /** How strict the Progress hint is, or off. Left out means near the top. */

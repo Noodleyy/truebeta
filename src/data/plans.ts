@@ -3,21 +3,21 @@
 import type { StoredRecord } from './records.ts'
 import type { Prescription, Range } from './routines.ts'
 
-/** Whether a Routine of a Plan is a skill workout or a hypertrophy workout. */
-type WorkoutKind = 'skill' | 'hypertrophy'
+/** Whether a Routine of a Plan is for skill or for hypertrophy. */
+type RoutineKind = 'skill' | 'hypertrophy'
 
 interface PlanRoutine {
   routineId: string
-  kind: WorkoutKind
+  kind: RoutineKind
 }
 
 /**
- * After a workout of the kind `after`, one of the kind `before` is ready once this many full days
- * have passed: with 0, from the next day. A pair without a rule needs no rest.
+ * After training a Routine of the kind `after`, one of the kind `before` is ready once this many full
+ * days have passed: with 0, from the next day. A pair without a rule needs no rest.
  */
 interface RestRule {
-  after: WorkoutKind
-  before: WorkoutKind
+  after: RoutineKind
+  before: RoutineKind
   fullDays: number
 }
 
@@ -62,7 +62,7 @@ export function setsOfWeek(prescription: Prescription, week: number, deload: boo
 
 /**
  * The Prescription with other Sets in one week. A change of week 1 also reaches the later weeks that
- * are left out. A later week that is stored writes out the weeks before it, as in week 1.
+ * are left out, and the weeks before a later week that is changed stay left out.
  */
 export function withSetsOfWeek(
   prescription: Prescription,
@@ -71,7 +71,7 @@ export function withSetsOfWeek(
 ): Prescription {
   if (week === 1) return { ...prescription, sets }
   const laterSets = [...(prescription.laterSets ?? [])]
-  while (laterSets.length < week - 2) laterSets.push(prescription.sets)
+  while (laterSets.length < week - 2) laterSets.push(null)
   laterSets[week - 2] = sets
   return { ...prescription, laterSets }
 }
