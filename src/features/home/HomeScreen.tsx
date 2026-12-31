@@ -29,6 +29,7 @@ import { startPlanned, usePrototype } from '../../prototype136/state.ts'
 import { Subheading } from '../../domain-ui/Screen.tsx'
 import { WeekRow } from './WeekRow.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { RoutineHint } from '../../prototype138/Elsewhere.tsx'
 
 export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const navigate = useNavigate()
@@ -183,6 +184,7 @@ function RoutineRow({
               </span>
             </>
           )}
+          <RoutineHint routine={routine} />
         </span>
       </ListLink>
       <IconButton name={`Start ${routine.name}`} Icon={Play} variant="routine" onClick={onStart} />

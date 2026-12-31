@@ -41,6 +41,7 @@ import type { Finished, FromSummary } from './position.ts'
 import { AfterSession } from '../../prototype136/Home.tsx'
 import { PlanName } from '../../prototype136/bits.tsx'
 import { startPlanned } from '../../prototype136/state.ts'
+import { NextTime } from '../../prototype138/Elsewhere.tsx'
 import { Card } from '../../ui/Card.tsx'
 
 export function SummaryScreen({ id }: { id: string }) {
@@ -220,6 +221,7 @@ function Summary({
           {list('Not logged', notLogged)}
         </>
       )}
+      {finished && <NextTime session={session} />}
       <TextArea
         label="Note"
         value={note}

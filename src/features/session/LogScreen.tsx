@@ -46,6 +46,9 @@ import { useSessionId } from './useSessionId.ts'
 import { DeloadLine } from '../../prototype136/bits.tsx'
 import { usePrototype } from '../../prototype136/state.ts'
 import { ValueEntry } from './ValueEntry.tsx'
+import { Accepted, ButtonReason, CardHint, QuestionHint } from '../../prototype138/LogHint.tsx'
+import { kgName } from '../../prototype138/rules.ts'
+import { useHintRules, useHints } from '../../prototype138/state.ts'
 
 export function LogScreen() {
   useBusy()
@@ -105,6 +108,8 @@ function SessionLogger({
   const navigate = useNavigate()
   const { from, back } = useFromSummary(session.id)
   const inDeload = usePrototype().tags[session.id]?.deload
+  const hints = useHints()
+  const rules = useHintRules()
   const { position, setPosition, selectedSet, focusSetAt } = useLogPosition(session, from)
   // A changed number, until it is confirmed. It belongs to one place only.
   // With it, the time the Hold timer measured past its target, until it is used.
@@ -160,7 +165,7 @@ function SessionLogger({
         onRemoved(undefined)
     },
   })
-  if (!exercise || !lastByExercise) return null
+  if (!exercise || !lastByExercise || !rules) return null
 
   const header = {
     title: exercise.name,
@@ -175,12 +180,34 @@ function SessionLogger({
   const logged = current.sets[position.set]
   const measureType = logged?.measureType ?? exercise.measureType
   const label = measureTypes[measureType].label
-  const { value: suggested, hint } = suggest(
-    last.sets,
+  // PROTOTYPE: last time is that with the same range, the number that on the same step and weight.
+  const entries = prescription && rules.entries(exercise.id, prescription.amount, session.startedAt)
+  const uses = entries?.flatMap((each) => each.uses.map(({ done }) => done))
+  const lastDone = entries?.[0]?.uses.at(-1)?.done
+  const stepNow = current.step ?? exercise.ladder?.[0]?.id
+  const weightNow = current.addedWeight ?? 0
+  const alike = uses?.find((each) => each.step === stepNow && (each.addedWeight ?? 0) === weightNow)
+  const { value: suggested } = suggest(
+    entries ? (alike?.sets ?? []) : last.sets,
     position.set,
     measureType,
     prescription?.amount,
   )
+  const { hint } = suggest(entries ? (lastDone?.sets ?? []) : last.sets, position.set, measureType)
+  const lastOn = lastDone && [
+    lastDone.step !== stepNow && exercise.ladder?.find((each) => each.id === lastDone.step)?.name,
+    (lastDone.addedWeight ?? 0) !== weightNow && kgName(lastDone.addedWeight ?? 0),
+  ]
+  const untouched = current.sets.every((each) => each === null)
+  const sameAsLast = lastDone?.step === stepNow && (lastDone?.addedWeight ?? 0) === weightNow
+  const progress =
+    prescription && untouched && sameAsLast && !inDeload && !hints.putOff[current.id]
+      ? rules.hint(prescription, session.startedAt)
+      : undefined
+  const accepted = untouched && !sameAsLast ? hints.accepted[current.id] : undefined
+  const way = hints.variant.log
+  const hintProps = { sessionId: session.id, current, resting, tight: makeRoom }
+  const asking = way === 'C' && progress !== undefined
   // Only a suggestion: it is not data until it is confirmed.
   const suggestion =
     logged?.value ?? (inDeload ? (prescription?.amount.min ?? suggested) : suggested)
@@ -304,11 +331,13 @@ function SessionLogger({
 
   return (
     <Screen {...header}>
-      <LogShortcuts
-        onStep={(by) => changeDraft(stepped(value, suggestion, by))}
-        onSet={stepSet}
-        onLog={() => void confirm()}
-      />
+      {!asking && (
+        <LogShortcuts
+          onStep={(by) => changeDraft(stepped(value, suggestion, by))}
+          onSet={stepSet}
+          onLog={() => void confirm()}
+        />
+      )}
       <RemovedMessage
         sessionId={session.id}
         removed={removed}
@@ -332,96 +361,111 @@ function SessionLogger({
         exercise={exercise}
         lastTime={hint}
         lastRpe={last.rpe}
+        lastOn={lastOn?.filter(Boolean).join(' · ')}
         measureType={measureType}
         compact={makeRoom}
       />
       <RestTimerRing timer={rest} onClose={() => logButton.current?.focus()} />
-      {/* Outside the form: its sheets have forms of their own. */}
-      <ExerciseExtras
-        sessionId={session.id}
-        current={current}
-        exercise={exercise}
-        step={step}
-        resting={resting}
-        checkButton={logButton}
-      />
-
-      <form
-        id={formId}
-        // The empty box keeps the free height as it was with the check button inside.
-        className="flex flex-1 flex-col items-center justify-between gap-4 after:-mt-4"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault()
-          void confirm()
-        }}
-      >
-        <ValueEntry
-          label={label}
-          text={text}
-          value={value}
-          suggestion={suggestion}
-          onChange={changeDraft}
-          compact={resting}
-          holdBeside={makeRoom}
-          holdButtonRef={holdTimer.startButton}
-          holdTimer={
-            measureType === 'seconds'
-              ? {
-                  onStart: startHold,
-                  measured,
-                  onUseMeasured: () => {
-                    setDraft({ place, text: String(measured) })
-                    logButton.current?.focus()
-                  },
-                }
-              : undefined
-          }
-        />
-        {value === undefined && <Alert>Enter a whole number, at least 1.</Alert>}
-
-        <SetList
-          sessionExerciseId={current.id}
-          sets={current.sets}
-          selected={position.set}
-          selectedRef={selectedSet}
-          onSelect={chooseSet}
-          onAdd={() => void addSet()}
-        />
-
-        {error && <Alert>{error}</Alert>}
-      </form>
-      {/* Outside the form: inside it, it could not stick above the start of the form. */}
-      <div
-        data-log="check"
-        // The margins take back the padding, which keeps what scrolls under it apart.
-        className="sticky bottom-(--tab-bar-height) z-10 -my-2 flex items-center gap-2 bg-surface py-2 lg:static lg:z-auto lg:my-0 lg:bg-transparent lg:py-0"
-      >
-        {logged && (
-          <IconButton
-            name={`Take back set ${position.set + 1}`}
-            Icon={Eraser}
-            variant="quiet"
-            onClick={() => void takeBack()}
+      {way === 'A' && progress && (
+        <CardHint {...hintProps} hint={progress} checkButton={logButton} />
+      )}
+      {accepted && !makeRoom && <Accepted {...hintProps} hint={accepted} checkButton={logButton} />}
+      {asking && progress && (
+        <QuestionHint {...hintProps} hint={progress} checkButton={logButton} />
+      )}
+      {!asking && (
+        <>
+          {/* Outside the form: its sheets have forms of their own. */}
+          <ExerciseExtras
+            hint={way === 'B' ? progress : undefined}
+            accepted={makeRoom ? accepted : undefined}
+            sessionId={session.id}
+            current={current}
+            exercise={exercise}
+            step={step}
+            resting={resting}
+            checkButton={logButton}
           />
-        )}
-        {/* Alone in its box, so that its shape stays when the button beside it comes and goes. */}
-        <div className="flex flex-1">
-          <IconButton
-            ref={logButton}
-            {...shortcutTarget('log')}
-            type="submit"
-            form={formId}
-            name="Log set"
-            Icon={Check}
-            variant="routine"
-            shape="wide"
-            className={clsx('flex-1', !resting && 'min-h-16')}
-            // Not `disabled`: it stays focusable, so that it can be found and explained.
-            aria-disabled={value === undefined}
-          />
-        </div>
-      </div>
+          {way === 'B' && progress && !resting && <ButtonReason hint={progress} />}
+
+          <form
+            id={formId}
+            // The empty box keeps the free height as it was with the check button inside.
+            className="flex flex-1 flex-col items-center justify-between gap-4 after:-mt-4"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              void confirm()
+            }}
+          >
+            <ValueEntry
+              label={label}
+              text={text}
+              value={value}
+              suggestion={suggestion}
+              onChange={changeDraft}
+              compact={resting}
+              holdBeside={makeRoom}
+              holdButtonRef={holdTimer.startButton}
+              holdTimer={
+                measureType === 'seconds'
+                  ? {
+                      onStart: startHold,
+                      measured,
+                      onUseMeasured: () => {
+                        setDraft({ place, text: String(measured) })
+                        logButton.current?.focus()
+                      },
+                    }
+                  : undefined
+              }
+            />
+            {value === undefined && <Alert>Enter a whole number, at least 1.</Alert>}
+
+            <SetList
+              sessionExerciseId={current.id}
+              sets={current.sets}
+              selected={position.set}
+              selectedRef={selectedSet}
+              onSelect={chooseSet}
+              onAdd={() => void addSet()}
+            />
+
+            {error && <Alert>{error}</Alert>}
+          </form>
+          {/* Outside the form: inside it, it could not stick above the start of the form. */}
+          <div
+            data-log="check"
+            // The margins take back the padding, which keeps what scrolls under it apart.
+            className="sticky bottom-(--tab-bar-height) z-10 -my-2 flex items-center gap-2 bg-surface py-2 lg:static lg:z-auto lg:my-0 lg:bg-transparent lg:py-0"
+          >
+            {logged && (
+              <IconButton
+                name={`Take back set ${position.set + 1}`}
+                Icon={Eraser}
+                variant="quiet"
+                onClick={() => void takeBack()}
+              />
+            )}
+            {/* Alone in its box, so that its shape stays when the button beside it comes and goes. */}
+            <div className="flex flex-1">
+              <IconButton
+                ref={logButton}
+                {...shortcutTarget('log')}
+                type="submit"
+                form={formId}
+                name="Log set"
+                Icon={Check}
+                variant="routine"
+                shape="wide"
+                className={clsx('flex-1', !resting && 'min-h-16')}
+                // Not `disabled`: it stays focusable, so that it can be found and explained.
+                aria-disabled={value === undefined}
+              />
+            </div>
+          </div>
+        </>
+      )}
       {hold && <HoldTimer startedAt={hold.startedAt} target={hold.target} onStop={stopHold} />}
     </Screen>
   )

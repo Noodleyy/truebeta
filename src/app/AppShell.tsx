@@ -9,7 +9,7 @@ import { Sidebar } from './Sidebar.tsx'
 import { TabBar } from './TabBar.tsx'
 import { useDesktop } from '../ui/useDesktop.ts'
 import { clsx } from 'clsx'
-import { PrototypeBar } from '../prototype136/PrototypeBar.tsx'
+import { PrototypeBar } from '../prototype138/PrototypeBar.tsx'
 
 /**
  * One centred column with the tabs at the bottom. From 1024 px a sidebar and a wide surface in one

@@ -142,6 +142,7 @@ export default defineConfig(({ mode }) => {
           'src/test/**',
           // PROTOTYPE, on this branch only.
           'src/prototype136/**',
+          'src/prototype138/**',
         ],
         // The file is what CI puts in its job summary.
         reporter: ['text', 'text-summary', ['text-summary', { file: 'summary.txt' }]],

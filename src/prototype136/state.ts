@@ -65,7 +65,7 @@ interface State {
   message?: { text: string; undo?: Plan[] } | undefined
 }
 
-const storeKey = 'prototype-136'
+const storeKey = 'prototype-138-plans'
 const fresh = (): State => ({
   variant: { find: 'A', choose: 'A', home: 'B', adjust: 'B' },
   plans: [],
@@ -369,7 +369,7 @@ export async function currentChoices(planId: string): Promise<Choices> {
   return choices
 }
 
-const stamp = (at = Date.now()) => ({ createdAt: at, updatedAt: at, deletedAt: null })
+export const stamp = (at = Date.now()) => ({ createdAt: at, updatedAt: at, deletedAt: null })
 
 export async function addPlan(key: Key, choices: Choices): Promise<Plan> {
   const built = builtIns[key]
@@ -453,7 +453,7 @@ export async function addPlan(key: Key, choices: Choices): Promise<Plan> {
 
 /* The test data */
 
-const own = (
+export const own = (
   id: string,
   name: string,
   measureType: 'reps' | 'seconds',
@@ -475,7 +475,7 @@ const dose = (exerciseId: string, sets: number, min: number, max = min): Prescri
   rest: { min: 90, max: 90 },
 })
 
-async function reset(withOwn = true) {
+export async function reset(withOwn = true) {
   await Promise.all([db.exercises.clear(), db.routines.clear(), db.sessions.clear()])
   views = []
   const { variant } = state
@@ -512,7 +512,13 @@ async function reset(withOwn = true) {
 }
 
 /** Every workout up to a point in the Cycle. `ago`: how many days ago the last ones were, latest first. */
-async function train(plan: Plan, week: number, doneInWeek: number, ago: number[], better = false) {
+export async function train(
+  plan: Plan,
+  week: number,
+  doneInWeek: number,
+  ago: number[],
+  better = false,
+) {
   const routines = (await db.routines.bulkGet(plan.routineIds)) as Routine[]
   const all = [
     ...Array.from({ length: week - 1 }, (_, w) => routines.map((r) => [w + 1, r] as const)).flat(),
@@ -575,7 +581,8 @@ async function train(plan: Plan, week: number, doneInWeek: number, ago: number[]
   }
   return last
 }
-const added = async (key: Key = 'hypertrophy', choices = firstChoices()) => addPlan(key, choices)
+export const added = async (key: Key = 'hypertrophy', choices = firstChoices()) =>
+  addPlan(key, choices)
 
 export const situations: Record<
   string,

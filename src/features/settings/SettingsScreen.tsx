@@ -41,6 +41,7 @@ import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
 import { AboutText } from './AboutText.tsx'
 import { useOfflineReady } from './useOfflineReady.ts'
 import { Card } from '../../ui/Card.tsx'
+import { HintSwitch } from '../../prototype138/Setting.tsx'
 import { cardClass } from '../../ui/cardClass.ts'
 
 export function SettingsScreen({ installSetting }: { installSetting: ReactNode }) {
@@ -74,6 +75,7 @@ export function SettingsScreen({ installSetting }: { installSetting: ReactNode }
       </Card>
       <Appearance />
       <TimerSignals />
+      <HintSwitch />
       {!desktop && version}
     </Screen>
   )

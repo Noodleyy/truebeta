@@ -26,6 +26,7 @@ import {
   WeekPath,
   Wide,
 } from './bits.tsx'
+import { ExerciseHint } from '../prototype138/Elsewhere.tsx'
 import { builtIns, otherKey } from './plans.ts'
 import {
   changePlan,
@@ -187,6 +188,7 @@ function NextLarge({ view, onStart }: { view: View; onStart: Start }) {
                     <span className="text-muted">
                       {describeDose({ ...p, sets: { min: n, max: n } }, e)}
                     </span>
+                    {!view.deload && <ExerciseHint prescription={p} />}
                   </li>
                 )
               )

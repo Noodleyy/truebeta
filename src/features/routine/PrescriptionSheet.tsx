@@ -1,3 +1,4 @@
+import { HintSetting, WeightStep } from '../../prototype138/Setting.tsx'
 import { SetsPerWeek, WeekSets } from '../../prototype136/bits.tsx'
 import { ArrowLeftRight, Check, Footprints, Pencil, Trash2 } from 'lucide-react'
 import {
@@ -194,6 +195,7 @@ export function PrescriptionSheet({
         <RangeSteppers label="sets" range={sets} onChange={setSets} />
       )}
       <RangeSteppers label={unit} range={amount} onChange={setAmount} />
+      <HintSetting prescription={prescription} exercise={exercise} amount={amount} />
       {ladder.length > 0 && (
         <RangeFieldset
           legend="Progression step"
@@ -212,6 +214,7 @@ export function PrescriptionSheet({
           onChange={setAddedWeightText}
         />
       )}
+      {usesAddedWeight && <WeightStep exercise={exercise} />}
       <AmountRange
         legend="Rest (s)"
         label="rest"

@@ -9,6 +9,7 @@ import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
 import { describeValues } from '../../domain-ui/measureTypes.ts'
 import { TrendLine } from './TrendLine.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { ProgressHint } from '../../prototype138/Elsewhere.tsx'
 
 export function ProgressScreen({
   markedId,
@@ -55,6 +56,7 @@ export function ProgressScreen({
                     <span className="text-muted">
                       {describeValues([results.at(-1)!.value], exercise.measureType)}
                     </span>
+                    <ProgressHint exerciseId={exercise.id} />
                   </span>
                   <TrendLine
                     runs={stepRuns(results).map((run) => run.map((result) => result.value))}

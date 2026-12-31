@@ -23,6 +23,7 @@ import { useSave } from '../../ui/useSave.ts'
 import { finishedState, placeIn, type FromSummary, type Position } from './position.ts'
 import type { RemovedExercise } from './RemovedMessage.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { ExerciseHint } from '../../prototype138/Elsewhere.tsx'
 
 /**
  * All Exercises of the Session, to jump, add, swap, remove and finish: behind a button, from
@@ -220,6 +221,11 @@ function ExerciseList({
                     <Check aria-hidden className="size-4" />
                   )}
                 </span>
+                {logged === 0 && (
+                  <ExerciseHint
+                    prescription={session.prescriptions.find((p) => p.id === each.prescriptionId)}
+                  />
+                )}
               </ListRow>
               <IconButton
                 name={`Swap ${name}`}

@@ -18,6 +18,7 @@ import { putAwayState } from '../../domain-ui/usePutAway.ts'
 import { useSave } from '../../ui/useSave.ts'
 import type { ResultsProps } from './ProgressChart.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { ProgressHint } from '../../prototype138/Elsewhere.tsx'
 
 const ProgressChart = lazy(() =>
   // Without a connection the rest of the screen must keep working.
@@ -67,6 +68,7 @@ function ProgressOf({ exercise, results, best }: ExerciseProgress) {
       }
     >
       {error && <Alert>{error}</Alert>}
+      <ProgressHint exerciseId={exercise.id} large />
       <div className="flex items-center justify-between gap-2">
         <p className="flex flex-col">
           <span className="break-words text-muted">

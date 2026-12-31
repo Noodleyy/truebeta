@@ -11,6 +11,7 @@ export function PlannedDose({
   exercise,
   lastTime,
   lastRpe,
+  lastOn,
   measureType,
   compact,
 }: {
@@ -18,6 +19,8 @@ export function PlannedDose({
   exercise: Exercise
   lastTime: number | undefined
   lastRpe: number | undefined
+  /** The step or weight of last time, when that is another one. */
+  lastOn?: string | undefined
   measureType: MeasureType
   /** On one line, to give the Rest timer room. */
   compact: boolean
@@ -37,6 +40,7 @@ export function PlannedDose({
         <p>
           {[
             `Last time: ${describeValues([lastTime], measureType)}`,
+            lastOn,
             lastRpe !== undefined && describeRpe(lastRpe),
           ]
             .filter(Boolean)
