@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0](https://github.com/Noodleyy/truebeta/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* add a Shared Routine to my routines ([#121](https://github.com/Noodleyy/truebeta/issues/121)) ([8660c24](https://github.com/Noodleyy/truebeta/commit/8660c24e15aa11a675081003a3c38ef8451770b3))
+* let the card for sharing spread from its button ([#125](https://github.com/Noodleyy/truebeta/issues/125)) ([ad03155](https://github.com/Noodleyy/truebeta/commit/ad031555ad6f5e5aa76ec8983f5183409287415c))
+* make a Share link and see the Shared Routine ([#119](https://github.com/Noodleyy/truebeta/issues/119)) ([f77c618](https://github.com/Noodleyy/truebeta/commit/f77c618f889dbf2c77a93fa8429ad767f304d43f))
+* open a Share link from a newer version ([#122](https://github.com/Noodleyy/truebeta/issues/122)) ([b744b5c](https://github.com/Noodleyy/truebeta/commit/b744b5cd7b68c238a487603f1ae729f51cdc6f14))
+* paste a shared routine from "New routine" ([#123](https://github.com/Noodleyy/truebeta/issues/123)) ([40dddc9](https://github.com/Noodleyy/truebeta/commit/40dddc9c50b65daa18b29fb654d09d5078a138aa))
+* receive a Routine on an iPhone or iPad ([#126](https://github.com/Noodleyy/truebeta/issues/126)) ([8c2c3f6](https://github.com/Noodleyy/truebeta/commit/8c2c3f61462ec624ea7b61246a9bb58a9aa30aac))
+* send a Share link with the share menu, and say when sharing is not possible ([#120](https://github.com/Noodleyy/truebeta/issues/120)) ([1504a58](https://github.com/Noodleyy/truebeta/commit/1504a582cdec0335c8aab1a20feb653818691cbd))
+* short addresses for dev, three previews and a prototype site ([#100](https://github.com/Noodleyy/truebeta/issues/100)) ([7039f02](https://github.com/Noodleyy/truebeta/commit/7039f022df2027e73b424239b1258abe288e0834))
+* use the Exercises the receiver already has ([#124](https://github.com/Noodleyy/truebeta/issues/124)) ([877d065](https://github.com/Noodleyy/truebeta/commit/877d06526ecb5a5c439ccfa04fbb4744f4da1f9f))
+
 ## [0.5.0](https://github.com/Noodleyy/truebeta/compare/v0.4.0...v0.5.0) (2026-12-29)
 
 
