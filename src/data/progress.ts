@@ -1,6 +1,7 @@
 import { useExercises, type Exercise, type ProgressionStep } from './exercises.ts'
 import type { Range } from './routines.ts'
-import { loggedSets, rangeOf, useSessions, type Session, type SessionExercise } from './sessions.ts'
+import { rangeOf } from './lastTime.ts'
+import { loggedSets, useSessions, type Session, type SessionExercise } from './sessions.ts'
 
 /** What one Session achieved for an Exercise on one Progression step. */
 export interface SessionResult {
