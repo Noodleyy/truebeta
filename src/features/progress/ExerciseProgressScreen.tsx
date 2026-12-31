@@ -8,16 +8,21 @@ import {
   useProgress,
   type ExerciseProgress,
 } from '../../data/progress.ts'
+import type { Range } from '../../data/routines.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
+import { FilterChoices } from '../../ui/FilterChoices.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { describeValues, measureTypes } from '../../domain-ui/measureTypes.ts'
+import { describeAmount } from '../../domain-ui/dose.ts'
 import { sessionDate } from '../../domain-ui/describeSession.ts'
 import { putAwayState } from '../../domain-ui/usePutAway.ts'
 import { useSave } from '../../ui/useSave.ts'
 import type { ResultsProps } from './ProgressChart.tsx'
 import { Card } from '../../ui/Card.tsx'
+
+const allRanges = 'All'
 
 const ProgressChart = lazy(() =>
   // Without a connection the rest of the screen must keep working.
@@ -36,9 +41,14 @@ export function ExerciseProgressScreen({ id }: { id: string }) {
   return <ProgressOf {...shown} />
 }
 
-function ProgressOf({ exercise, results, best }: ExerciseProgress) {
+function ProgressOf({ exercise, ranges, ...all }: ExerciseProgress) {
   const [asTable, setAsTable] = useState(false)
+  const [chosen, setChosen] = useState(allRanges)
   const { name, measureType } = exercise
+  const rangeLabel = (range: Range) => describeAmount(range, measureType)
+  // A range that is gone, after a Session was deleted or changed, gives way to all of them.
+  const ofRange = ranges.find(({ range }) => rangeLabel(range) === chosen)
+  const { results, best } = ofRange ?? all
   const label = `${name}, best Set per Session`
   const weighted = hasAddedWeight(results)
   const unit = measureTypes[measureType].label
@@ -80,6 +90,14 @@ function ProgressOf({ exercise, results, best }: ExerciseProgress) {
           onClick={() => setAsTable(!asTable)}
         />
       </div>
+      {ranges.length > 0 && (
+        <FilterChoices
+          legend="Range"
+          choices={[allRanges, ...ranges.map(({ range }) => rangeLabel(range))]}
+          value={ofRange ? chosen : allRanges}
+          onChange={setChosen}
+        />
+      )}
       {asTable ? (
         <ResultsTable label={label} results={results} measureType={measureType} />
       ) : (
@@ -136,6 +154,7 @@ function ResultsTable({ label, results, measureType }: ResultsProps) {
             <tr key={result.sessionId} className="border-t border-edge">
               <th scope="row" className="px-3 py-2 text-left font-normal">
                 {sessionDate(result)}
+                {result.deload && <span className="block text-muted">Deload week</span>}
               </th>
               {stepped && <td className="px-3 py-2 break-words">{result.step?.name ?? '–'}</td>}
               <td className="px-3 py-2 text-right font-bold">{result.value}</td>

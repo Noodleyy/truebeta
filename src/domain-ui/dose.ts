@@ -1,9 +1,14 @@
 import type { Exercise } from '../data/exercises.ts'
 import { stepEnds } from '../data/ladder.ts'
 import type { Prescription, Range } from '../data/routines.ts'
-import { measureTypes } from './measureTypes.ts'
+import { measureTypes, unitOf } from './measureTypes.ts'
 
 export const describeRange = ({ min, max }: Range) => (min === max ? `${min}` : `${min}–${max}`)
+
+/** A planned amount, such as "8–12 reps" or "10 s". */
+export function describeAmount(amount: Range, measureType: Exercise['measureType']) {
+  return `${describeRange(amount)}${unitOf(measureType)}`
+}
 
 /** Such as "3–4 × 6–8" or "3 × 10 s · Tuck–Straddle". */
 export function describeDose(

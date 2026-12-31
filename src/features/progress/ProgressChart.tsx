@@ -41,6 +41,8 @@ export interface ResultsProps {
 
 type Shows = 'value' | 'addedWeight'
 
+const openDot = { fill: 'var(--color-card)', stroke: 'var(--color-accent)', strokeWidth: 2 }
+
 /** What a step name takes on the narrowest phone, as a share of the width of the plot. */
 const nameShare = (name: string) => (name.length * 7.5 + 8) / 270
 const nameRows = 3
@@ -81,7 +83,8 @@ function placeNames(runs: SessionResult[][], first: number, last: number): StepN
 
 /** A result as a point of the line: which stretch it is in, and how high it goes. */
 interface Point extends SessionResult {
-  run: number
+  /** Left out for a Deload week, which is in none. */
+  run: number | undefined
   height: number
 }
 
@@ -99,11 +102,15 @@ export default function ProgressChart({
   const first = results[0]!.startedAt
   const last = results.at(-1)!.startedAt
   const oneDay = axisDate.format(first) === axisDate.format(last)
-  const runs = stepRuns(results)
-  const points: Point[] = runs.flatMap((run, index) =>
+  // A planned dip: the line and the names of the steps pass a Deload week by.
+  const runs = stepRuns(results.filter((result) => !result.deload))
+  const runOf = new Map(runs.flatMap((run, index) => run.map((result) => [result, index])))
+  const points: Point[] = results.map((result) => ({
+    ...result,
+    run: runOf.get(result),
     // Without Added weight nothing was added: 0 kg.
-    run.map((result) => ({ ...result, run: index, height: result[shows] ?? 0 })),
-  )
+    height: result[shows] ?? 0,
+  }))
   const names = placeNames(runs, first, last)
   const rows = Math.max(0, ...names.map(({ row }) => row + 1))
 
@@ -169,11 +176,22 @@ export default function ProgressChart({
               dataKey={(point: Point) => (point.run === index ? point.height : null)}
               stroke="var(--color-accent)"
               strokeWidth={2}
+              // Over the Deload weeks within the stretch.
+              connectNulls
               dot={{ r: 4, fill: 'var(--color-accent)' }}
               activeDot={{ r: 6, fill: 'var(--color-accent)', stroke: 'var(--color-card)' }}
               isAnimationActive={false}
             />
           ))}
+          {results.some((result) => result.deload) && (
+            <Line
+              dataKey={(point: Point) => (point.deload ? point.height : null)}
+              stroke="none"
+              dot={{ r: 4, ...openDot }}
+              activeDot={{ r: 6, ...openDot }}
+              isAnimationActive={false}
+            />
+          )}
         </LineChart>
       </ResponsiveContainer>
     </Card>
@@ -197,6 +215,7 @@ function ResultTooltip({
           : describeAddedWeight(point.height)}
       </span>
       {point.step && <span>{point.step.name}</span>}
+      {point.deload && <span>Deload week</span>}
       <span className="text-muted">{sessionDate(point)}</span>
     </p>
   )
