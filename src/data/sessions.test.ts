@@ -7,11 +7,11 @@ import {
   deleteSession,
   lastTimes,
   logSet,
-  rangeOf,
   setAddedWeight,
   startSession,
   swapSessionExercise,
 } from './sessions.ts'
+import { rangeOf } from './lastTime.ts'
 import type { Prescription, Routine } from './routines.ts'
 import type { Session } from './sessions.ts'
 
@@ -42,7 +42,7 @@ async function session(day: number, exercises: [exerciseId: string, reps: number
 /** The reps of last time, per Exercise of the Session. */
 async function reps(of: Awaited<ReturnType<typeof session>>) {
   const last = await lastTimes(of)
-  return of.exercises.map((each) => last.get(each.id)!.sets.map((set) => set?.value))
+  return of.exercises.map((each) => (last.get(each.id)!.last?.sets ?? []).map((set) => set?.value))
 }
 
 describe('last time', () => {

@@ -3,6 +3,7 @@ import { clsx } from 'clsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
+import { suggest } from '../../data/lastTime.ts'
 import { restAfter, startedBy, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
 import { useRoutinesById } from '../../data/routines.ts'
@@ -38,7 +39,7 @@ import { isTakenBack, RemovedMessage, type Removed } from './RemovedMessage.tsx'
 import { SessionProgress } from './SessionProgress.tsx'
 import { SetList } from './SetList.tsx'
 import { shortcutTarget } from './shortcutTarget.ts'
-import { stepped, suggest } from './suggestion.ts'
+import { stepped } from './stepped.ts'
 import { useFromSummary } from './useFromSummary.ts'
 import { useHoldTimer } from './useHoldTimer.ts'
 import { useLogPosition } from './useLogPosition.ts'
@@ -172,16 +173,17 @@ function SessionLogger({
   const logged = current.sets[position.set]
   const measureType = logged?.measureType ?? exercise.measureType
   const label = measureTypes[measureType].label
-  const { value: suggested, hint } = suggest(
-    last.sets,
-    position.set,
-    measureType,
-    prescription?.amount,
-  )
-  // Only a suggestion: it is not data until it is confirmed.
-  const suggestion = logged?.value ?? suggested
   // Without one yet, the ladder was made after the Session started: it starts at the first step.
   const step = current.step ?? exercise.ladder?.[0]?.id
+  const on = { step, addedWeight: current.addedWeight }
+  const { value: suggested, hint } = suggest(last, on, {
+    index: position.set,
+    measureType,
+    amount: prescription?.amount,
+    deload: session.deload,
+  })
+  // Only a suggestion: it is not data until it is confirmed.
+  const suggestion = logged?.value ?? suggested ?? measureTypes[measureType].defaultAmount
   const place = `${current.id}:${position.set}`
   const text = draft?.place === place ? draft.text : String(suggestion)
   const value = toValue(text)
@@ -322,7 +324,8 @@ function SessionLogger({
         prescription={prescription}
         exercise={exercise}
         lastTime={hint}
-        lastRpe={last.rpe}
+        last={last.last}
+        on={on}
         measureType={measureType}
         compact={makeRoom}
       />
