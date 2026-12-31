@@ -66,12 +66,16 @@ function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercise
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]))
 
   const shownWeek = useRef<HTMLButtonElement>(null)
-  /** The button that was pressed goes, so the focus moves to the week. */
-  const choose = (write: () => Promise<unknown>) =>
+  /**
+   * The button that was pressed goes, so the focus moves to the week. That week is shown before the
+   * write, so that the page does not jump when the Cycle changes.
+   */
+  const choose = (next: number, write: () => Promise<unknown>) => {
+    setChosen(next)
     void save(async () => {
       await write()
-      setChosen(undefined)
     }).then((saved) => saved && shownWeek.current?.focus())
+  }
 
   return (
     <Screen title={plan.name} back={paths.home()}>
@@ -92,7 +96,7 @@ function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercise
           <WideButton
             name="Go to this week"
             Icon={CalendarSync}
-            onClick={() => choose(() => goToWeek(running.cycle.id, week))}
+            onClick={() => choose(week, () => goToWeek(running.cycle.id, week))}
           />
         )}
       </div>
@@ -121,20 +125,20 @@ function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercise
           }
         />
       ))}
-      {!running && (
-        <WideButton
-          name="Start cycle"
-          Icon={Play}
-          variant="primary"
-          onClick={() => choose(() => startCycle(plan.id))}
-        />
-      )}
       {builtIn && (
         <Disclosure summary="How this plan works">
           <div className="border-t border-edge p-4">
             <PlanText builtIn={builtIn} />
           </div>
         </Disclosure>
+      )}
+      {!running && (
+        <WideButton
+          name="Start cycle"
+          Icon={Play}
+          variant="primary"
+          onClick={() => choose(1, () => startCycle(plan.id))}
+        />
       )}
       {running &&
         (running.deload ? (
@@ -153,7 +157,7 @@ function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercise
             name="Stop cycle"
             Icon={CircleStop}
             variant="quiet"
-            onClick={() => choose(() => stopCycle(running.cycle.id))}
+            onClick={() => choose(week, () => stopCycle(running.cycle.id))}
           />
         ))}
     </Screen>

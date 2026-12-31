@@ -91,7 +91,7 @@ describe('the page of a Plan', () => {
     await user.click(screen.getByRole('button', { name: 'Go to this week' }))
 
     expect(await screen.findByText('You are here')).toBeTruthy()
-    expect(document.activeElement).toBe(week('Week 5, this week'))
+    await waitFor(() => expect(document.activeElement).toBe(week('Week 5, this week')))
     const state = await currentWeek(plan.id)
     expect([state!.week, state!.done.size]).toEqual([5, 0])
   })
@@ -108,10 +108,12 @@ describe('the page of a Plan', () => {
     expect(screen.queryByText('You are here')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Go to this week' })).toBeNull()
     expect(await storedEnds()).toEqual(['stopped'])
+    // The page stays at the week it showed.
+    await waitFor(() => expect(document.activeElement).toBe(week('Week 3')))
 
     await user.click(startButton)
 
-    expect(await screen.findByRole('button', { name: 'Week 1, this week' })).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(week('Week 1, this week')))
     expect((await currentWeek(plan.id))!.week).toBe(1)
   })
 
