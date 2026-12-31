@@ -103,6 +103,8 @@ describe('a Plan on Home', () => {
   ])('offers to start a Cycle when it was %s', async (_, arrange) => {
     setClock(at(4))
     await arrange((await hypertrophy()).id)
+    // Later, so that the new Cycle is the one started last.
+    vi.setSystemTime(at(5))
     const { user } = renderApp()
     const plan = within(await group())
 
