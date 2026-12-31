@@ -5,6 +5,12 @@ import { measureTypes } from './measureTypes.ts'
 
 export const describeRange = ({ min, max }: Range) => (min === max ? `${min}` : `${min}–${max}`)
 
+/** A planned amount, such as "8–12 reps" or "10 s". */
+export function describeAmount(amount: Range, measureType: Exercise['measureType']) {
+  const { suffix, label } = measureTypes[measureType]
+  return `${describeRange(amount)}${suffix || ` ${label.toLowerCase()}`}`
+}
+
 /** Such as "3–4 × 6–8" or "3 × 10 s · Tuck–Straddle". */
 export function describeDose(
   { sets, amount, step }: Prescription,
