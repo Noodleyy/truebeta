@@ -1,6 +1,6 @@
 # Whole-record merge and strict export versions
 
-The export file is one plain JSON file with every record, tombstones included, and an integer `formatVersion` of its own. Importing merges by `id`: the record with the newest `updatedAt` wins as a whole, where a record is a complete Exercise, Routine or Session. Every format change raises `formatVersion`, even a new optional field, and an app refuses unknown fields and newer versions, because an older app would otherwise drop data without telling anyone. Exported files live outside our control, so every version ever released must stay importable. The details are in `docs/export-format.md`.
+The export file is one plain JSON file with every record, tombstones included, and an integer `formatVersion` of its own. Importing merges by `id`: the record with the newest `updatedAt` wins as a whole, where a record is a complete Exercise, Routine, Session, Plan or Cycle (the last two since `formatVersion` 4, ADR 0009). Every format change raises `formatVersion`, even a new optional field, and an app refuses unknown fields and newer versions, because an older app would otherwise drop data without telling anyone. Exported files live outside our control, so every version ever released must stay importable. The details are in `docs/export-format.md`.
 
 ## Considered Options
 

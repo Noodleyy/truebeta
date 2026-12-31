@@ -1,4 +1,4 @@
-// The Export file's format (docs/export-format.md): version 3, and versions 1 and 2 to upgrade
+// The Export file's format (docs/export-format.md): version 4, and versions 1 to 3 to upgrade
 // from. Any change to what is accepted here is a new version with its own schema. Strict: an unknown
 // field is an error.
 import * as v from 'valibot'
@@ -104,10 +104,71 @@ export const exportFileV2Schema = v.strictObject({
   sessions: v.array(session),
 })
 
-export const exportFileSchema = v.strictObject({
+export const exportFileV3Schema = v.strictObject({
   ...exportFileV2Schema.entries,
   formatVersion: v.literal(3),
   exercises: v.array(exercise),
+})
+
+const weekNumber = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+const workoutKind = v.picklist(['skill', 'hypertrophy'])
+
+const exerciseV4 = v.strictObject({
+  ...exercise.entries,
+  weightIncrement: v.exactOptional(v.pipe(v.number(), v.finite(), v.gtValue(0))),
+})
+
+// Only a Routine's: a Session's copy of a Prescription keeps the fields of version 1.
+const routinePrescriptionV4 = v.strictObject({
+  ...prescription.entries,
+  laterSets: v.exactOptional(v.array(range)),
+  category: v.exactOptional(name),
+  progressHint: v.exactOptional(v.picklist(['nearTop', 'everySet', 'off'])),
+  stepChosenAt: v.exactOptional(time),
+  addedWeightChosenAt: v.exactOptional(time),
+})
+
+const routineV4 = v.strictObject({
+  ...routine.entries,
+  prescriptions: v.array(routinePrescriptionV4),
+})
+
+const sessionV4 = v.strictObject({
+  ...session.entries,
+  planId: v.exactOptional(id),
+  cycleId: v.exactOptional(id),
+  week: v.exactOptional(weekNumber),
+  deload: v.exactOptional(v.boolean()),
+  weekChoiceId: v.exactOptional(id),
+})
+
+const plan = v.strictObject({
+  ...storedRecord,
+  builtIn: name,
+  name,
+  weeks: weekNumber,
+  routines: v.array(v.strictObject({ routineId: id, kind: workoutKind })),
+  restRules: v.array(v.strictObject({ after: workoutKind, before: workoutKind, fullDays: count })),
+  archived: v.exactOptional(v.boolean()),
+})
+
+const cycle = v.strictObject({
+  ...storedRecord,
+  planId: id,
+  choice: v.strictObject({ id, week: weekNumber, at: time }),
+  wentOnAt: v.exactOptional(time),
+  ended: v.exactOptional(v.picklist(['stopped', 'finished'])),
+  adviceAnswered: v.exactOptional(v.boolean()),
+})
+
+export const exportFileSchema = v.strictObject({
+  ...exportFileV3Schema.entries,
+  formatVersion: v.literal(4),
+  exercises: v.array(exerciseV4),
+  routines: v.array(routineV4),
+  sessions: v.array(sessionV4),
+  plans: v.array(plan),
+  cycles: v.array(cycle),
 })
 
 export type ExportFile = v.InferOutput<typeof exportFileSchema>

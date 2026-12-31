@@ -1,0 +1,281 @@
+{
+  "format": "truebeta-export",
+  "formatVersion": 4,
+  "exportedAt": 1798700000000,
+  "appVersion": "0.7.0",
+  "exercises": [
+    {
+      "id": "0b9a3f0e-1c1e-4a58-9d55-3a0f6f0a1a01",
+      "createdAt": 1797000000000,
+      "updatedAt": 1797600000000,
+      "deletedAt": null,
+      "name": "Front lever hold",
+      "measureType": "seconds",
+      "noAddedWeight": true,
+      "ladder": [
+        {
+          "id": "5d2c6b8a-7f10-4c3e-9b61-2f4a1d9e0b01",
+          "name": "Tuck"
+        },
+        {
+          "id": "5d2c6b8a-7f10-4c3e-9b61-2f4a1d9e0b02",
+          "name": "Straddle"
+        }
+      ]
+    },
+    {
+      "id": "0b9a3f0e-1c1e-4a58-9d55-3a0f6f0a1a02",
+      "createdAt": 1797000000100,
+      "updatedAt": 1797700000000,
+      "deletedAt": null,
+      "name": "Weighted pull-up",
+      "measureType": "reps",
+      "archived": true,
+      "weightIncrement": 1.25
+    },
+    {
+      "id": "0b9a3f0e-1c1e-4a58-9d55-3a0f6f0a1a03",
+      "createdAt": 1797000000200,
+      "updatedAt": 1797000050000,
+      "deletedAt": 1797000050000,
+      "name": "Tailor's pose",
+      "measureType": "seconds",
+      "ladder": []
+    }
+  ],
+  "routines": [
+    {
+      "id": "1c8b4e1f-2d2f-4b69-8e66-4b1a7a1b2b01",
+      "createdAt": 1797000001000,
+      "updatedAt": 1797600001000,
+      "deletedAt": null,
+      "name": "Lever day",
+      "icon": "strength",
+      "colour": 1,
+      "prescriptions": [
+        {
+          "id": "2d7c5f2a-3e3a-4c7a-7f77-5c2b8b2c3c01",
+          "exerciseId": "0b9a3f0e-1c1e-4a58-9d55-3a0f6f0a1a01",
+          "sets": {
+            "min": 3,
+            "max": 4
+          },
+          "amount": {
+            "min": 8,
+            "max": 10
+          },
+          "rest": {
+            "min": 90,
+            "max": 120
+          },
+          "step": {
+            "from": "5d2c6b8a-7f10-4c3e-9b61-2f4a1d9e0b01",
+            "to": "5d2c6b8a-7f10-4c3e-9b61-2f4a1d9e0b02"
+          },
+          "laterSets": [
+            {
+              "min": 4,
+              "max": 4
+            },
+            {
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "category": "unsupported-static",
+          "progressHint": "everySet",
+          "stepChosenAt": 1797500000000
+        },
+        {
+          "id": "2d7c5f2a-3e3a-4c7a-7f77-5c2b8b2c3c02",
+          "exerciseId": "0b9a3f0e-1c1e-4a58-9d55-3a0f6f0a1a02",
+          "sets": {
+            "min": 3,
+            "max": 3
+          },
+          "amount": {
+            "min": 5,
+            "max": 5
+          },
+          "addedWeight": {
+            "min": 7.5,
+            "max": 10
+          },
+          "tempo": "3010",
+          "progressHint": "off",
+          "addedWeightChosenAt": 1797550000000
+        }
+      ]
+    },
+    {
+      "id": "1c8b4e1f-2d2f-4b69-8e66-4b1a7a1b2b02",
+      "createdAt": 1797000001100,
+      "updatedAt": 1797500000000,
+      "deletedAt": null,
+      "name": "Old warm-up",
+      "icon": "flexibility",
+      "colour": 3,
+      "prescriptions": [],
+      "archived": true
+    },
+    {
+      "id": "1c8b4e1f-2d2f-4b69-8e66-4b1a7a1b2b03",
+      "createdAt": 1797000001200,
+      "updatedAt": 1797000002000,
+      "deletedAt": 1797000002000,
+      "name": "Mistake",
+      "icon": "power",
+      "colour": 6,
+      "prescriptions": []
+    }
+  ],
+  "sessions": [
+    {
+      "id": "3e6d6a3b-4f4b-4d8b-6a88-6d3c9c3d4d01",
+      "createdAt": 1797600000000,
+      "updatedAt": 1797600900000,
+      "deletedAt": null,
+      "startedAt": 1797600000000,
+      "note": "Felt strong",
+      "routineId": "1c8b4e1f-2d2f-4b69-8e66-4b1a7a1b2b01",
+      "prescriptions": [
+        {
+          "id": "2d7c5f2a-3e3a-4c7a-7f77-5c2b8b2c3c02",
+          "exerciseId": "0b9a3f0e-1c1e-4a58-9d55-3a0f6f0a1a02",
+          "sets": {
+            "min": 3,
+            "max": 3
+          },
+          "amount": {
+            "min": 5,
+            "max": 5
+          }
+        }
+      ],
+      "exercises": [
+        {
+          "id": "4f5e7b4c-5a5c-4e9c-5b99-7e4dad4e5e01",
+          "exerciseId": "0b9a3f0e-1c1e-4a58-9d55-3a0f6f0a1a02",
+          "prescriptionId": "2d7c5f2a-3e3a-4c7a-7f77-5c2b8b2c3c02",
+          "sets": [
+            {
+              "measureType": "reps",
+              "value": 5
+            },
+            null
+          ],
+          "addedWeight": 7.5,
+          "rpe": 7,
+          "note": "Slow on the way down"
+        },
+        {
+          "id": "4f5e7b4c-5a5c-4e9c-5b99-7e4dad4e5e02",
+          "exerciseId": "0b9a3f0e-1c1e-4a58-9d55-3a0f6f0a1a01",
+          "sets": [
+            {
+              "measureType": "seconds",
+              "value": 9
+            }
+          ],
+          "step": "5d2c6b8a-7f10-4c3e-9b61-2f4a1d9e0b01",
+          "rpe": 10
+        }
+      ],
+      "planId": "5a1b2c3d-0000-4000-8000-000000000001",
+      "cycleId": "6b2c3d4e-0000-4000-8000-000000000001",
+      "week": 2,
+      "deload": false,
+      "weekChoiceId": "7c3d4e5f-0000-4000-8000-000000000002"
+    },
+    {
+      "id": "3e6d6a3b-4f4b-4d8b-6a88-6d3c9c3d4d02",
+      "createdAt": 1797700000000,
+      "updatedAt": 1797700100000,
+      "deletedAt": 1797700100000,
+      "startedAt": 1797700000000,
+      "note": "",
+      "routineId": null,
+      "prescriptions": [],
+      "exercises": []
+    }
+  ],
+  "plans": [
+    {
+      "id": "5a1b2c3d-0000-4000-8000-000000000001",
+      "createdAt": 1797000001000,
+      "updatedAt": 1797600001000,
+      "deletedAt": null,
+      "builtIn": "front-lever-hypertrophy",
+      "name": "Front lever hypertrophy",
+      "weeks": 3,
+      "routines": [
+        {
+          "routineId": "1c8b4e1f-2d2f-4b69-8e66-4b1a7a1b2b01",
+          "kind": "skill"
+        },
+        {
+          "routineId": "1c8b4e1f-2d2f-4b69-8e66-4b1a7a1b2b02",
+          "kind": "hypertrophy"
+        }
+      ],
+      "restRules": [
+        {
+          "after": "skill",
+          "before": "skill",
+          "fullDays": 1
+        },
+        {
+          "after": "hypertrophy",
+          "before": "skill",
+          "fullDays": 0
+        }
+      ]
+    },
+    {
+      "id": "5a1b2c3d-0000-4000-8000-000000000002",
+      "createdAt": 1797000001300,
+      "updatedAt": 1797000003000,
+      "deletedAt": 1797000003000,
+      "builtIn": "front-lever-skill",
+      "name": "Front lever skill",
+      "weeks": 5,
+      "routines": [
+        {
+          "routineId": "1c8b4e1f-2d2f-4b69-8e66-4b1a7a1b2b03",
+          "kind": "skill"
+        }
+      ],
+      "restRules": [],
+      "archived": true
+    }
+  ],
+  "cycles": [
+    {
+      "id": "6b2c3d4e-0000-4000-8000-000000000001",
+      "createdAt": 1797000001000,
+      "updatedAt": 1797600000000,
+      "deletedAt": null,
+      "planId": "5a1b2c3d-0000-4000-8000-000000000001",
+      "choice": {
+        "id": "7c3d4e5f-0000-4000-8000-000000000002",
+        "week": 2,
+        "at": 1797500000000
+      },
+      "wentOnAt": 1797550000000
+    },
+    {
+      "id": "6b2c3d4e-0000-4000-8000-000000000002",
+      "createdAt": 1796000000000,
+      "updatedAt": 1796900000000,
+      "deletedAt": null,
+      "planId": "5a1b2c3d-0000-4000-8000-000000000001",
+      "choice": {
+        "id": "7c3d4e5f-0000-4000-8000-000000000001",
+        "week": 1,
+        "at": 1796000000000
+      },
+      "ended": "finished",
+      "adviceAnswered": true
+    }
+  ]
+}

@@ -151,6 +151,46 @@ describe('A Share link', () => {
     expect(shared.prescriptions[0]!.step).toEqual({ from: rung, to: rung })
   })
 
+  it('stays version 1 with every new field, and holds the Sets of week 1 only', async () => {
+    const sent = routine({
+      prescriptions: [
+        {
+          id: 'p',
+          exerciseId: 'Pull-up',
+          sets: { min: 2, max: 2 },
+          amount: { min: 8, max: 12 },
+          laterSets: [{ min: 3, max: 3 }],
+          category: 'vertical-pull',
+          progressHint: 'off',
+          stepChosenAt: 1,
+          addedWeightChosenAt: 2,
+        },
+      ],
+    })
+
+    const { url } = await makeShareLink(
+      address,
+      sent,
+      [exercise('Pull-up', { weightIncrement: 1.25 })],
+      7,
+      today,
+    )
+    const read = await readShareLink(codeOf(url))
+
+    expect(codeOf(url).startsWith('1-')).toBe(true)
+    expect(read).toEqual({
+      shared: {
+        name: 'Pull day',
+        icon: 'power',
+        colour: 3,
+        exercises: [{ id: 'e0', name: 'Pull-up', measureType: 'reps' }],
+        prescriptions: [
+          { id: 'p0', exerciseId: 'e0', sets: { min: 2, max: 2 }, amount: { min: 8, max: 12 } },
+        ],
+      },
+    })
+  })
+
   it('leaves a step out that is no longer on the ladder', async () => {
     const shared = await thereAndBack(
       routine({

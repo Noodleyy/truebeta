@@ -7,10 +7,12 @@ import {
   exportFileSchema,
   exportFileV1Schema,
   exportFileV2Schema,
+  exportFileV3Schema,
   type ExportFile,
 } from './exportFormat.ts'
 import { formatDay } from './formatDay.ts'
 import { isLive } from './live.ts'
+import type { Plan } from './plans.ts'
 import type { StoredRecord } from './records.ts'
 import type { Routine } from './routines.ts'
 import { isKept, type Session } from './sessions.ts'
@@ -35,12 +37,23 @@ const olderVersions: OlderVersion[] = [
   { schema: exportFileV1Schema, upgrade: (file) => ({ ...file, formatVersion: 2 }) },
   // Version 3 added that an Exercise does not use Added weight: left out, it does.
   { schema: exportFileV2Schema, upgrade: (file) => ({ ...file, formatVersion: 3 }) },
+  // Version 4 added Plans, Cycles and fields that may all be left out: an older file has no Plans.
+  {
+    schema: exportFileV3Schema,
+    upgrade: (file) => ({ ...file, formatVersion: 4, plans: [], cycles: [] }),
+  },
 ]
 
 const isObject = (value: unknown): value is Unchecked =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const kinds = { exercises: 'Exercise', routines: 'Routine', sessions: 'Session' } as const
+const kinds = {
+  exercises: 'Exercise',
+  routines: 'Routine',
+  sessions: 'Session',
+  plans: 'Plan',
+  cycles: 'Cycle',
+} as const
 
 /** How the athlete knows a record, also one that is not valid. */
 function recordName(kind: keyof typeof kinds, record: unknown, index: number) {
@@ -83,9 +96,12 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** Every record once, and every Exercise that is referred to in the file (maybe as a tombstone). */
-function checkReferences({ exercises, routines, sessions }: ExportFile) {
-  const lists = { exercises, routines, sessions }
+/**
+ * Every record once, and in the file (maybe as a tombstone): every Exercise that is referred to, the
+ * Routines of a Plan and the Plan of a Cycle.
+ */
+function checkReferences({ exercises, routines, sessions, plans, cycles }: ExportFile) {
+  const lists = { exercises, routines, sessions, plans, cycles }
   for (const kind of Object.keys(kinds) as (keyof typeof kinds)[]) {
     const seen = new Set<string>()
     lists[kind].forEach((record, index) => {
@@ -105,6 +121,19 @@ function checkReferences({ exercises, routines, sessions }: ExportFile) {
   })
   sessions.forEach((session, index) => {
     if (missing(usedExerciseIds([], [session]))) fail(recordName('sessions', session, index))
+  })
+
+  const routineIds = new Set(routines.map((routine) => routine.id))
+  plans.forEach((plan, index) => {
+    if (plan.routines.every(({ routineId }) => routineIds.has(routineId))) return
+    const where = recordName('plans', plan, index)
+    throw new ImportError(`${where} uses a Routine that is not in the file.`)
+  })
+  const planIds = new Set(plans.map((plan) => plan.id))
+  cycles.forEach((cycle, index) => {
+    if (planIds.has(cycle.planId)) return
+    const where = recordName('cycles', cycle, index)
+    throw new ImportError(`${where} belongs to a Plan that is not in the file.`)
   })
 }
 
@@ -167,15 +196,17 @@ function recordsAfter<T extends StoredRecord>(local: T[], changes: Map<string, C
   return [...local.filter((record) => !changes.has(record.id)), ...results]
 }
 
-type Records = Pick<ExportFile, 'exercises' | 'routines' | 'sessions'>
+type Records = Pick<ExportFile, keyof typeof kinds>
 
-const noRecords: Records = { exercises: [], routines: [], sessions: [] }
+const noRecords: Records = { exercises: [], routines: [], sessions: [], plans: [], cycles: [] }
 
 /** What importing this file into these records would do. It writes nothing. */
 function planImport(local: Records, file: ExportFile) {
   const exercises = matchById(local.exercises, file.exercises)
   const routines = matchById(local.routines, file.routines)
   const sessions = matchById(local.sessions, file.sessions)
+  const plans = matchById(local.plans, file.plans)
+  const cycles = matchById(local.cycles, file.cycles)
 
   const used = usedExerciseIds(
     recordsAfter(local.routines, routines),
@@ -195,16 +226,22 @@ function planImport(local: Records, file: ExportFile) {
       },
     })
   }
-  return { exercises, routines, sessions }
+  return { exercises, routines, sessions, plans, cycles }
+}
+
+async function readDevice(): Promise<Records> {
+  return {
+    exercises: await db.exercises.toArray(),
+    routines: await db.routines.toArray(),
+    sessions: await db.sessions.toArray(),
+    plans: await db.plans.toArray(),
+    cycles: await db.cycles.toArray(),
+  }
 }
 
 /** It reads only, so it also serves as the preview. */
 async function planMerge(file: ExportFile) {
-  const local = {
-    exercises: await db.exercises.toArray(),
-    routines: await db.routines.toArray(),
-    sessions: await db.sessions.toArray(),
-  }
+  const local = await readDevice()
   return { local, plan: planImport(local, file) }
 }
 
@@ -221,7 +258,8 @@ function holdsAll(file: Records, device: Records) {
 }
 
 /** Whether a Merge adds, changes or deletes something that the athlete can see. */
-function bringsChanges({ exercises, routines, sessions }: ReturnType<typeof planImport>) {
+function bringsChanges(plan: ReturnType<typeof planImport>) {
+  const { exercises, routines, sessions, plans, cycles } = plan
   const brings = <T extends StoredRecord>(
     changes: Map<string, Change<T>>,
     shown: (record: T) => boolean = isLive,
@@ -233,29 +271,46 @@ function bringsChanges({ exercises, routines, sessions }: ReturnType<typeof plan
   return (
     brings(exercises) ||
     brings(routines) ||
-    brings(sessions, (session) => isLive(session) && isKept(session))
+    brings(sessions, (session) => isLive(session) && isKept(session)) ||
+    brings(plans) ||
+    brings(cycles)
   )
+}
+
+function countOf({ local, result }: Change<StoredRecord>): keyof MergeCounts {
+  // A deletion of what the device does not show changes nothing the athlete can see.
+  const hidden = !isLive(result) && !(local && isLive(local))
+  if (result === local || hidden) return 'unchanged'
+  if (!local) return 'new'
+  return isLive(result) ? 'updated' : 'deleted'
+}
+
+/** A Plan and its Cycles count as one: a Plan is updated when only a Cycle of it changes. */
+function countOfPlan(
+  plan: Change<Plan>,
+  cycles: ReturnType<typeof planImport>['cycles'],
+): keyof MergeCounts {
+  const own = countOf(plan)
+  if (own !== 'unchanged' || !isLive(plan.result)) return own
+  const cycleChanged = [...cycles.values()].some(
+    (cycle) => cycle.result.planId === plan.result.id && countOf(cycle) !== 'unchanged',
+  )
+  return cycleChanged ? 'updated' : own
 }
 
 function count(plan: ReturnType<typeof planImport>): MergeCounts {
   const counts: MergeCounts = { new: 0, updated: 0, deleted: 0, unchanged: 0 }
-  const changes: Change<StoredRecord>[] = [
+  const records: Change<StoredRecord>[] = [
     ...plan.exercises.values(),
     ...plan.routines.values(),
     ...plan.sessions.values(),
   ]
-  for (const { local, result } of changes) {
-    // A deletion of what the device does not show changes nothing the athlete can see.
-    const hidden = !isLive(result) && !(local && isLive(local))
-    if (result === local || hidden) counts.unchanged += 1
-    else if (!local) counts.new += 1
-    else if (!isLive(result)) counts.deleted += 1
-    else counts.updated += 1
-  }
+  for (const record of records) counts[countOf(record)] += 1
+  for (const each of plan.plans.values()) counts[countOfPlan(each, plan.cycles)] += 1
   return counts
 }
 
-const tables = () => [db.exercises, db.routines, db.sessions]
+const tables = () => [db.exercises, db.routines, db.sessions, db.plans, db.cycles]
 
 export function previewMerge(file: ExportFile): Promise<MergeCounts> {
   return db.transaction('r', tables(), async () => count((await planMerge(file)).plan))
@@ -272,6 +327,8 @@ export async function mergeImportFile(file: ExportFile): Promise<void> {
       await db.exercises.bulkPut(changed(plan.exercises))
       await db.routines.bulkPut(changed(plan.routines))
       await db.sessions.bulkPut(changed(plan.sessions))
+      await db.plans.bulkPut(changed(plan.plans))
+      await db.cycles.bulkPut(changed(plan.cycles))
       return { nothingElse: holdsAll(file, local), broughtChanges: bringsChanges(plan) }
     }),
   )
@@ -292,6 +349,8 @@ export async function replaceWithImportFile(file: ExportFile): Promise<void> {
       await db.exercises.bulkAdd(changed(plan.exercises))
       await db.routines.bulkAdd(changed(plan.routines))
       await db.sessions.bulkAdd(changed(plan.sessions))
+      await db.plans.bulkAdd(changed(plan.plans))
+      await db.cycles.bulkAdd(changed(plan.cycles))
     }),
   )
   rememberOpenedBackup(file.exportedAt)

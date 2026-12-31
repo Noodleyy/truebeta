@@ -1,15 +1,18 @@
 import * as v from 'valibot'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import sample from '../test/fixtures/export-v3.json' with { type: 'json' }
+import sample from '../test/fixtures/export-v4.json' with { type: 'json' }
 import sampleV1 from '../test/fixtures/export-v1.json' with { type: 'json' }
 import sampleV2 from '../test/fixtures/export-v2.json' with { type: 'json' }
+import sampleV3 from '../test/fixtures/export-v3.json' with { type: 'json' }
 import type { Exercise } from './exercises.ts'
 import {
   exportFileSchema,
   exportFileV1Schema,
   exportFileV2Schema,
+  exportFileV3Schema,
   type ExportFile,
 } from './exportFormat.ts'
+import type { Cycle, Plan } from './plans.ts'
 import type { Routine } from './routines.ts'
 import type { Session } from './sessions.ts'
 
@@ -23,12 +26,14 @@ function accepts(change: (file: typeof sample) => void = () => {}) {
 /** To add what the format does not know. */
 const extra = (record: object) => Object.assign(record, { colourName: 'Orange' })
 
-describe('format version 3', () => {
+describe('format version 4', () => {
   it('describes the records as the app stores them', () => {
     // A field added to a record type fails here: the format then needs a new version.
     expectTypeOf<ExportFile['exercises'][number]>().toEqualTypeOf<Exercise>()
     expectTypeOf<ExportFile['routines'][number]>().toEqualTypeOf<Routine>()
     expectTypeOf<ExportFile['sessions'][number]>().toEqualTypeOf<Session>()
+    expectTypeOf<ExportFile['plans'][number]>().toEqualTypeOf<Plan>()
+    expectTypeOf<ExportFile['cycles'][number]>().toEqualTypeOf<Cycle>()
   })
 
   it('accepts the sample file', () => {
@@ -46,26 +51,33 @@ describe('format version 3', () => {
     ['a Session', (file: typeof sample) => extra(file.sessions[0]!)],
     ['a Session exercise', (file: typeof sample) => extra(file.sessions[0]!.exercises[0]!)],
     ['a Set', (file: typeof sample) => extra(file.sessions[0]!.exercises[0]!.sets[0]!)],
+    ['a Plan', (file: typeof sample) => extra(file.plans[0]!)],
+    ['a Routine of a Plan', (file: typeof sample) => extra(file.plans[0]!.routines[0]!)],
+    ['a rest rule', (file: typeof sample) => extra(file.plans[0]!.restRules[0]!)],
+    ['a Cycle', (file: typeof sample) => extra(file.cycles[0]!)],
+    ['a choice of a week', (file: typeof sample) => extra(file.cycles[0]!.choice)],
   ])('refuses an unknown field in %s', (_, change) => {
     expect(accepts(change)).toBe(false)
   })
 
   it.each(['id', 'createdAt', 'updatedAt', 'deletedAt'])('requires %s on a record', (field) => {
-    for (const kind of ['exercises', 'routines', 'sessions'] as const) {
+    for (const kind of ['exercises', 'routines', 'sessions', 'plans', 'cycles'] as const) {
       expect(accepts((file) => Reflect.deleteProperty(file[kind][0]!, field))).toBe(false)
     }
   })
 
   it.each([
     ['another marker', { format: 'something-else' }],
-    ['another version', { formatVersion: 4 }],
+    ['another version', { formatVersion: 5 }],
     ['a time that is not whole', { exportedAt: 1.5 }],
   ])('refuses %s', (_, changes) => {
     expect(accepts((file) => Object.assign(file, changes))).toBe(false)
   })
 
   it('accepts a file with empty lists', () => {
-    expect(accepts((file) => Object.assign(file, { routines: [], sessions: [] }))).toBe(true)
+    expect(
+      accepts((file) => Object.assign(file, { routines: [], sessions: [], plans: [], cycles: [] })),
+    ).toBe(true)
   })
 })
 
@@ -79,6 +91,36 @@ describe('RPE', () => {
 
   it.each([0, 11, 7.5])('refuses %s', (rpe) => {
     expect(withRpe(rpe)).toBe(false)
+  })
+})
+
+describe('what version 4 added', () => {
+  it.each([0, -2.5])('refuses %s kg to go up or down by', (weightIncrement) => {
+    expect(accepts((file) => Object.assign(file.exercises[1]!, { weightIncrement }))).toBe(false)
+  })
+
+  it('knows no other choice for the Progress hint', () => {
+    const change = (file: typeof sample) =>
+      Object.assign(file.routines[0]!.prescriptions[0]!, { progressHint: 'sometimes' })
+
+    expect(accepts(change)).toBe(false)
+  })
+
+  it('refuses in a Session what only a Routine holds', () => {
+    const change = (file: typeof sample) =>
+      Object.assign(file.sessions[0]!.prescriptions[0]!, { category: 'vertical-pull' })
+
+    expect(accepts(change)).toBe(false)
+  })
+})
+
+describe('format version 3', () => {
+  it('accepts the sample file', () => {
+    expect(v.parse(exportFileV3Schema, sampleV3)).toEqual(sampleV3)
+  })
+
+  it('knows no Plans', () => {
+    expect(v.safeParse(exportFileV3Schema, { ...sampleV3, plans: [] }).success).toBe(false)
   })
 })
 

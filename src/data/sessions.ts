@@ -3,8 +3,9 @@ import { db } from './db.ts'
 import type { Exercise, MeasureType } from './exercises.ts'
 import { stepEnds } from './ladder.ts'
 import { isLive } from './live.ts'
+import { setsOfWeek } from './plans.ts'
 import { addRecord, changeRecord, deleteRecordIf, type StoredRecord } from './records.ts'
-import type { Prescription, Routine } from './routines.ts'
+import type { Prescription, Range, Routine } from './routines.ts'
 
 /** One continuous effort, saying itself what its value counts. */
 export interface LoggedSet {
@@ -29,13 +30,39 @@ export interface SessionExercise {
   note?: string
 }
 
+/**
+ * A Session's own copy of a Prescription, with the Sets of its week. What only the Routine needs is
+ * not in it (ADR 0004).
+ */
+type SessionPrescription = Omit<
+  Prescription,
+  'laterSets' | 'category' | 'progressHint' | 'stepChosenAt' | 'addedWeightChosenAt'
+>
+
 export interface Session extends StoredRecord {
   startedAt: number
   note: string
   /** For display only: no Prescription is read through it (ADR 0004). */
   routineId: string | null
-  prescriptions: Prescription[]
+  prescriptions: SessionPrescription[]
   exercises: SessionExercise[]
+  /** The Plan of its Routine. Left out without one. */
+  planId?: string
+  /** The running Cycle of the Plan. Without one, this and the three below are left out. */
+  cycleId?: string
+  week?: number
+  /** Whether that week was the Deload week. */
+  deload?: boolean
+  /** The id of the choice of a week it was started under. */
+  weekChoiceId?: string
+}
+
+/** The reps or seconds that were planned for it. `undefined` without a Prescription. */
+export function rangeOf(
+  session: Pick<Session, 'prescriptions'>,
+  { prescriptionId }: SessionExercise,
+): Range | undefined {
+  return session.prescriptions.find((each) => each.id === prescriptionId)?.amount
 }
 
 /** Its Sets without the empty places. */
@@ -122,7 +149,7 @@ function prefill(
   fresh: SessionExercise,
   previous: SessionExercise | undefined,
   exercise: Exercise | undefined,
-  prescription?: Prescription,
+  prescription?: SessionPrescription,
 ): SessionExercise {
   const filled = { ...fresh }
   const ladder = exercise?.ladder ?? []
@@ -137,10 +164,31 @@ function prefill(
   return filled
 }
 
+/** The Plan of a Routine and, while it has a running Cycle, the week that a Session belongs to. */
+export interface PlannedSession {
+  planId: string
+  cycle?: { cycleId: string; week: number; deload: boolean; weekChoiceId: string }
+}
+
+/** With the Sets of the week, or those of week 1 without one. */
+function copyPrescription(
+  prescription: Prescription,
+  cycle: PlannedSession['cycle'],
+): SessionPrescription {
+  const copy = structuredClone(prescription)
+  if (cycle) copy.sets = { ...setsOfWeek(prescription, cycle.week, cycle.deload) }
+  delete copy.laterSets
+  delete copy.category
+  delete copy.progressHint
+  delete copy.stepChosenAt
+  delete copy.addedWeightChosenAt
+  return copy
+}
+
 /** Starts from a copy of the Routine's Prescriptions (ADR 0004). */
-export async function startSession(routine: Routine): Promise<Session> {
+export async function startSession(routine: Routine, plan?: PlannedSession): Promise<Session> {
   const startedAt = Date.now()
-  const prescriptions = structuredClone(routine.prescriptions)
+  const prescriptions = routine.prescriptions.map((each) => copyPrescription(each, plan?.cycle))
   const exercises: SessionExercise[] = prescriptions.map((prescription) => ({
     id: crypto.randomUUID(),
     exerciseId: prescription.exerciseId,
@@ -157,6 +205,7 @@ export async function startSession(routine: Routine): Promise<Session> {
     exercises: exercises.map((each, index) =>
       prefill(each, last.get(each.id), known[index], prescriptions[index]),
     ),
+    ...(plan && { planId: plan.planId, ...plan.cycle }),
   })
 }
 

@@ -1,5 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// eslint-disable-next-line no-restricted-imports -- no screen or function stores a Plan yet
+import { db } from '../../data/db.ts'
 import {
   deleteSession,
   discardIfEmpty,
@@ -8,6 +10,7 @@ import {
 } from '../../data/sessions.ts'
 import { rememberFinishedSession } from '../../data/install.ts'
 import sample from '../../test/fixtures/export-v1.json' with { type: 'json' }
+import sampleV4 from '../../test/fixtures/export-v4.json' with { type: 'json' }
 import { renderApp } from '../../test/renderApp.tsx'
 
 const day = 24 * 60 * 60 * 1000
@@ -195,6 +198,19 @@ describe('the backup notice after a backup', () => {
 })
 
 describe('what counts as a change', () => {
+  it.each(['plans', 'cycles'] as const)('counts a change to one of the %s', async (kind) => {
+    fakeStorage()
+    fakeDownloads()
+    await logASession()
+    const record = { ...sampleV4[kind][0]!, createdAt: start, updatedAt: start }
+    await db.table(kind).add(record)
+    await backUpOn(1)
+    goTo(2)
+    await db.table(kind).update(record.id, { updatedAt: Date.now() })
+
+    expect(await noticeOn(20)).toBe(true)
+  })
+
   it('leaves out a Session that was started and left empty', async () => {
     fakeStorage()
     fakeDownloads()

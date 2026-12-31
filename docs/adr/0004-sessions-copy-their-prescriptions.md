@@ -6,4 +6,5 @@ When a Session is started from a Routine, it stores its own copy of the Prescrip
 
 - The data is duplicated on purpose: the same Prescription appears in the Routine and in every Session started from it. The amount is small.
 - A Session may keep the id of the Routine it was started from, for display and filtering only. Nothing is read through that id, and it may point to an Archived or deleted Routine.
+- Since v0.7 there is a cycle model (ADR 0009): a Prescription can have other Sets in each week of a Plan. The copy holds the Sets of the week the Session was started in, and not those of the other weeks, the category, the choice for the Progress hint, or when a step or Added weight was chosen. The Session stores its Plan, Cycle and week beside the copy, for working out the week, and nothing is read through them.
 - Session exercises point to their Exercise by id. Exercises that are used are therefore archived, never deleted, so these references always resolve.

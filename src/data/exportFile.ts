@@ -6,10 +6,12 @@ import { exportFileMarker, type ExportFile } from './exportFormat.ts'
 
 /** Everything, tombstones included, read in one go so that the records agree with each other. */
 function readEverything() {
-  return db.transaction('r', [db.exercises, db.routines, db.sessions], async () => ({
+  return db.transaction('r', db.tables, async () => ({
     exercises: await db.exercises.toArray(),
     routines: await db.routines.toArray(),
     sessions: await db.sessions.toArray(),
+    plans: await db.plans.toArray(),
+    cycles: await db.cycles.toArray(),
   }))
 }
 
@@ -39,7 +41,7 @@ async function saveExportFile(): Promise<number> {
   const exportedAt = Date.now()
   const file: ExportFile = {
     format: exportFileMarker,
-    formatVersion: 3,
+    formatVersion: 4,
     exportedAt,
     appVersion: __APP_VERSION__,
     ...records,

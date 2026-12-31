@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import sample from '../test/fixtures/export-v1.json' with { type: 'json' }
 import sampleV2 from '../test/fixtures/export-v2.json' with { type: 'json' }
 import sampleV3 from '../test/fixtures/export-v3.json' with { type: 'json' }
+import sampleV4 from '../test/fixtures/export-v4.json' with { type: 'json' }
 import { db } from './db.ts'
+import type { Plan } from './plans.ts'
 import {
   ImportError,
   mergeImportFile,
@@ -83,6 +85,150 @@ describe('merging the version 3 sample file', () => {
     expect(() => readImportFile(JSON.stringify(file))).toThrow(
       'Exercise “Front lever hold” is not valid: check “mood”.',
     )
+  })
+})
+
+type SampleV4 = typeof sampleV4
+
+async function allKinds() {
+  return {
+    ...(await everything()),
+    plans: await db.plans.toArray(),
+    cycles: await db.cycles.toArray(),
+  }
+}
+
+const { exercises, routines, sessions, plans, cycles } = sampleV4
+const recordsV4 = { exercises, routines, sessions, plans, cycles }
+
+function readV4(change: (file: SampleV4) => void = () => {}) {
+  const file = structuredClone(sampleV4)
+  change(file)
+  return readImportFile(JSON.stringify(file))
+}
+
+/** The version 4 sample on this device. */
+async function holdV4() {
+  await mergeImportFile(readV4())
+}
+
+/** Ids come back from the database in their own order. */
+const byId = <T extends { id: string }>(list: T[]) =>
+  [...list].sort((a, b) => a.id.localeCompare(b.id))
+
+const inOrder = (records: typeof recordsV4) =>
+  Object.fromEntries(
+    Object.entries(records).map(([kind, list]) => [kind, byId<{ id: string }>(list)]),
+  )
+
+describe('merging the version 4 sample file', () => {
+  it('stores Plans, Cycles and every new field as they are in the file', async () => {
+    await mergeImportFile(readV4())
+
+    expect(inOrder((await allKinds()) as typeof recordsV4)).toEqual(inOrder(recordsV4))
+  })
+
+  it('takes the newest version of each Plan and Cycle as a whole', async () => {
+    await holdV4()
+    const [plan, cycle] = [plans[0]!, cycles[0]!]
+    await db.plans.update(plan.id, { name: 'Older name', updatedAt: plan.updatedAt - 1 })
+    await db.cycles.update(cycle.id, {
+      choice: { id: 'mine', week: 3, at: 1 },
+      updatedAt: cycle.updatedAt + 1,
+    })
+
+    await mergeImportFile(readV4())
+
+    expect((await db.plans.get(plan.id))!.name).toBe(plan.name)
+    expect((await db.cycles.get(cycle.id))!.choice.week).toBe(3)
+  })
+
+  it('is put back as a whole by Replace, and what is not in it goes', async () => {
+    await holdV4()
+    await db.plans.add({ ...(plans[0] as never as Plan), id: 'made-later' })
+    await db.cycles.update(cycles[0]!.id, { ended: 'stopped', updatedAt: Date.now() })
+
+    await replaceWithImportFile(readV4())
+
+    expect(inOrder((await allKinds()) as typeof recordsV4)).toEqual(inOrder(recordsV4))
+  })
+})
+
+describe('what a Plan or Cycle refers to', () => {
+  it.each([
+    [
+      'a Plan to a Routine',
+      (file: SampleV4) => (file.plans[0]!.routines[0]!.routineId = 'gone'),
+      'Plan “Front lever hypertrophy” uses a Routine that is not in the file.',
+    ],
+    [
+      'a Cycle to a Plan',
+      (file: SampleV4) => (file.cycles[0]!.planId = 'gone'),
+      'Cycle number 1 belongs to a Plan that is not in the file.',
+    ],
+  ])('is an error when it is not in the file: %s', (_, change, message) => {
+    expect(() => readV4(change)).toThrow(message)
+  })
+
+  it('may be a tombstone', () => {
+    // The sample's deleted Plan holds its deleted Routine.
+    const file = readV4((file) => (file.cycles[0]!.planId = file.plans[1]!.id))
+
+    expect(file.cycles[0]!.planId).toBe(plans[1]!.id)
+  })
+
+  it.each(['plans', 'cycles'] as const)('counts a record that is twice in %s', (kind) => {
+    expect(() => readV4((file) => file[kind].push(file[kind][0] as never))).toThrow(
+      'is in the file twice.',
+    )
+  })
+})
+
+describe('the preview of Plans', () => {
+  /** A Plan with 4 Routines and its Cycle, without anything else. */
+  const fourRoutines = (file: SampleV4) => {
+    const ids = ['r1', 'r2', 'r3', 'r4']
+    file.exercises = []
+    file.sessions = []
+    file.routines = ids.map((id) => ({ ...routines[0]!, id, prescriptions: [] }))
+    file.plans = [
+      { ...plans[0]!, routines: ids.map((routineId) => ({ routineId, kind: 'skill' })) },
+    ]
+    file.cycles = [cycles[0]!]
+  }
+
+  it('counts a Plan and its Cycles as one', async () => {
+    expect(await previewMerge(readV4(fourRoutines))).toEqual({ ...nothing, new: 5 })
+  })
+
+  it.each([
+    ['changed', (file: SampleV4) => (file.cycles[0]!.updatedAt += 1)],
+    ['was added', (file: SampleV4) => file.cycles.push({ ...file.cycles[0]!, id: 'next' })],
+  ])('counts a Plan as updated when only a Cycle %s', async (_, change) => {
+    await mergeImportFile(readV4(fourRoutines))
+
+    const counts = await previewMerge(
+      readV4((file) => {
+        fourRoutines(file)
+        change(file)
+      }),
+    )
+
+    expect(counts).toEqual({ ...nothing, updated: 1, unchanged: 4 })
+  })
+
+  it('counts a deleted Plan as deleted, whatever happens to its Cycles', async () => {
+    await mergeImportFile(readV4(fourRoutines))
+
+    const counts = await previewMerge(
+      readV4((file) => {
+        fourRoutines(file)
+        Object.assign(file.plans[0]!, { deletedAt: 1798000000000, updatedAt: 1798000000000 })
+        Object.assign(file.cycles[0]!, { deletedAt: 1798000000000, updatedAt: 1798000000000 })
+      }),
+    )
+
+    expect(counts).toEqual({ ...nothing, deleted: 1, unchanged: 4 })
   })
 })
 
@@ -320,7 +466,7 @@ describe('a file that cannot be imported', () => {
   })
 
   it('asks to update the app when the format is newer', () => {
-    const message = refusalOf((file) => Object.assign(file, { formatVersion: 4, extra: true }))
+    const message = refusalOf((file) => Object.assign(file, { formatVersion: 5, extra: true }))
 
     expect(message).toBe(
       'This backup comes from a newer version of the app. Update the app first, then open it again.',

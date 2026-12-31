@@ -21,6 +21,8 @@ export interface Exercise extends StoredRecord {
   ladder?: ProgressionStep[]
   /** It does not use Added weight, in any Routine. Left out means that it does. */
   noAddedWeight?: boolean
+  /** In kg, how much the Progress hint goes up or down by. Above 0; left out means 2.5. */
+  weightIncrement?: number
   /** Archived: out of the choice lists, but kept. */
   archived?: boolean
 }
