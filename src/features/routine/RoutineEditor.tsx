@@ -12,7 +12,7 @@ import {
   type Routine,
 } from '../../data/routines.ts'
 import { move } from '../../data/move.ts'
-import { setsOfWeek } from '../../data/plans.ts'
+import { isDeloadWeek, setsOfWeek } from '../../data/plans.ts'
 import { defaultRoutineIcon, type RoutineColour, type RoutineIcon } from '../../data/routineLook.ts'
 import { plannedStepIds } from '../../data/ladder.ts'
 import { paths } from '../../domain-ui/routes.ts'
@@ -86,7 +86,7 @@ export function RoutineEditor({
   const week = plan?.currentWeek ?? 1
   const shown = (prescription: Prescription) =>
     plan
-      ? { ...prescription, sets: setsOfWeek(prescription, week, week === plan.weeks) }
+      ? { ...prescription, sets: setsOfWeek(prescription, week, isDeloadWeek(week, plan.weeks)) }
       : prescription
 
   const rows = prescriptions.flatMap((prescription) => {

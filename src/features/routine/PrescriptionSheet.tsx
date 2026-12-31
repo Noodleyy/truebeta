@@ -15,6 +15,7 @@ import {
   type ProgressionStep,
 } from '../../data/exercises.ts'
 import type { RoutinePlan } from '../../data/cycles.ts'
+import type { PlannedSets } from '../../data/plans.ts'
 import { stepEnds } from '../../data/ladder.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -79,11 +80,8 @@ export function PrescriptionSheet({
   const inPanel = useContext(InPanel)
   const [editingLadder, setEditingLadder] = useState(false)
   // Both parts of the Sets: of week 1, and of the later weeks of a Plan.
-  const [{ sets, laterSets }, setPlannedSets] = useState<{
-    sets: Range
-    laterSets?: Prescription['laterSets']
-  }>(prescription)
-  const setSets = (next: Range) => setPlannedSets({ sets: next, laterSets })
+  const [{ sets, laterSets }, setPlannedSets] = useState<PlannedSets>(prescription)
+  const setSets = (next: Range) => setPlannedSets((current) => ({ ...current, sets: next }))
   const [amount, setAmount] = useState(prescription.amount)
   const [name, setName] = useState(exercise.name)
   const unit = measureTypes[exercise.measureType].label.toLowerCase()
@@ -227,7 +225,7 @@ export function PrescriptionSheet({
 
       {plan ? (
         <SetsPerWeek
-          prescription={{ ...prescription, sets, ...(laterSets && { laterSets }) }}
+          planned={{ sets, ...(laterSets && { laterSets }) }}
           weeks={plan.weeks}
           currentWeek={plan.currentWeek}
           onChange={setPlannedSets}

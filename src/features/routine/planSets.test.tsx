@@ -88,7 +88,7 @@ describe('the editor of a Routine of a Plan', () => {
     expect(sheet.getByRole('group', { current: true })).toBe(
       sheet.getByRole('group', { name: 'Week 2' }),
     )
-    expect(sheet.getByRole('group', { name: 'Week 6, Deload' })).toBeDefined()
+    expect(sheet.getByRole('group', { name: 'Week 6, Deload week' })).toBeDefined()
   })
 
   it('stores the changed Sets with the Routine, not before, and never below 1', async () => {
@@ -109,6 +109,20 @@ describe('the editor of a Routine of a Plan', () => {
     const [after] = await stored(routineId)
     expect(after!.sets).toEqual({ min: 1, max: 1 })
     expect(after!.laterSets!.map((each) => each!.min)).toEqual([4, 3, 4, 4, 1])
+  })
+
+  it('leaves a week as it was on minus at 1', async () => {
+    const { plan } = await addPlan()
+    const { user, routineId } = await openEditor(plan.id)
+    await addNewExercise(user, 'Curl', 'Reps')
+    const sheet = await openSheet(user, 'Curl')
+
+    await user.click(sheet.getByRole('button', { name: 'Fewer sets in week 6' }))
+    await user.click(sheet.getByRole('button', { name: 'Done' }))
+    await saveRoutine(user)
+    await screen.findByRole('link', { name: 'New routine' })
+
+    expect((await stored(routineId)).at(-1)).not.toHaveProperty('laterSets')
   })
 
   it('changes both ends of Sets that are a range', async () => {

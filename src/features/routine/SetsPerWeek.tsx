@@ -1,7 +1,7 @@
 import { clsx } from 'clsx'
 import { Feather, Minus, Plus } from 'lucide-react'
-import { setsOfWeek, withSetsOfWeek } from '../../data/plans.ts'
-import type { Prescription, Range } from '../../data/routines.ts'
+import { isDeloadWeek, setsOfWeek, withSetsOfWeek, type PlannedSets } from '../../data/plans.ts'
+import type { Range } from '../../data/routines.ts'
 import { describeRange } from '../../domain-ui/dose.ts'
 import { IconButton } from '../../ui/Button.tsx'
 
@@ -13,15 +13,15 @@ const moved = ({ min, max }: Range, by: 1 | -1) => ({
 
 /** The number of Sets of each week of a Plan, side by side. The last one is the Deload week. */
 export function SetsPerWeek({
-  prescription,
+  planned,
   weeks,
   currentWeek,
   onChange,
 }: {
-  prescription: Prescription
+  planned: PlannedSets
   weeks: number
   currentWeek: number | undefined
-  onChange: (changed: Prescription) => void
+  onChange: (changed: PlannedSets) => void
 }) {
   return (
     <fieldset>
@@ -29,19 +29,19 @@ export function SetsPerWeek({
       <div className="flex justify-between gap-0.5">
         {Array.from({ length: weeks }, (_, at) => {
           const week = at + 1
-          const deload = week === weeks
-          const sets = setsOfWeek(prescription, week, deload)
-          const change = (by: 1 | -1) =>
-            onChange(withSetsOfWeek(prescription, week, moved(sets, by)))
+          const deload = isDeloadWeek(week, weeks)
+          const sets = setsOfWeek(planned, week, deload)
+          const change = (by: 1 | -1) => onChange(withSetsOfWeek(planned, week, moved(sets, by)))
           return (
             <div
               key={week}
               role="group"
-              aria-label={deload ? `Week ${week}, Deload` : `Week ${week}`}
+              aria-label={deload ? `Week ${week}, Deload week` : `Week ${week}`}
               aria-current={week === currentWeek || undefined}
               className={clsx(
                 'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-1',
-                week === currentWeek && 'inset-ring-2 inset-ring-accent',
+                // An outline, which forced colours keep.
+                week === currentWeek && 'outline-2 -outline-offset-2 outline-accent',
               )}
             >
               <span aria-hidden className="flex h-6 items-center text-sm text-muted">
@@ -64,7 +64,8 @@ export function SetsPerWeek({
                 Icon={Minus}
                 className="min-w-11!"
                 aria-disabled={sets.max === 1}
-                onClick={() => change(-1)}
+                // At 1 it stays, and writes nothing.
+                onClick={() => sets.max > 1 && change(-1)}
               />
             </div>
           )

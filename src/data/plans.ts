@@ -54,8 +54,14 @@ export interface Cycle extends StoredRecord {
   adviceAnswered?: boolean
 }
 
+/** The parts of a Prescription that say how many Sets it has. */
+export type PlannedSets = Pick<Prescription, 'sets' | 'laterSets'>
+
+/** The last week of a Plan is its Deload week. */
+export const isDeloadWeek = (week: number, weeks: number) => week === weeks
+
 /** Left out means as in week 1, and 1 in the Deload week. */
-export function setsOfWeek(prescription: Prescription, week: number, deload: boolean): Range {
+export function setsOfWeek(prescription: PlannedSets, week: number, deload: boolean): Range {
   if (week === 1) return prescription.sets
   return prescription.laterSets?.[week - 2] ?? (deload ? { min: 1, max: 1 } : prescription.sets)
 }
@@ -64,11 +70,11 @@ export function setsOfWeek(prescription: Prescription, week: number, deload: boo
  * The Prescription with other Sets in one week. A change of week 1 also reaches the later weeks that
  * are left out, and the weeks before a later week that is changed stay left out.
  */
-export function withSetsOfWeek(
-  prescription: Prescription,
+export function withSetsOfWeek<T extends PlannedSets>(
+  prescription: T,
   week: number,
   sets: Range,
-): Prescription {
+): T {
   if (week === 1) return { ...prescription, sets }
   const laterSets = [...(prescription.laterSets ?? [])]
   while (laterSets.length < week - 2) laterSets.push(null)
