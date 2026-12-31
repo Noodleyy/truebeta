@@ -38,6 +38,7 @@ import {
 import { describeRpe } from './describeRpe.ts'
 import { FallingHolds } from './FallingHolds.tsx'
 import type { Finished, FromSummary } from './position.ts'
+import './stickyActions.css'
 import { Card } from '../../ui/Card.tsx'
 
 export function SummaryScreen({ id }: { id: string }) {
@@ -225,7 +226,12 @@ function Summary({
         }}
       />
       {error && <Alert>{error}</Alert>}
-      <div className="flex justify-center gap-4">
+      {/* Below 1024 px in view above the tab bar, however long the summary is. */}
+      <div
+        data-sticky-actions
+        // At the bottom also of a short one. The margin takes back the padding of the screen.
+        className="sticky bottom-(--tab-bar-height) z-10 mt-auto -mb-4 flex justify-center gap-4 bg-surface py-2 lg:static lg:z-auto lg:mt-0 lg:mb-0 lg:bg-transparent lg:py-0"
+      >
         <IconLink
           to={paths.session(session.id)}
           state={fromSummary()}
