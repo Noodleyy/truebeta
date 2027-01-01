@@ -14,6 +14,7 @@ test('the choice, the weight and the switch are set', async ({ page, expectScree
 
   const row = page.locator('summary', { hasText: 'Progress hint' })
   await expect(row).toContainText('Near the top')
+  await expectScreen('Edit routine')
   await row.click()
   await page.getByRole('radio', { name: /^Every set at the top/ }).check()
   await expect(row).toContainText('Every set at the top')
@@ -30,6 +31,7 @@ test('the choice, the weight and the switch are set', async ({ page, expectScree
   await expectScreen('Settings')
   await hints.click()
   await expect(hints).not.toBeChecked()
+  await expectScreen('Settings')
 
   await page.goto('/')
   await page.getByRole('link', { name: 'Pull day' }).click()

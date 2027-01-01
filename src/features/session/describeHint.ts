@@ -7,6 +7,9 @@ import { describeValues } from '../../domain-ui/measureTypes.ts'
 
 const describeWeight = (kg: number) => (kg === 0 ? 'no weight' : describeAddedWeight(kg))
 
+const stepName = (ladder: Exercise['ladder'], { step }: DoneOn) =>
+  ladder?.find(({ id }) => id === step)?.name
+
 /** Why there is a hint, such as "Last 2 times: 12 · 11 and 12 · 12 reps". */
 export function describeReason(
   { direction, done }: ProgressHint,
@@ -28,7 +31,7 @@ export function describeOffer(
   { ladder }: Exercise,
 ) {
   if ('step' in to) {
-    const from = ladder?.find((step) => step.id === on.step)?.name
+    const from = stepName(ladder, on)
     const { name } = to.step
     return {
       target: name,
@@ -54,6 +57,6 @@ export function describeOffer(
 /** What comes next time, such as "Tuck → Advanced tuck" or "Time to make it harder". */
 export function describeNext({ to }: ProgressHint, on: DoneOn, { ladder }: Exercise) {
   if (!to) return 'Time to make it harder'
-  if ('step' in to) return `${ladder?.find((step) => step.id === on.step)?.name} → ${to.step.name}`
+  if ('step' in to) return `${stepName(ladder, on)} → ${to.step.name}`
   return `${describeWeight(on.addedWeight ?? 0)} → ${describeWeight(to.addedWeight)}`
 }

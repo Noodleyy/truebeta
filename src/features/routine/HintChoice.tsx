@@ -1,6 +1,6 @@
 import { useProgressHintsSwitch } from '../../data/progressHintsSwitch.ts'
 import type { MeasureType } from '../../data/exercises.ts'
-import { upperHalf } from '../../data/progressHint.ts'
+import { leastInUpperHalf } from '../../data/progressHint.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Disclosure } from '../../ui/Disclosure.tsx'
 import { RadioRows } from '../../ui/RadioRows.tsx'
@@ -21,7 +21,7 @@ function explain(choice: Choice, { min, max }: Range, measureType: MeasureType) 
   const range = { min: Math.min(min, max), max }
   if (choice === 'everySet' || range.min === range.max)
     return `Go up after ${max}${unit} in every set, twice in a row.`
-  return `Go up after one set of ${max}${unit} and the others at least ${upperHalf(range)}${unit}, twice in a row.`
+  return `Go up after one set of ${max}${unit} and the others at least ${leastInUpperHalf(range)}${unit}, twice in a row.`
 }
 
 /** The choice of a Prescription for its Progress hint, behind one row that says which it is. */

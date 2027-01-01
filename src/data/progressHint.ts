@@ -25,7 +25,7 @@ const breakDays = 14
 export const incrementOf = ({ weightIncrement = 2.5 }: Exercise) => weightIncrement
 
 /** What the Sets besides the one at the top have to reach, when near the top is enough. */
-export const upperHalf = ({ min, max }: Range) => min + Math.ceil((max - min) / 2)
+export const leastInUpperHalf = ({ min, max }: Range) => min + Math.ceil((max - min) / 2)
 
 /** One Session exercise, with the places of its planned Sets. */
 function plannedValues(session: Session, exercise: SessionExercise): (number | undefined)[] {
@@ -42,7 +42,7 @@ function reached(
   if (done.length < values.length) return false
   if (choice === 'everySet') return done.every((value) => value >= max)
   // One at the top, the others in the upper half.
-  const least = upperHalf({ min, max })
+  const least = leastInUpperHalf({ min, max })
   return done.some((value) => value >= max) && done.every((value) => value >= least)
 }
 

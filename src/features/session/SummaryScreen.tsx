@@ -17,7 +17,6 @@ import {
   type Session,
   type SessionExercise,
 } from '../../data/sessions.ts'
-import type { RoutineColour } from '../../data/routineLook.ts'
 import { rememberFinishedSession } from '../../data/install.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -69,7 +68,6 @@ export function SummaryScreen({ id }: { id: string }) {
       plan={sessionPlanLine(session, plans)}
       sessions={sessions}
       routine={sessionRoutine(session, routines)}
-      colour={sessionRoutine(session, routines)?.colour}
       onDeleting={setDeleting}
     />
   )
@@ -106,7 +104,6 @@ function Summary({
   plan,
   sessions,
   routine,
-  colour,
   onDeleting,
 }: {
   session: Session
@@ -117,7 +114,6 @@ function Summary({
   /** All of them, and its Routine: for what comes next time. */
   sessions: Session[]
   routine: Routine | undefined
-  colour: RoutineColour | undefined
   onDeleting: (deleting: boolean) => void
 }) {
   const navigate = useNavigate()
@@ -195,7 +191,7 @@ function Summary({
   return (
     <Screen
       title={name}
-      colour={colour}
+      colour={routine?.colour}
       // One that holds nothing is discarded by leaving it: there is nothing to delete.
       action={
         isKept(session) && (
