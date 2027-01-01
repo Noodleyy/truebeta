@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Exercise } from '../../data/exercises.ts'
 import type { DoneOn } from '../../data/lastTime.ts'
 import { progressHint } from '../../data/progressHint.ts'
+import { useProgressHintsSwitch } from '../../data/progressHintsSwitch.ts'
 import type { Prescription, Routine } from '../../data/routines.ts'
 import {
   setAddedWeight,
@@ -59,7 +60,9 @@ export function useProgressHint({
 }) {
   const sessions = useSessions()
   const [taken, setTaken] = useState(() => new Map(remembered))
-  const open = !correcting && current.sets.every((set) => set === null)
+  const [enabled] = useProgressHintsSwitch()
+  // With the switch off there is no hint anywhere, also not what was accepted of one.
+  const open = enabled && !correcting && current.sets.every((set) => set === null)
   if (!open || !exercise || !prescription || !sessions) return {}
 
   const move = (field: Taken['field'], to: DoneOn, then: Taken | undefined) =>
