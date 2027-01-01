@@ -1,4 +1,4 @@
-/* global process, console, document, Buffer, scrollTo */
+/* global process, console, document, Buffer, scrollTo, getComputedStyle */
 // PROTOTYPE for ticket 194, throwaway. Aims at the dots of the drawings and compares the angle.
 // node prototypes/194/check.mjs <base url> <folder for pictures>
 import { chromium } from '@playwright/test'
@@ -8,6 +8,9 @@ const drawings = [
   ['Leaning back, facing left', 101, -1, 0],
   ['Just below flat, facing right', -4, 1, 0],
   ['Phone held at a slant, facing left', 58, -1, 4],
+  ['Dark room, facing right', 30, 1, 0],
+  ['White room, white shirt, facing left', 45, -1, 0],
+  ['Yellow shirt, pink mat, facing right', 20, 1, 0],
 ]
 const dots = (angle, facing, slant) => {
   const a = (angle * Math.PI) / 180
@@ -144,6 +147,13 @@ async function measure(page, variant, floor, [name, angle, facing, slant], shot)
   }
   if (angle > 90) await page.getByText(facing === 1 ? 'Right' : 'Left', { exact: true }).click()
   if (shot) await page.screenshot({ path: `${out}/${shot}-placed.png`, fullPage: true })
+  if (shot) {
+    const seen = await stage
+      .locator('path')
+      .evaluateAll((all) => [...new Set(all.map((e) => getComputedStyle(e).stroke))])
+    console.log(shot, 'colours', seen.join(' | '))
+    await stage.screenshot({ path: `${out}/${shot}-lines.png` })
+  }
   const got = await page.getByLabel('Angle in degrees').inputValue()
   return Number(got)
 }
@@ -224,8 +234,8 @@ const [download] = await Promise.all([
   page.waitForEvent('download'),
   page.getByRole('button', { name: 'Save a 40 MB zip' }).click(),
 ])
-await download.saveAs(`${out}/test.zip`)
-await page.getByLabel('Zip', { exact: true }).setInputFiles(`${out}/test.zip`)
+await download.saveAs(`${out}/test-${only}.zip`)
+await page.getByLabel('Zip', { exact: true }).setInputFiles(`${out}/test-${only}.zip`)
 await page.getByText('files sound').waitFor()
 await page.screenshot({ path: `${out}/bar.png` })
 console.log(await page.locator('pre').innerText())

@@ -223,6 +223,7 @@ function Measure({
   const stage = {
     url: photo.urls[size],
     ratio: photo.ratio,
+    pixels: photo.pixels,
     points,
     order,
     selected,

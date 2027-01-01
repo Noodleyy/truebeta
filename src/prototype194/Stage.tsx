@@ -2,7 +2,10 @@
 // PROTOTYPE for ticket 194, throwaway.
 // Four ways to place the points on the photo: A a magnifier, B a handle beside the point, C a fixed cross,
 // D the whole line at once.
+import type { Inks, Ink, Pixels } from './ink.ts'
+import { useInks } from './ink.ts'
 import {
+  type CSSProperties,
   useEffect,
   useRef,
   useState,
@@ -27,6 +30,7 @@ import {
 export interface StageProps {
   url: string
   ratio: number
+  pixels: Pixels
   points: Points
   order: PointName[]
   selected: PointName | undefined
@@ -67,20 +71,26 @@ const whole = (width: number, height: number, ratio: number, slant: number): Vie
   scale: Math.min(width / WIDTH, height / (WIDTH * ratio)),
 })
 
+/** The colour of a group: `outlined` draws in it. */
+const inkStyle = ({ core, edge }: Ink) => ({ '--ink': core, '--edge': edge }) as CSSProperties
+const inkOf = (inks: Inks, name: PointName) =>
+  inkStyle(name === 'hip' || name === 'shoulder' ? inks.body : inks.floor)
+
 const outlined = (d: string, width = 2.5, dash?: string) => (
   <>
     <path
       d={d}
       fill="none"
-      stroke="#000"
-      strokeOpacity={0.6}
+      style={{ stroke: 'var(--edge)' }}
+      strokeOpacity={0.75}
       strokeWidth={width + 3}
       strokeLinecap="round"
+      strokeDasharray={dash}
     />
     <path
       d={d}
       fill="none"
-      stroke="#fff"
+      style={{ stroke: 'var(--ink)' }}
       strokeWidth={width}
       strokeLinecap="round"
       strokeDasharray={dash}
@@ -120,7 +130,8 @@ function Lines({
   slant,
   floor,
   facing,
-}: { view: View } & Pick<StageProps, 'points' | 'slant' | 'floor' | 'facing'>) {
+  inks,
+}: { view: View; inks: Inks } & Pick<StageProps, 'points' | 'slant' | 'floor' | 'facing'>) {
   const at = (p: Point) => toScreen(view, p)
   const { hip, shoulder, floorLeft, floorRight } = points
   const h = hip && at(hip)
@@ -141,25 +152,29 @@ function Lines({
   }
   return (
     <>
-      {floor === 'straighten' &&
-        [1, 2, 3, 4, 5, 6, 7].map((n) => (
-          <path
-            key={n}
-            d={`M0 ${(view.height * n) / 8}H${view.width}`}
-            stroke="#fff"
-            strokeOpacity={0.7}
-            strokeWidth={1}
-          />
-        ))}
-      {floorLeft &&
-        floorRight &&
-        outlined(
-          `M${at(floorLeft).x} ${at(floorLeft).y}L${at(floorRight).x} ${at(floorRight).y}`,
-          2,
-        )}
-      {h && start && end && outlined(`M${start.x} ${start.y}L${end.x} ${end.y}`, 1.5, '6 7')}
-      {h && s && outlined(`M${h.x} ${h.y}L${s.x} ${s.y}`, 3)}
-      {arc()}
+      <g style={inkStyle(inks.floor)}>
+        {floor === 'straighten' &&
+          [1, 2, 3, 4, 5, 6, 7].map((n) => (
+            <path
+              key={n}
+              d={`M0 ${(view.height * n) / 8}H${view.width}`}
+              stroke="#fff"
+              strokeOpacity={0.7}
+              strokeWidth={1}
+            />
+          ))}
+        {floorLeft &&
+          floorRight &&
+          outlined(
+            `M${at(floorLeft).x} ${at(floorLeft).y}L${at(floorRight).x} ${at(floorRight).y}`,
+            2,
+          )}
+        {h && start && end && outlined(`M${start.x} ${start.y}L${end.x} ${end.y}`, 2, '9 10')}
+      </g>
+      <g style={inkStyle(inks.body)}>
+        {h && s && outlined(`M${h.x} ${h.y}L${s.x} ${s.y}`, 3)}
+        {arc()}
+      </g>
     </>
   )
 }
@@ -232,6 +247,7 @@ const frame = 'relative touch-none overflow-hidden rounded-hold-wide bg-fill sel
 export function StageA(props: StageProps) {
   'use no memo'
   const { url, ratio, points, order, selected, slant, floor, onSelect, onPoint } = props
+  const inks = useInks(props.pixels, points, props.floor, props.slant)
   const { ref, width, height } = useBox(ratio)
   const view = whole(width, height, ratio, floor === 'straighten' ? slant : 0)
   const grab = useRef<{ name: PointName; dx: number; dy: number; isNew: boolean }>(undefined)
@@ -302,10 +318,16 @@ export function StageA(props: StageProps) {
       >
         {width > 0 && (
           <PhotoSvg url={url} ratio={ratio} view={view}>
-            <Lines {...props} view={view} />
+            <Lines {...props} view={view} inks={inks} />
             {order.map((name) => {
               const point = points[name]
-              return point && <Cross key={name} {...toScreen(view, point)} />
+              return (
+                point && (
+                  <g key={name} style={inkOf(inks, name)}>
+                    <Cross {...toScreen(view, point)} />
+                  </g>
+                )
+              )
             })}
           </PhotoSvg>
         )}
@@ -337,7 +359,9 @@ export function StageA(props: StageProps) {
             className={`pointer-events-none absolute top-2 overflow-hidden rounded-full border-4 border-accent bg-fill ${s.x > width / 2 ? 'left-2' : 'right-2'}`}
           >
             <PhotoSvg url={url} ratio={ratio} view={lensView}>
-              <Cross x={lens / 2} y={lens / 2} size={30} />
+              <g style={inkOf(inks, closeUp!)}>
+                <Cross x={lens / 2} y={lens / 2} size={30} />
+              </g>
             </PhotoSvg>
           </div>
         )}
@@ -356,6 +380,7 @@ export function StageA(props: StageProps) {
 export function StageB(props: StageProps) {
   'use no memo'
   const { url, ratio, points, order, selected, slant, floor, onSelect, onPoint } = props
+  const inks = useInks(props.pixels, points, props.floor, props.slant)
   const { ref, width, height } = useBox(ratio)
   const view = whole(width, height, ratio, floor === 'straighten' ? slant : 0)
   const grab = useRef<{ name: PointName; dx: number; dy: number }>(undefined)
@@ -387,14 +412,14 @@ export function StageB(props: StageProps) {
       >
         {width > 0 && (
           <PhotoSvg url={url} ratio={ratio} view={view}>
-            <Lines {...props} view={view} />
+            <Lines {...props} view={view} inks={inks} />
             {order.map((name) => {
               const point = points[name]
               if (!point) return null
               const p = toScreen(view, point)
               const grip = handleAt(p)
               return (
-                <g key={name}>
+                <g key={name} style={inkOf(inks, name)}>
                   {outlined(`M${p.x} ${p.y + Math.sign(grip.y - p.y) * 14}L${grip.x} ${grip.y}`, 2)}
                   <Cross {...p} />
                 </g>
@@ -504,6 +529,7 @@ export function StageC(props: StageProps & { onDeselect: () => void }) {
   }
   // The line follows the cross, so that it can be seen before it is set.
   const shown = selected && zoom > 1 ? { ...points, [selected]: view.centre } : points
+  const inks = useInks(props.pixels, shown, props.floor, props.slant)
   return (
     <>
       <div
@@ -558,15 +584,23 @@ export function StageC(props: StageProps & { onDeselect: () => void }) {
       >
         {width > 0 && (
           <PhotoSvg url={url} ratio={ratio} view={view}>
-            <Lines {...props} points={shown} view={view} />
+            <Lines {...props} points={shown} view={view} inks={inks} />
             {order.map((name) => {
               const point = points[name]
               return (
                 point &&
-                name !== selected && <Cross key={name} {...toScreen(view, point)} size={9} />
+                name !== selected && (
+                  <g key={name} style={inkOf(inks, name)}>
+                    <Cross {...toScreen(view, point)} size={9} />
+                  </g>
+                )
               )
             })}
-            {selected && <Cross x={width / 2} y={height / 2} size={34} />}
+            {selected && (
+              <g style={inkOf(inks, selected)}>
+                <Cross x={width / 2} y={height / 2} size={34} />
+              </g>
+            )}
           </PhotoSvg>
         )}
         {selected && (
@@ -616,12 +650,14 @@ export function StillPhoto(props: StageProps) {
   'use no memo'
   const { ref, width, height } = useBox(props.ratio)
   const view = whole(width, height, props.ratio, props.floor === 'straighten' ? props.slant : 0)
+  const inks = useInks(props.pixels, props.points, props.floor, props.slant)
   return (
     <div ref={ref} className="overflow-hidden rounded-hold-wide bg-fill" style={{ height }}>
       {width > 0 && (
         <PhotoSvg url={props.url} ratio={props.ratio} view={view}>
           <Lines
             {...props}
+            inks={inks}
             floor={props.floor === 'straighten' ? 'level' : props.floor}
             view={view}
           />
@@ -659,6 +695,7 @@ function farFromLine(p: Point, a: Point, b: Point) {
 export function StageD(props: StageProps) {
   'use no memo'
   const { url, ratio, points, order, selected, slant, floor, onSelect, onPoint } = props
+  const inks = useInks(props.pixels, points, props.floor, props.slant)
   const { ref, width, height } = useBox(ratio)
   const view = whole(width, height, ratio, floor === 'straighten' ? slant : 0)
   const lines: [PointName, PointName][] = [
@@ -737,9 +774,9 @@ export function StageD(props: StageProps) {
       >
         {width > 0 && (
           <PhotoSvg url={url} ratio={ratio} view={view}>
-            <Lines {...props} view={view} />
+            <Lines {...props} view={view} inks={inks} />
             {ends.map(({ name, point, grip }) => (
-              <g key={name}>
+              <g key={name} style={inkOf(inks, name)}>
                 {outlined(`M${point.x} ${point.y}L${grip.x} ${grip.y}`, 1.5)}
                 <Cross {...point} />
               </g>

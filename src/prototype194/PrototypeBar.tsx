@@ -105,6 +105,15 @@ export function PrototypeBar() {
             onChange={(floor) => setOptions({ floor })}
           />
           <Choices
+            name="The colour of the lines"
+            choices={[
+              ['photo', 'Fits the photo'],
+              ['white', 'White'],
+            ]}
+            value={options.ink}
+            onChange={(ink) => setOptions({ ink: ink as 'photo' | 'white' })}
+          />
+          <Choices
             name="The number"
             choices={[
               [1, 'Whole degrees'],
