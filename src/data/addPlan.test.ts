@@ -6,20 +6,13 @@ import type { Exercise } from './exercises.ts'
 import type { Plan } from './plans.ts'
 import type { Routine } from './routines.ts'
 import { StorageFullError } from './storage.ts'
+import { firstChoices } from '../test/builtInPlans.ts'
 
 const [hypertrophy, skill] = builtInPlans as [BuiltInPlan, BuiltInPlan]
 
 /** Every category's first Exercise on its first step, with others on top. */
 const choices = (others: Record<string, CategoryChoice> = {}) => ({
-  ...Object.fromEntries(
-    hypertrophy.categories.map(({ id, exercises: [first] }): [string, CategoryChoice] => [
-      id,
-      {
-        exercise: { name: first!.name },
-        ...(first!.startStep && { step: first!.startStep }),
-      },
-    ]),
-  ),
+  ...firstChoices(hypertrophy),
   ...others,
 })
 

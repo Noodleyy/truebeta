@@ -172,19 +172,19 @@ export function homePlans(plans: Plan[], records: CycleRecords, now: number): Ho
     })
 }
 
-/**
- * The Plan from a Built-in plan that the athlete has: one with a running Cycle, otherwise the latest
- * one. An Archived one does not count.
- */
+/** The Plans from a Built-in plan that the athlete has. An Archived one does not count. */
+export const plansFrom = (builtInId: string, plans: Plan[], routines: Routine[]) =>
+  plans.filter(
+    (plan) => plan.builtIn === builtInId && !plan.archived && isPlanThere(plan, routines),
+  )
+
+/** Of those, one with a running Cycle, otherwise the latest one. */
 export function planFrom(
   builtInId: string,
   plans: Plan[],
   records: CycleRecords,
 ): { plan: Plan; running: CycleState | undefined } | undefined {
-  const theirs = plans
-    .filter(
-      (plan) => plan.builtIn === builtInId && !plan.archived && isPlanThere(plan, records.routines),
-    )
+  const theirs = plansFrom(builtInId, plans, records.routines)
     .sort((a, b) => b.createdAt - a.createdAt)
     .map((plan) => ({ plan, running: runningCycle(plan, records) }))
   return theirs.find((each) => each.running) ?? theirs[0]

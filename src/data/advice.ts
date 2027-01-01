@@ -4,8 +4,14 @@ import { builtInPlans, type BuiltInPlan } from './builtInPlans.ts'
 import { isPlanThere, planCycles, planFrom, type CycleRecords } from './cycleRules.ts'
 import { isDone } from './lastTime.ts'
 import { isLive } from './live.ts'
-import type { Plan } from './plans.ts'
+import type { Plan, RoutineKind } from './plans.ts'
 import type { Session } from './sessions.ts'
+
+/** With the words that its content has for the buttons. */
+type Advised =
+  | { what: 'again' }
+  | { what: 'change'; again: string }
+  | { what: 'ask'; about: RoutineKind; yes: string; no: string }
 
 /** The advice after one finished Cycle that still waits for an answer. */
 export interface PendingAdvice {
@@ -19,7 +25,7 @@ export interface PendingAdvice {
   /** The athlete's Plan from `other`. Left out when they do not have it. */
   otherPlan?: { id: string; running: boolean }
   /** What is advised: another Cycle, the other plan, or to say whether they are getting better. */
-  advised: 'again' | 'change' | 'ask'
+  advised: Advised
   /** The sentence, or the question. */
   text: string
   /** The Session of the Cycle with a logged Set that started last. */
@@ -60,12 +66,12 @@ export function pendingAdvice(plans: Plan[], records: CycleRecords): PendingAdvi
     while (finished[at - count]?.builtIn === builtIn) count++
 
     const { afterOne, afterMore } = builtIn.advice
-    const [advised, text] =
+    const [advised, text]: [Advised, string] =
       count === 1
-        ? (['again', afterOne] as const)
+        ? [{ what: 'again' }, afterOne]
         : 'ask' in afterMore
-          ? (['ask', afterMore.ask] as const)
-          : (['change', afterMore.change(count)] as const)
+          ? [{ what: 'ask', ...afterMore }, afterMore.ask]
+          : [{ what: 'change', again: afterMore.again }, afterMore.change(count)]
     const theirs = planFrom(other.id, plans, records)
     const lastSessionId = lastSessionOf(cycle.id, records.sessions)
     return {
@@ -82,11 +88,10 @@ export function pendingAdvice(plans: Plan[], records: CycleRecords): PendingAdvi
 }
 
 /** The Sessions that "what changed" looks at: when asked, those of the Routines asked about. */
-export function askedAbout({ advised, builtIn, plan }: PendingAdvice, sessions: Session[]) {
-  const { afterMore } = builtIn.advice
-  if (advised !== 'ask' || !('about' in afterMore)) return sessions
+export function askedAbout({ advised, plan }: PendingAdvice, sessions: Session[]) {
+  if (advised.what !== 'ask') return sessions
   const asked = new Set(
-    plan.routines.flatMap(({ routineId, kind }) => (kind === afterMore.about ? [routineId] : [])),
+    plan.routines.flatMap(({ routineId, kind }) => (kind === advised.about ? [routineId] : [])),
   )
   return sessions.filter((each) => each.routineId !== null && asked.has(each.routineId))
 }

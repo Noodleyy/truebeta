@@ -1,7 +1,7 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { useAdvice, usePlansById, type Advice } from '../../data/cycles.ts'
+import { useAdvice, usePlansById, type ShownAdvice } from '../../data/cycles.ts'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -113,7 +113,7 @@ function Summary({
   plan: string | undefined
   colour: RoutineColour | undefined
   /** That of the Cycle whose last Session this is. */
-  advice: Advice[]
+  advice: ShownAdvice[]
   onDeleting: (deleting: boolean) => void
 }) {
   const navigate = useNavigate()

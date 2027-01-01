@@ -5,6 +5,7 @@ import { builtInPlans, type BuiltInPlan } from '../data/builtInPlans.ts'
 import { runningCycle } from '../data/cycleRules.ts'
 import { finishCycle, readCycleRecords, startCycle } from '../data/cycles.ts'
 import { at, log, setClock, start } from '../test/cycles.ts'
+import { firstChoices } from '../test/builtInPlans.ts'
 import { renderApp } from '../test/renderApp.tsx'
 
 const [hypertrophy, skill] = builtInPlans as [BuiltInPlan, BuiltInPlan]
@@ -18,16 +19,7 @@ const later = () => setClock(at(++day))
 
 async function add(builtIn: BuiltInPlan) {
   later()
-  const choices = Object.fromEntries(
-    builtIn.categories.map(({ id, exercises: [first] }) => [
-      id,
-      {
-        exercise: { name: first!.name },
-        ...(first!.startStep && { step: first!.startStep }),
-      },
-    ]),
-  )
-  return addBuiltInPlan(builtIn, choices, { start: true })
+  return addBuiltInPlan(builtIn, firstChoices(builtIn), { start: true })
 }
 
 type Added = Awaited<ReturnType<typeof add>>
@@ -55,8 +47,8 @@ const card = (name = 'Front lever hypertrophy') =>
   screen.findByRole('region', { name: `${name} is finished` })
 const noCard = () =>
   waitFor(() => expect(screen.queryByRole('region', { name: /is finished/ })).toBeNull())
-const buttons = (within_: HTMLElement) =>
-  within(within_)
+const buttons = (advice: HTMLElement) =>
+  within(advice)
     .getAllByRole('button')
     .map((each) => each.textContent)
 const focused = () => document.activeElement?.textContent

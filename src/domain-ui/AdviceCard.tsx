@@ -1,7 +1,7 @@
 import { Check, ChevronRight, Play, Plus, X, type LucideIcon } from 'lucide-react'
 import { useId } from 'react'
 import { useNavigate } from 'react-router'
-import { answerAdvice, startCycle, type Advice } from '../data/cycles.ts'
+import { answerAdvice, startCycle, type ShownAdvice } from '../data/cycles.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { Button } from '../ui/Button.tsx'
 import type { ButtonVariant } from '../ui/buttonClass.ts'
@@ -25,12 +25,11 @@ export function AdviceCard({
   advice,
   onAnswered,
 }: {
-  advice: Advice
+  advice: ShownAdvice
   /** The card goes with its answer. `planId` is the Plan it was about, or the one that started. */
   onAnswered: (planId: string, started: boolean) => void
 }) {
-  const { cycleId, plan, builtIn, other, otherPlan, advised, text, changes } = advice
-  const { afterMore } = builtIn.advice
+  const { cycleId, plan, other, otherPlan, advised, text, changes } = advice
   const navigate = useNavigate()
   const headingId = useId()
   const { error, save } = useSave()
@@ -57,15 +56,15 @@ export function AdviceCard({
   const ChangeIcon = otherPlan ? Play : Plus
 
   const choices: Choice[] =
-    advised === 'ask' && 'ask' in afterMore
+    advised.what === 'ask'
       ? [
-          { name: afterMore.yes, Icon: Check, variant: 'primary', choose: another },
-          { name: afterMore.no, Icon: X, variant: 'primary', choose: change },
+          { name: advised.yes, Icon: Check, variant: 'primary', choose: another },
+          { name: advised.no, Icon: X, variant: 'primary', choose: change },
         ]
-      : advised === 'change' && 'change' in afterMore
+      : advised.what === 'change'
         ? [
             { name: toOther, Icon: ChangeIcon, variant: 'primary', choose: change },
-            { name: afterMore.again, Icon: ChevronRight, choose: another },
+            { name: advised.again, Icon: ChevronRight, choose: another },
           ]
         : [
             { name: 'Start another cycle', Icon: Play, variant: 'primary', choose: another },
@@ -78,7 +77,7 @@ export function AdviceCard({
     choose: () => answer(() => answerAdvice(cycleId), plan.id, false),
   })
 
-  const ask = advised === 'ask'
+  const ask = advised.what === 'ask'
   return (
     <Card
       as="section"

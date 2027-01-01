@@ -58,13 +58,13 @@ export async function answerAdviceWhere(fits: (advice: PendingAdvice) => boolean
   for (const advice of pending.filter(fits)) await answerAdvice(advice.cycleId)
 }
 
-export interface Advice extends PendingAdvice {
+export interface ShownAdvice extends PendingAdvice {
   /** What changed in the Cycle: that of the Routines that are asked about, or all of it. */
   changes: ExerciseChange[]
 }
 
 /** The advice that waits for an answer. `undefined` while loading. */
-export function useAdvice(): Advice[] | undefined {
+export function useAdvice(): ShownAdvice[] | undefined {
   return useLiveQuery(async () => {
     const records = await readCycleRecords()
     const exercises = await db.exercises.toArray()

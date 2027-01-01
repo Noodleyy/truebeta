@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import type { CategoryChoice } from './addPlan.ts'
 import { comparable, findOwn, readStored, withPlanned, type Stored } from './addShared.ts'
 import { builtInPlans, type BuiltInPlan, type Category, type PlanExercise } from './builtInPlans.ts'
-import { isPlanThere, planFrom, planRoutines, runningCycle } from './cycleRules.ts'
+import { planFrom, planRoutines, plansFrom, runningCycle } from './cycleRules.ts'
 import { readCycleRecords } from './cycles.ts'
 import { db } from './db.ts'
 import type { Exercise } from './exercises.ts'
@@ -121,12 +121,7 @@ export function usePlansToOffer(): BuiltInPlan[] | undefined {
   return useLiveQuery(async () => {
     const plans = await db.plans.toArray()
     const routines = await db.routines.toArray()
-    return builtInPlans.filter(
-      (builtIn) =>
-        !plans.some(
-          (plan) => plan.builtIn === builtIn.id && !plan.archived && isPlanThere(plan, routines),
-        ),
-    )
+    return builtInPlans.filter((each) => plansFrom(each.id, plans, routines).length === 0)
   })
 }
 

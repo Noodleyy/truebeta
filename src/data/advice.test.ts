@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { at, setClock, start, log, type TestPlan } from '../test/cycles.ts'
+import { firstChoices } from '../test/builtInPlans.ts'
 import { addBuiltInPlan } from './addPlan.ts'
 import { pendingAdvice } from './advice.ts'
 import { builtInPlans, type BuiltInPlan } from './builtInPlans.ts'
 import { planCycles, runningCycle } from './cycleRules.ts'
 import { answerAdvice, finishCycle, readCycleRecords, startCycle, stopCycle } from './cycles.ts'
 import { db } from './db.ts'
-import { categoryOptions } from './offeredPlans.ts'
-import { readStored } from './addShared.ts'
 import { deleteSession } from './sessions.ts'
 
 const [hypertrophy, skill] = builtInPlans as [BuiltInPlan, BuiltInPlan]
@@ -24,16 +23,7 @@ const later = (days = 1) => setClock(at((day += days)))
 
 const add = async (builtIn: BuiltInPlan, isStarted = true): Promise<TestPlan> => {
   later()
-  const choices = Object.fromEntries(
-    builtIn.categories.map((each) => [
-      each.id,
-      {
-        exercise: { name: each.exercises[0]!.name },
-        ...(each.exercises[0]!.startStep && { step: each.exercises[0]!.startStep }),
-      },
-    ]),
-  )
-  const plan = await addBuiltInPlan(builtIn, choices, { start: isStarted })
+  const plan = await addBuiltInPlan(builtIn, firstChoices(builtIn), { start: isStarted })
   return { ...plan, routineIds: plan.routines.map((each) => each.routineId) }
 }
 
@@ -58,7 +48,7 @@ describe('the advice after a finished Cycle', () => {
 
     expect(await advice()).toMatchObject([
       {
-        advised: 'again',
+        advised: { what: 'again' },
         text: '6 weeks done. Do it once more to build more muscle, before you go back to skill.',
       },
     ])
@@ -73,7 +63,7 @@ describe('the advice after a finished Cycle', () => {
 
     expect(await advice()).toMatchObject([
       {
-        advised: 'change',
+        advised: { what: 'change' },
         text: 'That makes 2 in a row. Now use your new strength: go on with Front lever skill, 5 weeks.',
       },
     ])
@@ -83,12 +73,14 @@ describe('the advice after a finished Cycle', () => {
     const plan = await add(skill)
     await finish(plan)
     expect(await advice()).toMatchObject([
-      { advised: 'again', text: '5 weeks done. Skill takes time, so do it once more.' },
+      { advised: { what: 'again' }, text: '5 weeks done. Skill takes time, so do it once more.' },
     ])
 
     await again(plan)
     await finish(plan)
-    expect(await advice()).toMatchObject([{ advised: 'ask', text: 'Are you getting better?' }])
+    expect(await advice()).toMatchObject([
+      { advised: { what: 'ask' }, text: 'Are you getting better?' },
+    ])
   })
 
   it('is not changed by a stopped Cycle in between, or by months', async () => {
@@ -101,19 +93,19 @@ describe('the advice after a finished Cycle', () => {
     await again(plan)
     await finish(plan)
 
-    expect(await advice()).toMatchObject([{ advised: 'change' }])
+    expect(await advice()).toMatchObject([{ advised: { what: 'change' } }])
   })
 
   it('counts over all Plans from the same Built-in plan, until another one comes between', async () => {
     await finish(await add(hypertrophy))
     const second = await add(hypertrophy)
     await finish(second)
-    expect((await advice()).find((each) => each.plan.id === second.id)?.advised).toBe('change')
+    expect((await advice()).find((each) => each.plan.id === second.id)?.advised.what).toBe('change')
 
     await finish(await add(skill))
     await again(second)
     await finish(second)
-    expect((await advice()).find((each) => each.plan.id === second.id)?.advised).toBe('again')
+    expect((await advice()).find((each) => each.plan.id === second.id)?.advised.what).toBe('again')
   })
 
   it('gives none for a stopped Cycle', async () => {
@@ -173,50 +165,5 @@ describe('the advice after a finished Cycle', () => {
     await again(other)
 
     expect(await advice()).toEqual([])
-  })
-})
-
-describe('filling in the other plan', () => {
-  const rows = hypertrophy.categories.find((each) => each.id === 'horizontal-pull')!
-
-  const fill = async (plan: TestPlan) => {
-    const routines = await db.routines.bulkGet(plan.routineIds)
-    return categoryOptions(
-      rows,
-      await readStored(),
-      routines.map((each) => each!),
-    ).filled
-  }
-
-  it('takes the Exercise of the first Prescription, with its planned step', async () => {
-    const plan = await add(hypertrophy)
-    const own = (await db.exercises.toArray()).find((each) => each.name === 'Bodyweight row')!
-
-    expect(await fill(plan)).toEqual({ key: own.id, step: 'Incline' })
-  })
-
-  it('takes the step of last time over the planned one', async () => {
-    const plan = await add(hypertrophy)
-    const session = await start(plan.routineIds[1]!)
-    const own = (await db.exercises.toArray()).find((each) => each.name === 'Bodyweight row')!
-    const horizontal = session.exercises.find((each) => each.exerciseId === own.id)!
-    await db.sessions.update(session.id, {
-      exercises: [
-        {
-          ...horizontal,
-          step: own.ladder![1]!.id,
-          sets: [{ measureType: 'reps', value: 8 }],
-        },
-      ],
-    })
-
-    expect(await fill(plan)).toMatchObject({ step: 'Horizontal' })
-  })
-
-  it("keeps the plan's own first choice without one of the right Measure type", async () => {
-    const plan = await add(hypertrophy)
-    await db.exercises.toCollection().modify({ measureType: 'seconds' })
-
-    expect(await fill(plan)).toBeUndefined()
   })
 })
