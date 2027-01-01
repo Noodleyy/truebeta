@@ -54,6 +54,7 @@ function useShareLink(routine: Routine, exercises: Exercise[], days: ShareDurati
 export function ShareCard({
   routine,
   exercises,
+  ofPlan,
   unsaved,
   onSave,
   onKeyDown,
@@ -61,6 +62,8 @@ export function ShareCard({
   /** As it is stored. */
   routine: Routine
   exercises: Exercise[]
+  /** Whether it is a Routine of a Plan. */
+  ofPlan: boolean
   /** Whether the draft differs from what is stored. */
   unsaved: boolean
   /** Saves the draft, and calls `saved` unless that was refused or failed. */
@@ -114,6 +117,7 @@ export function ShareCard({
     return (
       <>
         <p>Exercises, sets, weights and ladders go along. Your results and notes do not.</p>
+        {ofPlan && <p>Only the sets of week 1 go along, not those of the other weeks.</p>}
         <ChoiceGroup
           legend="The link works for"
           showLegend

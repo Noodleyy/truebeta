@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
+import { useRoutinePlan } from '../../data/cycles.ts'
 import { useExercises } from '../../data/exercises.ts'
 import { leastUsedColour } from '../../data/routineLook.ts'
 import { useRoutine, useRoutines } from '../../data/routines.ts'
@@ -18,12 +19,14 @@ export function NewRoutineScreen() {
 
 export function EditRoutineScreen() {
   useBusy()
-  const routine = useRoutine(useRoutineId())
+  const id = useRoutineId()
+  const routine = useRoutine(id)
+  const plan = useRoutinePlan(id)
   const exercises = useExercises()
   // Deleting it from here leaves by itself, with something to say on Home.
   const [leaving, setLeaving] = useState(false)
   if (routine === null && !leaving) return <Navigate to={paths.home()} replace />
-  if (!routine || !exercises) return null
+  if (!routine || !exercises || plan === undefined) return null
   // Keyed, so that the draft starts over for another Routine.
   return (
     <RoutineEditor
@@ -31,6 +34,7 @@ export function EditRoutineScreen() {
       routine={routine}
       initialColour={routine.colour}
       exercises={exercises}
+      plan={plan ?? undefined}
       onLeaving={() => setLeaving(true)}
     />
   )

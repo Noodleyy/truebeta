@@ -153,14 +153,38 @@ export function useHomePlans(): { plans: HomePlan[]; inPlan: Set<string> } | und
   )
 }
 
+/** The live Plan that has the Routine. */
+async function planOf(routineId: string) {
+  return (await db.plans.toArray()).find(
+    (each) => isLive(each) && each.routines.some((own) => own.routineId === routineId),
+  )
+}
+
+/** The Plan of a Routine, as far as its editor shows it. */
+export interface RoutinePlan {
+  name: string
+  weeks: number
+  /** Left out without a running Cycle. */
+  currentWeek?: number
+}
+
+/** `undefined` while loading, `null` for a Routine outside a Plan. */
+export function useRoutinePlan(routineId: string): RoutinePlan | null | undefined {
+  return useLiveQuery(async () => {
+    const plan = await planOf(routineId)
+    if (!plan) return null
+    const running = runningCycle(plan, await readCycleRecords())
+    const { name, weeks } = plan
+    return { name, weeks, ...(running && { currentWeek: running.week }) }
+  }, [routineId])
+}
+
 /**
  * Starts a Session from a Routine. One of a Plan gets the Plan, and while that has a running Cycle
  * also its Cycle and week, so that it starts with the Sets of that week.
  */
 export async function startFromRoutine(routine: Routine): Promise<Session> {
-  const plan = (await db.plans.toArray()).find(
-    (each) => isLive(each) && each.routines.some(({ routineId }) => routineId === routine.id),
-  )
+  const plan = await planOf(routine.id)
   if (!plan) return startSession(routine)
   const running = runningCycle(plan, await readCycleRecords())
   return startSession(routine, {
