@@ -2,6 +2,7 @@
 // Sessions (cycleRules.ts, ADR 0009).
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
+  goOnWith,
   homePlans,
   routineIdsOfPlans,
   runningCycle,
@@ -74,6 +75,19 @@ export function useHomePlans(): { plans: HomePlan[]; inPlan: Set<string> } | und
       inPlan: routineIdsOfPlans(records.plans),
     }
   )
+}
+
+/**
+ * The Routine to go on with after this Session, worked out as of `now`. `null` when there is none,
+ * `undefined` while loading.
+ */
+export function useGoOnWith(session: Session | null | undefined, now: number) {
+  return useLiveQuery(async () => {
+    if (!session) return undefined
+    const plan = session.planId === undefined ? undefined : await db.plans.get(session.planId)
+    if (!plan || !isLive(plan)) return null
+    return goOnWith(session, plan, await readCycleRecords(), now) ?? null
+  }, [session, now])
 }
 
 /**

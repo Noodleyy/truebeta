@@ -327,6 +327,7 @@ function SessionLogger({
         last={last.last}
         on={on}
         measureType={measureType}
+        deload={session.deload}
         compact={makeRoom}
       />
       <RestTimerRing timer={rest} onClose={() => logButton.current?.focus()} />

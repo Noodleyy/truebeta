@@ -145,6 +145,24 @@ export function upNext(plan: Plan, records: CycleRecords, now: number): UpNext |
   return first && { routine: first.routine, restFirst: first.day > today }
 }
 
+/**
+ * After a skill workout with something logged: the hypertrophy Routine that is up next today, so
+ * that both fit in one day. `undefined` when there is none, as once the Cycle is finished.
+ */
+export function goOnWith(
+  session: Session,
+  plan: Plan,
+  records: CycleRecords,
+  now: number,
+): Routine | undefined {
+  const kinds = kindsOf(plan)
+  if (plan.archived || kinds.get(session.routineId ?? '') !== 'skill') return undefined
+  if (trained([session]).length === 0) return undefined
+  const next = upNext(plan, records, now)
+  if (!next || next.restFirst || kinds.get(next.routine.id) !== 'hypertrophy') return undefined
+  return next.routine
+}
+
 /** A Plan as Home shows it. */
 export interface HomePlan {
   plan: Plan

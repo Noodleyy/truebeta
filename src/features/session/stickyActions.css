@@ -10,6 +10,11 @@
     scroll-padding-bottom: var(--actions-covered);
   }
 
+  /* On the summary, with the button to go on above the others (#158). */
+  :root:has([data-sticky-actions='two-rows']) {
+    --actions-room: 9rem;
+  }
+
   /* What lies in that room itself is in view already: the focus on it must not scroll the page. */
   [data-sticky-actions] :is(button, a),
   :root:has([data-sticky-actions]) [data-tab-bar] a {
