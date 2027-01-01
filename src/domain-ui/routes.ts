@@ -17,3 +17,6 @@ export const paths = {
   /** Of a Shared Routine, which stands after the `#`. */
   shared: () => '/shared',
 }
+
+/** For the page of a Built-in plan, opened from the advice: it is filled in from that Plan. */
+export const fromPlanState = (fromPlan: string) => ({ fromPlan })

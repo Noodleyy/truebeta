@@ -3,6 +3,7 @@ import { builtInPlans, type BuiltInPlan } from './builtInPlans.ts'
 import type { Stored } from './addShared.ts'
 import type { Exercise } from './exercises.ts'
 import { categoryOptions } from './offeredPlans.ts'
+import type { Routine } from './routines.ts'
 import type { Session } from './sessions.ts'
 
 const [hypertrophy] = builtInPlans as [BuiltInPlan]
@@ -127,5 +128,53 @@ describe('What a category of a Built-in plan can be filled with', () => {
     expect(options.others.map((each) => each.name)).toEqual(['Chin-up'])
     // The plan has no step for it.
     expect(options.others[0]!.step).toBeUndefined()
+  })
+})
+
+describe('filling in from a Plan', () => {
+  const rows = category('horizontal-pull')
+  const ladder = steps('Incline', 'Horizontal')
+  const row = own('row', 'Bodyweight row', { ladder })
+  const routine = (exerciseId: string) =>
+    ({
+      ...stamp,
+      id: 'routine',
+      prescriptions: [
+        {
+          id: 'p',
+          exerciseId,
+          category: rows.id,
+          sets: { min: 2, max: 2 },
+          amount: rows.amount,
+          step: { from: 'Incline', to: 'Incline' },
+        },
+      ],
+    }) as unknown as Routine
+  const fill = (sessions: Session[], exercise = row) =>
+    categoryOptions(rows, { exercises: [exercise], routines: [], sessions }, [routine('row')])
+
+  it('takes the Exercise of the first Prescription, with its planned step', () => {
+    expect(fill([]).filled).toEqual({ key: 'row', step: 'Incline' })
+  })
+
+  it('takes the step of last time over the planned one', () => {
+    expect(fill([trained(5, 'row', 'Horizontal', 8, 12)]).filled).toEqual({
+      key: 'row',
+      step: 'Horizontal',
+    })
+  })
+
+  it('offers an Archived one that the athlete does in the Plan', () => {
+    const lat = own('lat', 'Seal row', { archived: true })
+    const filled = categoryOptions(rows, { exercises: [lat], routines: [], sessions: [] }, [
+      routine('lat'),
+    ])
+
+    expect(filled.filled?.key).toBe('lat')
+    expect(filled.others.map((each) => each.name)).toEqual(['Seal row'])
+  })
+
+  it("keeps the plan's own first choice without one of the right Measure type", () => {
+    expect(fill([], { ...row, measureType: 'seconds' }).filled).toBeUndefined()
   })
 })

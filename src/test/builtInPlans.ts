@@ -1,5 +1,7 @@
 // What the tests of finding and adding a Built-in plan read and change in storage, which they cannot
 // do themselves (ADR 0007).
+import type { CategoryChoice } from '../data/addPlan.ts'
+import type { BuiltInPlan } from '../data/builtInPlans.ts'
 import { db } from '../data/db.ts'
 import type { Exercise } from '../data/exercises.ts'
 import type { Cycle, Plan } from '../data/plans.ts'
@@ -22,4 +24,16 @@ export async function changePlans(plan: Partial<Plan>, cycle: Partial<Cycle> = {
 export const clearStored = () =>
   Promise.all(
     [db.exercises, db.routines, db.sessions, db.plans, db.cycles].map((table) => table.clear()),
+  )
+
+/** The first Exercise of each category, on the step that the plan starts on. */
+export const firstChoices = (builtIn: BuiltInPlan): Record<string, CategoryChoice> =>
+  Object.fromEntries(
+    builtIn.categories.map(({ id, exercises: [first] }) => [
+      id,
+      {
+        exercise: { name: first!.name },
+        ...(first!.startStep && { step: first!.startStep }),
+      },
+    ]),
   )

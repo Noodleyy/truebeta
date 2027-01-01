@@ -4,13 +4,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import type { CategoryChoice } from './addPlan.ts'
 import { comparable, findOwn, readStored, withPlanned, type Stored } from './addShared.ts'
 import { builtInPlans, type BuiltInPlan, type Category, type PlanExercise } from './builtInPlans.ts'
-import { isPlanThere, runningCycle, type CycleRecords } from './cycleRules.ts'
+import { planFrom, planRoutines, plansFrom, runningCycle } from './cycleRules.ts'
 import { readCycleRecords } from './cycles.ts'
 import { db } from './db.ts'
 import type { Exercise } from './exercises.ts'
 import { lastStepOf } from './lastTime.ts'
 import { isLive } from './live.ts'
-import type { Plan } from './plans.ts'
 import type { Routine } from './routines.ts'
 
 /** An Exercise that a category can be filled with. */
@@ -36,6 +35,8 @@ export interface CategoryOptions {
   offered: ExerciseOption[]
   /** The athlete's other Exercises of the right Measure type, without Archived ones. */
   others: ExerciseOption[]
+  /** What is chosen at first instead, from what the athlete does in a Plan. */
+  filled?: { key: string; step: string | undefined }
 }
 
 /** The ladder of theirs, with the step that the plan starts on if it lacks it. */
@@ -69,7 +70,28 @@ function option(
   }
 }
 
-export function categoryOptions(category: Category, stored: Stored): CategoryOptions {
+/**
+ * The Exercise of the first Prescription of `routines` that was chosen for the category and still has
+ * its Measure type, with the step of its last time, otherwise its planned step.
+ */
+function doneNow(category: Category, routines: Routine[], { exercises, sessions }: Stored) {
+  const { measureType } = category.exercises[0]!
+  for (const prescription of routines.flatMap((routine) => routine.prescriptions)) {
+    if (prescription.category !== category.id) continue
+    const exercise = exercises.find((each) => each.id === prescription.exerciseId)
+    if (!exercise || !isLive(exercise) || exercise.measureType !== measureType) continue
+    const stepId = lastStepOf(sessions, exercise.id, prescription.amount) ?? prescription.step?.from
+    return { exercise, step: exercise.ladder?.find((each) => each.id === stepId)?.name }
+  }
+  return undefined
+}
+
+/** `from` are the Routines of the Plan that the advice is about. */
+export function categoryOptions(
+  category: Category,
+  stored: Stored,
+  from: Routine[] = [],
+): CategoryOptions {
   const offered = category.exercises.map((each) =>
     option(findOwn(each, stored), each, category, stored),
   )
@@ -83,14 +105,16 @@ export function categoryOptions(category: Category, stored: Stored): CategoryOpt
     )
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((each) => option(each, undefined, category, stored))
-  return { offered, others }
+  const now = doneNow(category, from, stored)
+  if (!now) return { offered, others }
+  let chosen = [...offered, ...others].find((each) => each.key === now.exercise.id)
+  // An Archived one is not among the others, but it is what they do.
+  if (!chosen) {
+    chosen = option(now.exercise, undefined, category, stored)
+    others.push(chosen)
+  }
+  return { offered, others, filled: { key: chosen.key, step: now.step ?? chosen.step } }
 }
-
-/** The athlete has a Plan from it. An Archived one does not count. */
-const plansFrom = (builtInId: string, plans: Plan[], routines: Routine[]) =>
-  plans.filter(
-    (plan) => plan.builtIn === builtInId && !plan.archived && isPlanThere(plan, routines),
-  )
 
 /** The Built-in plans that the athlete does not have. `undefined` while loading. */
 export function usePlansToOffer(): BuiltInPlan[] | undefined {
@@ -101,17 +125,6 @@ export function usePlansToOffer(): BuiltInPlan[] | undefined {
   })
 }
 
-/** The Plan that the athlete has already: one with a running Cycle, otherwise the latest one. */
-function ownPlan(builtInId: string, plans: Plan[], records: CycleRecords) {
-  const theirs = plansFrom(builtInId, plans, records.routines).sort(
-    (a, b) => b.createdAt - a.createdAt,
-  )
-  const running = theirs.find((plan) => runningCycle(plan, records))
-  const plan = running ?? theirs[0]
-  if (!plan) return undefined
-  return { id: plan.id, weeks: plan.weeks, week: runningCycle(plan, records)?.week }
-}
-
 export interface OfferedPlan {
   /** By the id of the category. */
   categories: Record<string, CategoryOptions>
@@ -119,20 +132,35 @@ export interface OfferedPlan {
   own: { id: string; weeks: number; week: number | undefined } | undefined
   /** Whether adding it starts a Cycle: not while another Plan has a running one. */
   starts: boolean
+  /** Filled in with what the athlete does in a Plan. */
+  filled: boolean
 }
 
-/** What the page of a Built-in plan shows beside its text. `undefined` while loading. */
-export function useOfferedPlan(builtIn: BuiltInPlan): OfferedPlan | undefined {
+/**
+ * What the page of a Built-in plan shows beside its text. `fromPlanId` is the Plan whose advice led
+ * there. `undefined` while loading.
+ */
+export function useOfferedPlan(builtIn: BuiltInPlan, fromPlanId?: string): OfferedPlan | undefined {
   return useLiveQuery(async () => {
     const stored = await readStored()
     const plans = await db.plans.toArray()
     const records = await readCycleRecords()
+    const from = plans.find((plan) => plan.id === fromPlanId && isLive(plan))
+    const theirs = planFrom(builtIn.id, plans, records)
     return {
       categories: Object.fromEntries(
-        builtIn.categories.map((each) => [each.id, categoryOptions(each, stored)]),
+        builtIn.categories.map((each) => [
+          each.id,
+          categoryOptions(each, stored, from && planRoutines(from, records.routines)),
+        ]),
       ),
-      own: ownPlan(builtIn.id, plans, records),
+      filled: !!from,
+      own: theirs && {
+        id: theirs.plan.id,
+        weeks: theirs.plan.weeks,
+        week: theirs.running?.week,
+      },
       starts: !plans.some((plan) => !plan.archived && runningCycle(plan, records)),
     }
-  }, [builtIn])
+  }, [builtIn, fromPlanId])
 }
