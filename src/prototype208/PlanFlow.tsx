@@ -10,7 +10,7 @@ import { Screen } from '../domain-ui/Screen.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'
 import { ExplainButton } from './Explain.tsx'
-import { optionsQuery } from './options.ts'
+import { optionsQuery, useOptions } from './options.ts'
 import { answer, finishOf, questions, usePlan, type Question } from './plan.ts'
 import { stretchWith } from './stretches.ts'
 
@@ -97,6 +97,7 @@ function Outcome({
 function Ask({ question, chosen }: { question: Question; chosen: number }) {
   const name = useId()
   const look = `${usePalette()} ${useMode()}`
+  const { figure } = useOptions()
   const columns = question.answers.length
   return (
     <fieldset className="min-w-0">
@@ -123,6 +124,7 @@ function Ask({ question, chosen }: { question: Question; chosen: number }) {
                 />
                 <Suspense fallback={<div className="aspect-[4/3] w-full" />}>
                   <StillFigure
+                    style={figure}
                     stretch={stretchWith(question.figure)}
                     pose={each.pose}
                     look={look}

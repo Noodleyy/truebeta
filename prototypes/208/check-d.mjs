@@ -61,4 +61,30 @@ const frames = await page.evaluate(
     }),
 )
 console.log('frames a second while it plays, CPU 6 times slower:', frames)
+for (const figure of ['1', '2', '3', '4', '5']) {
+  const each = await sheet({}, 'Pancake good morning', `motion=waits&figure=${figure}`)
+  console.log(`figure ${figure}, step 1 to 2:`, await pictures(each, step(each, /^Show step 2/)))
+}
+const five = await (await browser.newContext({ viewport: { width: 412, height: 860 } })).newPage()
+five.on('pageerror', (e) => console.log('ERROR', String(e)))
+five.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text()))
+await five.goto(`${base}/pancake/figures`)
+await five.locator('canvas').nth(4).waitFor()
+await five.getByRole('button', { name: 'Play' }).click()
+console.log(
+  'five at once, not slowed down, frames a second:',
+  await five.evaluate(
+    () =>
+      new Promise((done) => {
+        let count = 0
+        const start = performance.now()
+        const tick = () => {
+          count++
+          if (performance.now() - start < 3000) requestAnimationFrame(tick)
+          else done(Math.round(count / 3))
+        }
+        requestAnimationFrame(tick)
+      }),
+  ),
+)
 await browser.close()

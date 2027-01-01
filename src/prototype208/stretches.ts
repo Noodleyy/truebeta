@@ -8,11 +8,18 @@ import {
   type Moment,
   type Pose,
   type Scene,
-  type V,
 } from './figure.ts'
 
-/** Over three points, curved. */
-export type Arrow = [V, V, V]
+/** A part of the body that a stretch is about. */
+export type Zone = 'inner' | 'back' | 'spine' | 'hips' | 'shoulders'
+export type Kind = 'stretches' | 'works'
+export const zoneNames: Record<Zone, string> = {
+  inner: 'the inside of your legs',
+  back: 'the back of your legs',
+  spine: 'your back',
+  hips: 'the front of your hips',
+  shoulders: 'your shoulders',
+}
 export interface Stretch {
   id: string
   name: string
@@ -21,10 +28,10 @@ export interface Stretch {
   steps: string[]
   /** The pose that goes with each step, for a figure that stands still. */
   stills: Pose[]
-  /** Variant C: where the movement goes, per step. */
-  arrows?: (Arrow | undefined)[]
   /** Where it leads to later on, with its pose. */
   goal?: { title: string; text: string; pose: Pose }
+  /** What is stretched, and what works. How much is in the pose: `deep` and `active`, from 0 to 1. */
+  zones: Partial<Record<Zone, Kind>>
   goodToKnow: string
   /** What the picture shows, for who cannot see it. */
   picture: string
@@ -41,36 +48,55 @@ export interface Stretch {
   }
 }
 
-const up = { s1: 4, s2: 2, s3: 0, neck: 8, head: 4, behind: 1, weight: 1 }
-const lean = { ...up, s1: 46, s2: 46, s3: 47, neck: 50, head: 46 }
-const round = { ...up, s1: 56, s2: 74, s3: 95, neck: 114, head: 122 }
-const flat = { ...up, s1: 82, s2: 90, s3: 91, neck: 86, head: 76 }
+const up = { deep: 0, active: 0, s1: 4, s2: 2, s3: 0, neck: 8, head: 4, behind: 1, weight: 1 }
+const lean = { ...up, deep: 0.65, s1: 46, s2: 46, s3: 47, neck: 50, head: 46 }
+const round = { ...up, deep: 1, s1: 56, s2: 74, s3: 95, neck: 114, head: 122 }
+const flat = { ...up, deep: 1, s1: 82, s2: 90, s3: 91, neck: 86, head: 76 }
 
 // Without a weight and with the arms to the front: the answers of the flowchart.
 const reach = { behind: 0, weight: 0, x: 0.16, y: 0.045, z: 1.05 }
 export const pancakes = {
-  cannot: { ...reach, s1: -20, s2: -6, s3: 14, neck: 26, head: 14, x: 0.3, y: 0.16, z: 0.42 },
-  lean: { ...reach, s1: 30, s2: 52, s3: 76, neck: 92, head: 92, z: 0.85 },
+  cannot: {
+    ...reach,
+    deep: 0.3,
+    s1: -20,
+    s2: -6,
+    s3: 14,
+    neck: 26,
+    head: 14,
+    x: 0.3,
+    y: 0.16,
+    z: 0.42,
+  },
+  lean: { ...reach, deep: 0.7, s1: 30, s2: 52, s3: 76, neck: 92, head: 92, z: 0.85 },
   head: { ...round, ...reach },
   chest: { ...flat, ...reach },
 } satisfies Record<string, Pose>
-export const kneesUp: Pose = { knees: 34, weight: 0, none: 1 }
-export const kneesDown: Pose = { knees: -4, weight: 0, none: 1 }
+export const kneesUp: Pose = { knees: 34, weight: 0, none: 1, deep: 0.8 }
+export const kneesDown: Pose = { knees: -4, weight: 0, none: 1, deep: 0.5 }
 
 const stand = {
+  deep: 0,
+  active: 0,
+  weight: 1,
+  big: 1,
   back: 0,
   s1: 0,
   s2: 0,
   s3: 0,
   neck: 6,
   head: 2,
-  handX: 0.07,
-  handY: -0.53,
-  handZ: 0.06,
+  handX: -0.05,
+  handY: -0.5,
+  handZ: 0.15,
   camH: 1,
   camW: 3,
 }
 const hung = {
+  deep: 0.75,
+  active: 0,
+  weight: 1,
+  big: 1,
   back: 0.2,
   s1: 112,
   s2: 130,
@@ -83,7 +109,7 @@ const hung = {
   camH: 0.68,
   camW: 2.1,
 }
-const pulled = { ...hung, s1: 134, s2: 150, s3: 164, neck: 172, head: 176 }
+const pulled = { ...hung, deep: 1, active: 1, s1: 134, s2: 150, s3: 164, neck: 172, head: 176 }
 
 const tall = {
   ...stand,
@@ -97,6 +123,7 @@ const tall = {
 }
 const rolling = {
   ...tall,
+  deep: 0.5,
   back: 0.08,
   s1: 14,
   s2: 46,
@@ -108,6 +135,8 @@ const rolling = {
 }
 const rolled = {
   ...tall,
+  deep: 1,
+  active: 1,
   back: 0.19,
   s1: 106,
   s2: 132,
@@ -119,6 +148,8 @@ const rolled = {
 }
 
 const pikeUp = {
+  deep: 0,
+  active: 0,
   back: 0,
   s1: 0,
   s2: 0,
@@ -132,6 +163,7 @@ const pikeUp = {
 }
 const pikeLean = {
   ...pikeUp,
+  deep: 0.7,
   camH: 0.72,
   camW: 2.4,
   back: 0.17,
@@ -143,6 +175,8 @@ const pikeLean = {
 }
 const pikeRound = {
   ...pikeUp,
+  deep: 1,
+  active: 1,
   camH: 0.64,
   camW: 2.2,
   back: 0.2,
@@ -154,6 +188,8 @@ const pikeRound = {
 }
 
 const down = {
+  deep: 0.8,
+  active: 0,
   s1: 64,
   s2: 82,
   s3: 96,
@@ -165,9 +201,22 @@ const down = {
   y: 0.04,
   z: 1.02,
 }
-const lifted = { ...down, s1: 66, s2: 82, s3: 92, neck: 98, head: 98, y: 0.15, z: 1.03 }
+const lifted = {
+  ...down,
+  active: 1,
+  deep: 0.9,
+  s1: 66,
+  s2: 82,
+  s3: 92,
+  neck: 98,
+  head: 98,
+  y: 0.15,
+  z: 1.03,
+}
 
 const sat = {
+  deep: 0,
+  active: 0,
   s1: 24,
   s2: 32,
   s3: 38,
@@ -179,39 +228,26 @@ const sat = {
   z: 0.46,
   legs: 0,
 }
-const legsUp = { ...sat, legs: 15 }
+const legsUp = { ...sat, active: 1, legs: 15 }
 
 export const stretches: Stretch[] = [
   {
     id: 'tailor',
+    zones: { inner: 'stretches' },
     name: "Tailor's pose",
     sentence: 'Sit against a wall, soles together, and let your knees drop.',
     need: 'a wall, and two light weights. Or no weights at first.',
     steps: [
       'Sit with your back against a wall. Put the soles of your feet together and pull them close.',
-      'Lay a weight on each knee and hold it there.',
+      'Stand a weight upright on each knee and hold it there.',
       'Let your knees sink slowly, as far as they go. Stay there for a moment.',
       'Bring your knees up again.',
     ],
     stills: [
-      { knees: 42, weight: 0 },
-      { knees: 42, weight: 1 },
-      { knees: 2, weight: 1 },
-      { knees: 42, weight: 1 },
-    ],
-    arrows: [
-      undefined,
-      undefined,
-      [
-        [0.62, 0.56, 0],
-        [0.74, 0.44, 0],
-        [0.74, 0.22, 0],
-      ],
-      [
-        [0.74, 0.22, 0],
-        [0.74, 0.44, 0],
-        [0.62, 0.56, 0],
-      ],
+      { knees: 40, weight: 0, deep: 0.25 },
+      { knees: 40, weight: 1, deep: 0.25 },
+      { knees: 2, weight: 1, deep: 1 },
+      { knees: 40, weight: 1, deep: 0.25 },
     ],
     goodToKnow:
       'Keep your heels together. Take just enough weight to go a little deeper. Do your knees touch the floor? Sit on something higher and raise your feet as much.',
@@ -219,17 +255,18 @@ export const stretches: Stretch[] = [
       'A figure sits upright against a wall with the soles of its feet together and a small dumbbell on each knee. Its knees sink out to the sides, almost to the floor, and come up again.',
     scene: tailor,
     moments: [
-      { pose: { knees: 42, weight: 1 }, takes: 0, step: 1 },
-      { pose: { knees: 42, weight: 1 }, takes: 1, step: 1 },
-      { pose: { knees: 2, weight: 1 }, takes: 2, step: 2 },
-      { pose: { knees: 2, weight: 1 }, takes: 3, step: 2 },
-      { pose: { knees: 42, weight: 1 }, takes: 1.2, step: 3 },
+      { pose: { knees: 40, weight: 1, deep: 0.25 }, takes: 0, step: 1 },
+      { pose: { knees: 40, weight: 1, deep: 0.25 }, takes: 1, step: 1 },
+      { pose: { knees: 2, weight: 1, deep: 1 }, takes: 2, step: 2 },
+      { pose: { knees: 2, weight: 1, deep: 1 }, takes: 3, step: 2 },
+      { pose: { knees: 40, weight: 1, deep: 0.25 }, takes: 1.2, step: 3 },
     ],
     view: { turn: 26, tilt: 16, height: 0.41, width: 1.75 },
     dose: { amount: [8, 8], sets: [3, 4], tempo: '2310', rest: 60, kg: 5 },
   },
   {
     id: 'pike',
+    zones: { back: 'stretches', hips: 'works' },
     name: 'Standing pike good morning',
     sentence: 'Stand with straight legs and bend forward.',
     need: 'a light weight, or none at first.',
@@ -258,6 +295,7 @@ export const stretches: Stretch[] = [
   },
   {
     id: 'jefferson',
+    zones: { spine: 'stretches', back: 'stretches', hips: 'works' },
     name: 'Straddle Jefferson curl',
     sentence: 'Stand with your legs wide and slowly roll down.',
     need: 'something low and sturdy to stand on, and a light weight.',
@@ -286,6 +324,7 @@ export const stretches: Stretch[] = [
   },
   {
     id: 'good-morning',
+    zones: { inner: 'stretches', back: 'stretches' },
     name: 'Pancake good morning',
     sentence: 'Sit with your legs wide and lean forward.',
     need: 'a light weight, or none at first.',
@@ -296,24 +335,6 @@ export const stretches: Stretch[] = [
       'Straighten your back and come up.',
     ],
     stills: [up, lean, round, up],
-    arrows: [
-      undefined,
-      [
-        [0, 1.02, 0.02],
-        [0, 1.0, 0.45],
-        [0, 0.72, 0.66],
-      ],
-      [
-        [0, 0.62, 0.55],
-        [0, 0.56, 0.74],
-        [0, 0.36, 0.8],
-      ],
-      [
-        [0, 0.7, 0.66],
-        [0, 1.0, 0.5],
-        [0, 1.03, 0.08],
-      ],
-    ],
     goal: {
       title: 'The goal: a flat back',
       text: 'The deeper you get, the less you round. In the end your chest and belly lie on the floor and your back stays flat.',
@@ -337,6 +358,7 @@ export const stretches: Stretch[] = [
   },
   {
     id: 'straight-arm',
+    zones: { inner: 'stretches', back: 'stretches', shoulders: 'works' },
     name: 'Pancake straight arm lifts',
     sentence: 'Fold forward and lift small weights just off the floor.',
     need: 'two very light weights, such as half a kilo each.',
@@ -363,6 +385,7 @@ export const stretches: Stretch[] = [
   },
   {
     id: 'hang',
+    zones: { inner: 'stretches', back: 'stretches', hips: 'works' },
     name: 'Standing pancake hang',
     sentence: 'Hang forward with your legs wide and pull yourself deeper.',
     need: 'two sturdy things to stand on that cannot slide or tip, and a light weight, or none.',
@@ -373,24 +396,10 @@ export const stretches: Stretch[] = [
       'Relax for 5 seconds and just hang. Then pull again.',
     ],
     stills: [stand, hung, pulled, hung],
-    arrows: [
-      undefined,
-      [
-        [0, 1.3, 0.1],
-        [0, 1.25, 0.55],
-        [0, 0.85, 0.7],
-      ],
-      [
-        [0, 0.75, 0.55],
-        [0, 0.55, 0.55],
-        [0, 0.3, 0.55],
-      ],
-      undefined,
-    ],
     goodToKnow:
       'You hardly see it move, but you feel the front of your hips work. Come up slowly, or you may get dizzy.',
     picture:
-      'A figure stands with straight legs wide apart, each foot on a block. It hangs forward from the hips with its arms between the blocks, and pulls itself a little deeper.',
+      'A figure stands with straight legs wide apart, each foot on a block. It hangs forward from the hips with a dumbbell in its hands, between the blocks, and pulls itself a little deeper.',
     scene: hang,
     moments: [
       { pose: hung, takes: 0, step: 3 },
@@ -404,6 +413,7 @@ export const stretches: Stretch[] = [
   },
   {
     id: 'lifts',
+    zones: { hips: 'works' },
     name: 'Pancake lifts',
     sentence: 'Sit with your legs wide and lift them.',
     need: 'nothing.',

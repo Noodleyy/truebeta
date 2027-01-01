@@ -1,9 +1,6 @@
-/* eslint-disable */
 // PROTOTYPE for ticket 208, throwaway. Two screens that do not exist yet, only as a place for the
 // button: the Pancake page (ticket 202) and making the plan (ticket 206).
-import { clsx } from 'clsx'
-import { ArrowRight, Play } from 'lucide-react'
-import { useId, useState } from 'react'
+import { ArrowRight, Play, UsersRound } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { createExercise, useExercises } from '../data/exercises.ts'
 import { createRoutine, updateRoutine, useRoutines } from '../data/routines.ts'
@@ -13,10 +10,8 @@ import { Screen } from '../domain-ui/Screen.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'
 import { ExplainButton } from './Explain.tsx'
-import { optionsQuery, useOptions } from './options.ts'
-import { PlanFlow } from './PlanFlow.tsx'
+import { optionsQuery } from './options.ts'
 import { usePlan } from './plan.ts'
-import { stretches } from './stretches.ts'
 
 const routineName = 'Pancake (prototype)'
 const range = ([min, max]: [number, number]) => (min === max ? `${min}` : `${min}-${max}`)
@@ -84,6 +79,15 @@ export function PancakePage() {
         Start
       </Button>
       <Button
+        name="Compare the figures"
+        Icon={UsersRound}
+        variant="quiet"
+        shape="wide"
+        onClick={() => void navigate(`/pancake/figures${optionsQuery()}`)}
+      >
+        Compare the figures
+      </Button>
+      <Button
         name="Change your plan"
         Icon={ArrowRight}
         variant="quiet"
@@ -93,59 +97,5 @@ export function PancakePage() {
         Change your plan
       </Button>
     </Screen>
-  )
-}
-
-const parts = [
-  { part: 'Legs', offered: ["Tailor's pose", 'Standing pike good morning'] },
-  { part: 'Main stretch', offered: ['Pancake good morning', 'Straddle Jefferson curl'] },
-  { part: 'Finish', offered: ['Standing pancake hang', 'Pancake lifts'] },
-]
-
-export function PlanScreen() {
-  const { variant } = useOptions()
-  if (variant === 'D') return <PlanFlow />
-  return (
-    <Screen title="Choose your stretches" back={`/pancake${optionsQuery()}`}>
-      {parts.map((each) => (
-        <PartChoice key={each.part} {...each} />
-      ))}
-    </Screen>
-  )
-}
-
-function PartChoice({ part, offered }: (typeof parts)[number]) {
-  const name = useId()
-  const [chosen, setChosen] = useState(offered[0])
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-lg font-bold">{part}</legend>
-      {offered.map((each) => (
-        <div
-          key={each}
-          className={clsx(
-            'flex items-center gap-2 rounded-hold-wide border-2 pr-2',
-            chosen === each ? 'border-accent bg-fill' : 'border-edge bg-card',
-          )}
-        >
-          <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[inherit] py-2 pl-4">
-            <input
-              type="radio"
-              name={name}
-              checked={chosen === each}
-              onChange={() => setChosen(each)}
-              className="accent-accent"
-            />
-            <span>
-              <span className="font-bold">{each}</span>
-              <span className="block text-sm text-muted">
-                {stretches.find((stretch) => stretch.name === each)?.sentence}
-              </span>
-            </span>
-          </label>
-          <ExplainButton name={each} />
-        </div>
-      ))}
-    </fieldset>
   )
 }

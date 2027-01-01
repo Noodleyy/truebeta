@@ -3,200 +3,50 @@
 import { useEffect, useRef } from 'react'
 import {
   BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
-  CatmullRomCurve3,
   CircleGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
   Group,
   HemisphereLight,
-  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PCFSoftShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
-  Quaternion,
   Scene as World,
-  SphereGeometry,
   Vector3,
   WebGLRenderer,
-  type BufferGeometry as Geometry,
-  type Material,
 } from 'three'
+import { createFigure, type Levels, type Palette } from './bodies.ts'
 import { blend, poseAt, type Pose, type Scene, type V } from './figure.ts'
+import { flatDumbbells, type Style } from './options.ts'
 import type { Stretch } from './stretches.ts'
 
 const vector = (each: V) => new Vector3(...each)
-const sideways = new Vector3(1, 0, 0)
 const upwards = new Vector3(0, 1, 0)
 
-/** Straight between stops of [distance, value]. */
-function along(stops: readonly (readonly [number, number])[], at: number) {
-  const next = stops.findIndex(([from]) => from >= at)
-  if (next === 0) return stops[0]![1]
-  if (next < 0) return stops.at(-1)![1]
-  const [x1, y1] = stops[next - 1]!
-  const [x2, y2] = stops[next]!
-  const t = (at - x1) / (x2 - x1)
-  return y1 + (y2 - y1) * t * t * (3 - 2 * t)
-}
-
-const around = 20
-const capRings = 5
-/** A soft tube along points, thicker and thinner along the way, with round ends. */
-class Tube {
-  readonly geometry = new BufferGeometry()
-  private readonly positions: BufferAttribute
-  private readonly colours: BufferAttribute
-  constructor(points: number) {
-    const rings = points + 2 * capRings
-    this.positions = new BufferAttribute(new Float32Array(rings * around * 3), 3)
-    this.colours = new BufferAttribute(new Float32Array(rings * around * 3), 3)
-    this.geometry.setAttribute('position', this.positions)
-    this.geometry.setAttribute('color', this.colours)
-    const index: number[] = []
-    for (let ring = 0; ring < rings - 1; ring++)
-      for (let at = 0; at < around; at++) {
-        const a = ring * around + at
-        const b = ring * around + ((at + 1) % around)
-        index.push(a, b, a + around, b, b + around, a + around)
-      }
-    this.geometry.setIndex(index)
-  }
-  update(
-    path: Vector3[],
-    wide: (distance: number) => number,
-    deep: (distance: number) => number,
-    paint: (distance: number) => Color,
-    firstSide: Vector3,
-  ) {
-    let side = firstSide.clone()
-    let ring = 0
-    const put = (centre: Vector3, way: Vector3, scale: number, at: number) => {
-      side = side.clone().addScaledVector(way, -side.dot(way)).normalize()
-      const other = new Vector3().crossVectors(way, side)
-      const colour = paint(at)
-      for (let step = 0; step < around; step++) {
-        const angle = (step / around) * Math.PI * 2
-        const x = Math.cos(angle) * wide(at) * scale
-        const y = Math.sin(angle) * deep(at) * scale
-        const index = ring * around + step
-        this.positions.setXYZ(
-          index,
-          centre.x + side.x * x + other.x * y,
-          centre.y + side.y * x + other.y * y,
-          centre.z + side.z * x + other.z * y,
-        )
-        this.colours.setXYZ(index, colour.r, colour.g, colour.b)
-      }
-      ring++
-    }
-    const way = (at: number) =>
-      path[Math.min(path.length - 1, at + 1)]!.clone()
-        .sub(path[Math.max(0, at - 1)]!)
-        .normalize()
-    const cap = (at: number, distance: number, end: 1 | -1) => {
-      const radius = Math.min(wide(distance), deep(distance))
-      for (let step = 0; step < capRings; step++) {
-        const part = end < 0 ? step : capRings - 1 - step
-        const angle = (part / capRings) * (Math.PI / 2)
-        const centre = path[at]!.clone().addScaledVector(way(at), end * radius * Math.cos(angle))
-        put(centre, way(at), Math.max(0.001, Math.sin(angle)), distance)
-      }
-    }
-    cap(0, 0, -1)
-    let distance = 0
-    path.forEach((centre, at) => {
-      if (at > 0) distance += centre.distanceTo(path[at - 1]!)
-      put(centre, way(at), 1, distance)
-    })
-    cap(path.length - 1, distance, 1)
-    this.positions.needsUpdate = true
-    this.colours.needsUpdate = true
-    this.geometry.computeVertexNormals()
-    this.geometry.computeBoundingSphere()
-  }
-}
-
-/** From `a` by way of a softly bent `b` to `c`. */
-function bent(a: Vector3, b: Vector3, c: Vector3, soft: number, points: number) {
-  const before = b.clone().lerp(a, soft / a.distanceTo(b))
-  const after = b.clone().lerp(c, soft / b.distanceTo(c))
-  const third = Math.floor(points / 3)
-  const rest = points - 2 * third
-  return [
-    ...Array.from({ length: third }, (_, at) => a.clone().lerp(before, at / third)),
-    ...Array.from({ length: rest }, (_, at) => {
-      const t = at / (rest - 1)
-      return before.clone().lerp(b, t).lerp(b.clone().lerp(after, t), t)
-    }),
-    ...Array.from({ length: third }, (_, at) => after.clone().lerp(c, (at + 1) / third)),
-  ]
-}
-
-const torsoWide = [
-  [0, 0.105],
-  [0.06, 0.128],
-  [0.21, 0.106],
-  [0.38, 0.134],
-  [0.48, 0.156],
-  [0.545, 0.152],
-  [0.6, 0.088],
-  [0.635, 0.05],
-  [0.74, 0.046],
-] as const
-const torsoDeep = [
-  [0, 0.085],
-  [0.06, 0.098],
-  [0.21, 0.082],
-  [0.38, 0.096],
-  [0.48, 0.088],
-  [0.545, 0.066],
-  [0.6, 0.05],
-  [0.635, 0.047],
-  [0.74, 0.046],
-] as const
-const leg = [
-  [0, 0.082],
-  [0.16, 0.079],
-  [0.36, 0.055],
-  [0.42, 0.053],
-  [0.47, 0.048],
-  [0.56, 0.051],
-  [0.74, 0.034],
-  [0.84, 0.031],
-] as const
-const arm = [
-  [0, 0.05],
-  [0.07, 0.05],
-  [0.24, 0.034],
-  [0.29, 0.034],
-  [0.35, 0.036],
-  [0.5, 0.024],
-  [0.56, 0.023],
-] as const
-/** How much of the colour: soft at both ends of the thigh. */
-const stretched = [
-  [0, 0],
-  [0.03, 0.2],
-  [0.1, 1],
-  [0.34, 1],
-  [0.44, 0],
-] as const
-
 const tokens = {
-  body: '--color-text',
-  stretched: '--color-trio-1-line',
-  weight: '--color-edge',
-  things: '--color-edge',
-  floor: '--color-fill',
+  text: '--color-text',
+  edge: '--color-edge',
+  card: '--color-card',
+  fill: '--color-fill',
+  stretches: '--color-trio-1-line',
+  works: '--color-trio-3-line',
 } as const
 
+/** What stretches and works in this pose, and how much. */
+function levelsOf(stretch: Stretch, pose: Pose): Levels {
+  return Object.fromEntries(
+    Object.entries(stretch.zones).map(([zone, kind]) => [
+      zone,
+      { kind, level: (kind === 'works' ? pose.active : pose.deep) ?? 0 },
+    ]),
+  )
+}
+
 /** One WebGL picture of the figure. */
-function createStage(canvas: HTMLCanvasElement) {
+function createStage(canvas: HTMLCanvasElement, style: Style) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFSoftShadowMap
@@ -213,36 +63,16 @@ function createStage(canvas: HTMLCanvasElement) {
   back.position.set(-1.6, 1.4, -1.8)
   world.add(sky, sun, back)
 
-  const colours = Object.fromEntries(
-    Object.keys(tokens).map((key) => [key, new Color()]),
-  ) as Record<keyof typeof tokens, Color>
-  const soft = { roughness: 0.72, metalness: 0 }
-  const skin = new MeshStandardMaterial({ ...soft, vertexColors: true })
-  const plain = new MeshStandardMaterial(soft)
+  const colours = {
+    ...Object.fromEntries(Object.keys(tokens).map((key) => [key, new Color()])),
+    dark: false,
+  } as unknown as Palette
   const iron = new MeshStandardMaterial({ roughness: 0.45, metalness: 0.15 })
   const wood = new MeshStandardMaterial({ roughness: 0.9 })
   const ground = new MeshStandardMaterial({ roughness: 1 })
-
-  const figure = new Group()
-  world.add(figure)
-  const mesh = (geometry: Geometry, material: Material) => {
-    const made = new Mesh(geometry, material)
-    made.castShadow = true
-    made.receiveShadow = true
-    made.frustumCulled = false
-    figure.add(made)
-    return made
-  }
-  const torso = new Tube(40)
-  mesh(torso.geometry, skin)
-  const legs = [new Tube(27), new Tube(27)]
-  const arms = [new Tube(24), new Tube(24)]
-  for (const each of [...legs, ...arms]) mesh(each.geometry, skin)
-  const ball = new SphereGeometry(1, 28, 20)
-  const head = mesh(ball, plain)
-  const nose = mesh(ball, plain)
-  const feet = [mesh(ball, plain), mesh(ball, plain)]
-  const hands = [mesh(ball, plain), mesh(ball, plain)]
+  const group = new Group()
+  world.add(group)
+  const figure = createFigure(style, group)
   const bar = new CylinderGeometry(0.016, 0.016, 0.2, 14)
   const disc = new CylinderGeometry(0.055, 0.055, 0.045, 28)
   const dumbbells = [0, 1].map(() => {
@@ -265,8 +95,6 @@ function createStage(canvas: HTMLCanvasElement) {
   world.add(things)
   let thingsOf = ''
   const view = new PerspectiveCamera(24, 1, 0.1, 20)
-  const basis = (x: Vector3, y: Vector3, z: Vector3) =>
-    new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z))
 
   function setThings(scene: Scene, id: string) {
     if (thingsOf === id) return
@@ -303,90 +131,22 @@ function createStage(canvas: HTMLCanvasElement) {
       }
       for (const [key, token] of Object.entries(tokens))
         colours[key as keyof typeof tokens].copy(read(token))
-      // Pure `text` is too dark, or too white, to show light and shade. The weights stand out from it.
-      const dark = colours.body.getHSL({ h: 0, s: 0, l: 0 }).l > 0.5
-      colours.body.lerp(read('--color-edge'), dark ? 0.12 : 0.6)
-      if (!dark) colours.weight.lerp(read('--color-text'), 0.9)
+      colours.dark = colours.text.getHSL({ h: 0, s: 0, l: 0 }).l > 0.5
       probe.remove()
-      plain.color.copy(colours.body)
-      iron.color.copy(colours.weight)
-      wood.color.copy(colours.things)
-      ground.color.copy(colours.floor)
+      iron.color.copy(colours.edge)
+      if (!colours.dark) iron.color.lerp(colours.text, 0.75)
+      wood.color.copy(colours.edge).lerp(colours.card, colours.dark ? 0.25 : 0.3)
+      ground.color.copy(colours.fill)
+      figure.recolour(colours)
     },
     draw(
-      scene: Scene,
+      pose: Pose,
       stretch: Stretch,
       turn: number,
       size: { w: number; h: number; ratio: number },
     ) {
+      const scene = stretch.scene(flatDumbbells() ? { ...pose, flat: 1 } : pose)
       setThings(scene, stretch.id)
-      const spine = scene.body.spine.map(vector)
-      const first = spine[1]!.clone().sub(spine[0]!).normalize()
-      const curve = new CatmullRomCurve3(
-        [spine[0]!.clone().addScaledVector(first, -0.05), ...spine],
-        false,
-        'centripetal',
-      )
-      // Up to inside the head.
-      const path = Array.from({ length: 40 }, (_, at) => curve.getPointAt((at / 39) * 0.95))
-      torso.update(
-        path,
-        (at) => along(torsoWide, at),
-        (at) => along(torsoDeep, at),
-        () => colours.body,
-        sideways,
-      )
-      scene.body.legs.forEach(({ hip, knee, ankle, toes }, at) => {
-        const points = [hip, knee, ankle].map(vector) as [Vector3, Vector3, Vector3]
-        legs[at]!.update(
-          bent(...points, 0.04, 27),
-          (each) => along(leg, each),
-          (each) => along(leg, each),
-          (each) => colours.body.clone().lerp(colours.stretched, along(stretched, each)),
-          new Vector3(0.3, 0.2, 1),
-        )
-        const front = vector(toes).normalize()
-        const top = points[1].clone().sub(points[2])
-        top.addScaledVector(front, -top.dot(front)).normalize()
-        const foot = feet[at]!
-        foot.scale.set(0.038, 0.032, 0.108)
-        foot.position.copy(points[2]).addScaledVector(front, 0.058).addScaledVector(top, -0.014)
-        foot.quaternion.copy(basis(new Vector3().crossVectors(top, front), top, front))
-      })
-      scene.body.arms.forEach(({ shoulder, elbow, hand }, at) => {
-        const points = [shoulder, elbow, hand].map(vector) as [Vector3, Vector3, Vector3]
-        arms[at]!.update(
-          bent(...points, 0.045, 24),
-          (each) => along(arm, each),
-          (each) => along(arm, each),
-          () => colours.body,
-          new Vector3(0.2, 0.3, 1),
-        )
-        const way = points[2].clone().sub(points[1]).normalize()
-        const fist = hands[at]!
-        fist.scale.set(0.033, 0.045, 0.033)
-        fist.position.copy(points[2])
-        fist.quaternion.setFromUnitVectors(upwards, way)
-      })
-      const headUp = spine[5]!.clone().sub(spine[4]!).normalize()
-      const headFront = new Vector3().crossVectors(sideways, headUp)
-      head.position.copy(spine[5]!)
-      head.scale.set(0.09, 0.112, 0.1)
-      head.quaternion.copy(basis(sideways, headUp, headFront))
-      nose.position
-        .copy(spine[5]!)
-        .addScaledVector(headFront, 0.098)
-        .addScaledVector(headUp, -0.012)
-      nose.scale.set(0.014, 0.02, 0.016)
-      nose.quaternion.copy(head.quaternion)
-      dumbbells.forEach((group, at) => {
-        const each = scene.dumbbells[at]
-        group.visible = each !== undefined
-        if (!each) return
-        group.position.set(...each.centre)
-        group.quaternion.setFromUnitVectors(upwards, vector(each.along).normalize())
-        group.scale.setScalar(each.size)
-      })
       if (size.w === 0) return
       renderer.setPixelRatio(size.ratio)
       if (
@@ -406,6 +166,16 @@ function createStage(canvas: HTMLCanvasElement) {
       view.position.multiplyScalar(far).add(middle)
       view.lookAt(middle)
       view.updateProjectionMatrix()
+      view.updateMatrixWorld()
+      figure.update(scene.body, levelsOf(stretch, pose), view)
+      dumbbells.forEach((group, at) => {
+        const each = scene.dumbbells[at]
+        group.visible = each !== undefined
+        if (!each) return
+        group.position.set(...each.centre)
+        group.quaternion.setFromUnitVectors(upwards, vector(each.along).normalize())
+        group.scale.setScalar(each.size)
+      })
       renderer.render(world, view)
     },
   }
@@ -420,6 +190,7 @@ export type Wish = { plays: true; from: number } | { plays: false; pose: Pose }
 
 /** The figure that moves, and turns by dragging. */
 export function LiveFigure({
+  style,
   stretch,
   wish,
   turns,
@@ -427,6 +198,7 @@ export function LiveFigure({
   onStep,
   className,
 }: {
+  style: Style
   stretch: Stretch
   wish: Wish
   /** How often the button to turn it was pressed. */
@@ -450,7 +222,7 @@ export function LiveFigure({
 
   useEffect(() => {
     const element = canvas.current!
-    const stage = createStage(element)
+    const stage = createStage(element, style)
     stage.readColours(element.parentElement!)
     let shown: Pose | undefined
     let now: Wish | undefined
@@ -486,7 +258,7 @@ export function LiveFigure({
       turn += (turnTo - turn) * (1 - Math.exp(-passed * 9))
       const turning = Math.abs(turnTo - turn) > 0.1
       if (!turning) turn = turnTo
-      stage.draw(stretch.scene(shown), stretch, turn, {
+      stage.draw(shown, stretch, turn, {
         w: element.clientWidth,
         h: element.clientHeight,
         ratio: ratio(),
@@ -539,9 +311,9 @@ export function LiveFigure({
       sizes.disconnect()
       stage.dispose()
     }
-  }, [stretch])
+  }, [stretch, style])
 
-  useEffect(() => api.current?.wish(wish), [wish, stretch])
+  useEffect(() => api.current?.wish(wish), [wish, stretch, style, look])
   useEffect(() => api.current?.redraw(true), [look])
   const turned = useRef(0)
   useEffect(() => {
@@ -571,15 +343,17 @@ export function LiveFigure({
 }
 
 // A browser keeps only some WebGL canvases alive, so all still pictures come from one.
-let shared: { stage: Stage; canvas: HTMLCanvasElement } | undefined
+let shared: { stage: Stage; canvas: HTMLCanvasElement; style: Style } | undefined
 
 /** A still picture of a pose. */
 export function StillFigure({
+  style,
   stretch,
   pose,
   look,
   className,
 }: {
+  style: Style
   stretch: Stretch
   pose: Pose
   look: string
@@ -591,12 +365,13 @@ export function StillFigure({
     const draw = () => {
       const { clientWidth: w, clientHeight: h } = element
       if (w === 0) return
-      if (!shared) {
+      if (shared?.style !== style) {
+        shared?.stage.dispose()
         const source = document.createElement('canvas')
-        shared = { canvas: source, stage: createStage(source) }
+        shared = { canvas: source, stage: createStage(source, style), style }
       }
       shared.stage.readColours(element.parentElement!)
-      shared.stage.draw(stretch.scene(pose), stretch, stretch.view.turn, { w, h, ratio: ratio() })
+      shared.stage.draw(pose, stretch, stretch.view.turn, { w, h, ratio: ratio() })
       element.width = shared.canvas.width
       element.height = shared.canvas.height
       element.getContext('2d')!.drawImage(shared.canvas, 0, 0)
@@ -604,6 +379,6 @@ export function StillFigure({
     const sizes = new ResizeObserver(draw)
     sizes.observe(element)
     return () => sizes.disconnect()
-  }, [stretch, pose, look])
+  }, [style, stretch, pose, look])
   return <canvas ref={canvas} aria-hidden className={className} />
 }
