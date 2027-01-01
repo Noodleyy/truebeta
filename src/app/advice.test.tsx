@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { addBuiltInPlan } from '../data/addPlan.ts'
 import { builtInPlans, type BuiltInPlan } from '../data/builtInPlans.ts'
 import { runningCycle } from '../data/cycleRules.ts'
-import { finishCycle, readCycleRecords, startCycle } from '../data/cycles.ts'
+import { finishCycle, goToWeek, readCycleRecords, startCycle } from '../data/cycles.ts'
 import { at, log, setClock, start } from '../test/cycles.ts'
 import { firstChoices } from '../test/builtInPlans.ts'
 import { renderApp } from '../test/renderApp.tsx'
@@ -103,6 +103,24 @@ describe('the advice on Home', () => {
     await noCard()
     await waitFor(() => expect(focused()).toMatch(/^Front lever hypertrophy/))
     expect(screen.getByRole('button', { name: 'Start cycle' })).toBeTruthy()
+  })
+
+  it('stands above the question after a break of another Plan', async () => {
+    const other = await add(skill)
+    const cycle = (await running(other))!.cycle.id
+    await goToWeek(cycle, 3)
+    await log(await start(other.routines[0]!.routineId))
+    const plan = await add(hypertrophy)
+    later()
+    await startCycle(plan.id)
+    setClock(at((day += 20)))
+    await finish(plan)
+    renderApp()
+
+    const advice = await card()
+    const question = await screen.findByRole('region', { name: /Welcome back/ })
+
+    expect(advice.compareDocumentPosition(question)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('starts another cycle', async () => {

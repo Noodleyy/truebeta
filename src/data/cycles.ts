@@ -85,6 +85,11 @@ export function stopCycle(cycleId: string): Promise<void> {
   return updateRecord(db.cycles, cycleId, { ended: 'stopped' })
 }
 
+/** The answer after a break that changes nothing but that it was asked. */
+export function goOnWithWeek(cycleId: string): Promise<void> {
+  return updateRecord(db.cycles, cycleId, { wentOnAt: Date.now() })
+}
+
 /** For the Deload week: it counts as finished, also when not every Routine was done. */
 export function finishCycle(cycleId: string): Promise<void> {
   return updateRecord(db.cycles, cycleId, { ended: 'finished' })
