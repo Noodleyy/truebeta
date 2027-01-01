@@ -135,7 +135,8 @@ describe('the summary does not offer to go on', () => {
     const { plan } = await running(6)
     for (const index of [1, 2, 3]) await train(plan.routineIds[index]!)
     const { user } = await logging(plan)
-    await finish(user)
+    // The Deload week has one Set.
+    await finish(user, 1)
 
     expect(goOn()).toBeNull()
   })
