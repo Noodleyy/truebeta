@@ -38,7 +38,9 @@ describe('Training plans on Home', () => {
     await user.click(await card(/^Front lever hypertrophy/))
     await user.click(await addPlan())
     await added('Front lever hypertrophy')
-    expect(screen.queryByRole('link', { name: /^Front lever hypertrophy 6 weeks/ })).toBeNull()
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('link', { name: /^Front lever hypertrophy 6 weeks/ })).toBeNull(),
+    )
 
     await user.click(await card(/^Front lever skill 5 weeks/))
     await user.click(await addPlan())
@@ -97,8 +99,13 @@ describe('The page of a Built-in plan', () => {
     await user.click(chinUp)
     await user.click(sheet.getByRole('button', { name: 'Done' }))
 
-    expect(document.activeElement).toBe(vertical)
+    await vi.waitFor(() => expect(document.activeElement).toBe(vertical))
     expect(vertical.textContent).toBe('Vertical pull Chin-up')
+
+    await user.click(await row('Supported static'))
+    const lean = within(screen.getByRole('dialog', { name: 'Supported static' }))
+    expect(lean.getByRole('radio', { name: /On a low bar or rings\./ })).toBeDefined()
+    await user.click(lean.getByRole('button', { name: 'Done' }))
 
     await user.click(await row('Unsupported static'))
     const steps = within(screen.getByRole('dialog', { name: 'Unsupported static' }))
@@ -135,7 +142,7 @@ describe('The page of a Built-in plan', () => {
     expect(cycles.map((each) => [each.planId, each.choice.week])).toEqual([[plans[0]!.id, 1]])
     window.history.back()
     await vi.waitFor(() => expect(window.location.pathname).toBe('/'))
-    expect(screen.queryByRole('button', { name: 'Add plan' })).toBeNull()
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Add plan' })).toBeNull())
   })
 
   it('starts no second Cycle while another Plan has a running one', async () => {
@@ -159,6 +166,7 @@ describe('The page of a Built-in plan', () => {
     renderApp(hypertrophy)
 
     await screen.findByText('You already have this plan.')
+    expect(screen.getByText(/^You are in week 1 of 6\./)).toBeDefined()
     const { plans } = await storedPlanData()
     expect(screen.getByRole('link', { name: 'Go to your plan' }).getAttribute('href')).toBe(
       `/plans/${plans[0]!.id}`,
@@ -176,7 +184,8 @@ describe('The page of a Built-in plan', () => {
     const { user } = renderApp(skill)
     await screen.findByText('You already have this plan.')
     await user.click(screen.getByRole('button', { name: 'Add it a second time' }))
-    expect(document.activeElement).toBe(await row('Unsupported static'))
+    const firstRow = await row('Unsupported static')
+    await vi.waitFor(() => expect(document.activeElement).toBe(firstRow))
     await user.click(await addPlan())
 
     await added('Front lever skill (2)')

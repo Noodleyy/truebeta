@@ -95,7 +95,13 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
       <Screen title={builtIn.name} back={paths.home()}>
         <Card className="flex flex-col gap-3 p-4">
           <p className="text-lg font-bold">You already have this plan.</p>
-          {own.running ? (
+          <p>
+            {own.week
+              ? `You are in week ${own.week} of ${own.weeks}.`
+              : 'Start a new cycle with your own version.'}{' '}
+            It keeps your exercises and your changes.
+          </p>
+          {own.week ? (
             <Link
               to={paths.plan(own.id)}
               className={clsx(buttonClass('primary', 'wide'), 'px-4 text-center')}

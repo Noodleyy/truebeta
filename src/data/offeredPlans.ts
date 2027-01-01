@@ -3,7 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { CategoryChoice } from './addPlan.ts'
 import { comparable, findOwn, readStored, withPlanned, type Stored } from './addShared.ts'
-import { builtInPlans, type BuiltInPlan, type PlanExercise } from './builtInPlans.ts'
+import { builtInPlans, type BuiltInPlan, type Category, type PlanExercise } from './builtInPlans.ts'
 import { isPlanThere, runningCycle, type CycleRecords } from './cycleRules.ts'
 import { readCycleRecords } from './cycles.ts'
 import { db } from './db.ts'
@@ -12,8 +12,6 @@ import { lastStepOf } from './lastTime.ts'
 import { isLive } from './live.ts'
 import type { Plan } from './plans.ts'
 import type { Routine } from './routines.ts'
-
-type Category = BuiltInPlan['categories'][number]
 
 /** An Exercise that a category can be filled with. */
 export interface ExerciseOption {
@@ -25,6 +23,8 @@ export interface ExerciseOption {
   /** The athlete has it. */
   own: boolean
   comesBack: boolean
+  /** What the plan says it is done on. */
+  note: string | undefined
   /** The names of the steps to pick from, easiest first. */
   steps: string[]
   /** The step that is chosen at first. */
@@ -63,6 +63,7 @@ function option(
     name,
     own: !!own,
     comesBack: !!own?.archived,
+    note: offered?.note,
     steps,
     step: last || start,
   }
@@ -107,14 +108,15 @@ function ownPlan(builtInId: string, plans: Plan[], records: CycleRecords) {
   )
   const running = theirs.find((plan) => runningCycle(plan, records))
   const plan = running ?? theirs[0]
-  return plan && { id: plan.id, running: !!running }
+  if (!plan) return undefined
+  return { id: plan.id, weeks: plan.weeks, week: runningCycle(plan, records)?.week }
 }
 
 export interface OfferedPlan {
   /** By the id of the category. */
   categories: Record<string, CategoryOptions>
-  /** `undefined` when the athlete does not have the plan. */
-  own: { id: string; running: boolean } | undefined
+  /** `undefined` when the athlete does not have the plan. Its `week` is that of a running Cycle. */
+  own: { id: string; weeks: number; week: number | undefined } | undefined
   /** Whether adding it starts a Cycle: not while another Plan has a running one. */
   starts: boolean
 }
