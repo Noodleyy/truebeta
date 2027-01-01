@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { Check, ChevronRight, Feather, Play } from 'lucide-react'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import type { HomePlan } from '../../data/cycleRules.ts'
 import type { Exercise } from '../../data/exercises.ts'
@@ -12,6 +12,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Subheading } from '../../domain-ui/Screen.tsx'
 import { Button, IconButton } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { planLinkId } from './planLinkId.ts'
 
 /** A Plan on Home: its week, the Routine that is up next large, and the others small below. */
 export function PlanGroup({
@@ -27,7 +28,7 @@ export function PlanGroup({
   onStart: (routine: Routine) => void
   onStartCycle: () => void
 }) {
-  const headingId = useId()
+  const headingId = planLinkId(plan.id)
   const next = upNext?.routine
   const others = routines.filter((routine) => routine.id !== next?.id)
   // "Start cycle" goes once it did its work: the focus moves on to the button of what is up next.
@@ -40,7 +41,6 @@ export function PlanGroup({
   })
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      {/* A card about this Plan goes here, above its heading: after a break (#159), the advice (#162). */}
       <Subheading className="text-lg font-bold">
         <Link
           id={headingId}

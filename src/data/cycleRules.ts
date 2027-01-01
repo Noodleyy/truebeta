@@ -101,6 +101,30 @@ function dayOf(time: number) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
 }
 
+/**
+ * Whether the calendar days in local time from `last` to `now` make a break: day 14 is still fine,
+ * from day 15 it is one.
+ */
+export const isBreak = (last: number, now: number) => dayOf(now) - dayOf(last) > 14
+
+/**
+ * How many days ago the Plan was last trained, when that makes Home ask how to go on: once per break,
+ * and not in week 1. Training without answering ends the break, so that goes on with this week.
+ */
+function daysToAskAbout(plan: Plan, { cycle, week }: CycleState, sessions: Session[], now: number) {
+  if (week === 1) return undefined
+  const starts = trained(sessions)
+    .filter((session) => session.planId === plan.id)
+    .map((session) => session.startedAt)
+  if (starts.length === 0) return undefined
+  const last = Math.max(...starts)
+  // An answer, or a week that was chosen during this break.
+  const answered = [cycle.wentOnAt, cycle.choice.at].some(
+    (at) => at !== undefined && isBreak(last, at),
+  )
+  return isBreak(last, now) && !answered ? dayOf(now) - dayOf(last) : undefined
+}
+
 const kindsOf = (plan: Plan) =>
   new Map(plan.routines.map(({ routineId, kind }) => [routineId, kind]))
 
@@ -153,6 +177,8 @@ export interface HomePlan {
   /** Left out without a running Cycle. */
   running?: CycleState
   upNext?: UpNext
+  /** Days since its last workout. Only after a break that Home still has to ask about. */
+  daysAway?: number
 }
 
 /** The Plans that Home shows, the one added first first: not Archived, and with a Routine left. */
@@ -163,11 +189,13 @@ export function homePlans(plans: Plan[], records: CycleRecords, now: number): Ho
     .map((plan) => {
       const running = runningCycle(plan, records)
       const next = upNext(plan, records, now)
+      const daysAway = running && daysToAskAbout(plan, running, records.sessions, now)
       return {
         plan,
         routines: planRoutines(plan, records.routines),
         ...(running && { running }),
         ...(next && { upNext: next }),
+        ...(daysAway && { daysAway }),
       }
     })
 }

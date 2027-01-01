@@ -17,6 +17,7 @@ import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
 import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
 import { ArchivedGroup } from '../../domain-ui/ArchivedGroup.tsx'
+import { AfterBreakCard } from './AfterBreakCard.tsx'
 import { HomeCard } from './HomeCard.tsx'
 import { AddedMessage } from './AddedMessage.tsx'
 import { PlanGroup } from './PlanGroup.tsx'
@@ -90,6 +91,10 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         <>
           <PutAwayMessage />
           <AddedMessage />
+          {/* About the next workout, so at the top, and not the one card of HomeCard. */}
+          {plans.map((each) => (
+            <AfterBreakCard key={each.plan.id} {...each} />
+          ))}
           {!desktop && <WeekRow />}
           {!desktop && <Continue />}
           <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
