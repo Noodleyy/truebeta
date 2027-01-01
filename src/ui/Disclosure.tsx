@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card } from './Card.tsx'
 
-/** A group that starts collapsed, behind one row with its name. */
+/** A group that starts collapsed, behind one row that says what is in it. */
 export function Disclosure({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
     <Card as="details" className="group">

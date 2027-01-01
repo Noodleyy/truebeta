@@ -1,12 +1,13 @@
 import type { BestSet, ExerciseChange } from '../data/cycleChanges.ts'
 import type { MeasureType } from '../data/exercises.ts'
+import { describeAddedWeight } from './describeSession.ts'
 import { describeAmount } from './dose.ts'
 import { measureTypes, unitOf } from './measureTypes.ts'
 
 /** Such as "Tuck 8 s" or "10 kg × 8". */
 function describeBest({ value, step, addedWeight }: BestSet, measureType: MeasureType) {
   const amount = addedWeight
-    ? `${addedWeight} kg × ${value}${measureTypes[measureType].suffix}`
+    ? `${describeAddedWeight(addedWeight)} × ${value}${measureTypes[measureType].suffix}`
     : `${value}${unitOf(measureType)}`
   return step ? `${step.name} ${amount}` : amount
 }

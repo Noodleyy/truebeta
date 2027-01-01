@@ -36,7 +36,7 @@ const session = (cycleId: string, week: number, days: number, step: string, valu
   ],
 })
 
-/** A finished Cycle and a stopped one, which only a backup can bring at once. */
+/** Finished and stopped Cycles with their Sessions, which only a backup can bring at once. */
 const backup = {
   format: 'truebeta-export',
   formatVersion: 4,
@@ -68,6 +68,8 @@ const backup = {
     session('finished', 1, 0, 'tuck', 8),
     session('finished', 5, 28, 'advanced', 5),
     session('stopped', 3, 49, 'advanced', 6),
+    // Only in the Deload week, so there is nothing to compare.
+    { ...session('deload', 6, 63, 'tuck', 4), deload: true },
   ],
   plans: [
     {
@@ -97,6 +99,14 @@ const backup = {
       choice: { id: 'stopped', week: 3, at: made + 40 * day },
       ended: 'stopped',
     },
+    {
+      ...stamps,
+      createdAt: made + 60 * day,
+      id: 'deload',
+      planId: 'plan',
+      choice: { id: 'deload', week: 6, at: made + 60 * day },
+      ended: 'finished',
+    },
   ],
 }
 
@@ -114,11 +124,13 @@ test('the earlier Cycles of a Plan, and what changed in each', async ({ page, ex
   await page.goto('/plans/plan')
   await expect(page.getByRole('heading', { name: 'Earlier cycles' })).toBeVisible()
   const rows = page.locator('details summary').filter({ hasText: /Finished|Stopped/ })
-  await expect(rows).toHaveText([/Stopped in week 4$/, /Finished$/])
+  await expect(rows).toHaveText([/Finished$/, /Stopped in week 4$/, /Finished$/])
 
-  await rows.nth(1).click()
-  await expect(page.getByText(/Tuck 8 s →.*Advanced tuck 5 s/)).toBeVisible()
   await rows.nth(0).click()
+  await expect(page.getByText('Nothing logged before the Deload week.')).toBeVisible()
+  await rows.nth(2).click()
+  await expect(page.getByText(/Tuck 8 s →.*Advanced tuck 5 s/)).toBeVisible()
+  await rows.nth(1).click()
   await expect(page.getByText('Advanced tuck 6 s', { exact: true })).toBeVisible()
   await expectScreen('Front lever hypertrophy')
 })
