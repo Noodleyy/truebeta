@@ -2,7 +2,12 @@
 import { useSyncExternalStore } from 'react'
 import type { FloorMode } from './geometry.ts'
 
-export const variants = { A: 'Magnifier', B: 'Handle beside it', C: 'Fixed cross' } as const
+export const variants = {
+  A: 'Magnifier',
+  B: 'Handle beside it',
+  C: 'Fixed cross',
+  D: 'Whole line',
+} as const
 export type Variant = keyof typeof variants
 export const floors: Record<FloorMode, string> = {
   level: 'Taken as level',
@@ -25,7 +30,7 @@ interface Options {
 }
 const asked = new URLSearchParams(location.search)
 let options: Options = {
-  variant: (['A', 'B', 'C'] as const).find((each) => each === asked.get('variant')) ?? 'A',
+  variant: (['A', 'B', 'C', 'D'] as const).find((each) => each === asked.get('variant')) ?? 'A',
   floor:
     (['level', 'line', 'straighten'] as const).find((each) => each === asked.get('floor')) ??
     'level',

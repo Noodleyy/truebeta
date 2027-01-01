@@ -1,6 +1,7 @@
 /* eslint-disable */
 // PROTOTYPE for ticket 194, throwaway.
-// Three ways to place a point on the photo: A a magnifier, B a handle beside the point, C a fixed cross.
+// Four ways to place the points on the photo: A a magnifier, B a handle beside the point, C a fixed cross,
+// D the whole line at once.
 import {
   useEffect,
   useRef,
@@ -627,5 +628,178 @@ export function StillPhoto(props: StageProps) {
         </PhotoSvg>
       )}
     </div>
+  )
+}
+
+const reach = 80
+/** From a point on, away from the other end of its line, as far as fits in the box. */
+function gripFor(point: Point, other: Point, width: number, height: number) {
+  const length = Math.hypot(point.x - other.x, point.y - other.y) || 1
+  const dx = (point.x - other.x) / length
+  const dy = (point.y - other.y) / length
+  let out = reach
+  const fits = () => {
+    const x = point.x + dx * out
+    const y = point.y + dy * out
+    return x > 24 && x < width - 24 && y > 24 && y < height - 24
+  }
+  while (out > 0 && !fits()) out -= 4
+  return { x: point.x + dx * out, y: point.y + dy * out, out }
+}
+function farFromLine(p: Point, a: Point, b: Point) {
+  const length = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1
+  const t = Math.min(
+    1,
+    Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length),
+  )
+  return Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y))
+}
+
+/** D: the whole line lies on the photo. Drag it to move it, and turn it by a grip past either end. */
+export function StageD(props: StageProps) {
+  'use no memo'
+  const { url, ratio, points, order, selected, slant, floor, onSelect, onPoint } = props
+  const { ref, width, height } = useBox(ratio)
+  const view = whole(width, height, ratio, floor === 'straighten' ? slant : 0)
+  const lines: [PointName, PointName][] = [
+    ['hip', 'shoulder'],
+    ...(floor === 'line' ? [['floorLeft', 'floorRight'] as [PointName, PointName]] : []),
+  ]
+  const turning = useRef<{ name: PointName; out: number; dx: number; dy: number }>(undefined)
+  const moving = useRef<{ line: [PointName, PointName] | undefined; last: Point; far: number }>(
+    undefined,
+  )
+  useEffect(() => {
+    const h = WIDTH * ratio
+    const first: Record<PointName, Point> = {
+      hip: { x: 380, y: h * 0.6 },
+      shoulder: { x: 560, y: h * 0.4 },
+      floorLeft: { x: 250, y: h * 0.85 },
+      floorRight: { x: 750, y: h * 0.85 },
+    }
+    order.forEach((name) => points[name] || onPoint(name, first[name]))
+  })
+  const local = (event: { clientX: number; clientY: number }) => {
+    const box = ref.current!.getBoundingClientRect()
+    return { x: event.clientX - box.left, y: event.clientY - box.top }
+  }
+  const onScreen = (name: PointName) => toScreen(view, points[name]!)
+  const shown = width > 0 && order.every((name) => points[name])
+  const ends = shown
+    ? lines.flatMap(([a, b]) =>
+        (
+          [
+            [a, b],
+            [b, a],
+          ] as const
+        ).map(([name, other]) => {
+          const point = onScreen(name)
+          return { name, other, point, grip: gripFor(point, onScreen(other), width, height) }
+        }),
+      )
+    : []
+  const stop = () => {
+    moving.current = undefined
+  }
+  return (
+    <>
+      <div
+        ref={ref}
+        className={`${frame} cursor-move`}
+        style={{ height }}
+        onPointerDown={(event) => {
+          if (!shown || !event.isPrimary || (event.target as HTMLElement).closest('button')) return
+          const p = local(event)
+          const near = lines
+            .map((line) => ({ line, far: farFromLine(p, onScreen(line[0]), onScreen(line[1])) }))
+            .sort((a, b) => a.far - b.far)[0]!
+          moving.current = { line: near.far < 32 ? near.line : undefined, last: p, far: 0 }
+          event.currentTarget.setPointerCapture(event.pointerId)
+        }}
+        onPointerMove={(event) => {
+          const held = moving.current
+          if (!held || !event.isPrimary) return
+          const p = local(event)
+          held.far += Math.hypot(p.x - held.last.x, p.y - held.last.y)
+          if (held.line && held.far > 6)
+            held.line.forEach((name) =>
+              onPoint(name, moved(view, points[name]!, p.x - held.last.x, p.y - held.last.y)),
+            )
+          held.last = p
+        }}
+        onPointerUp={(event) => {
+          const held = moving.current
+          stop()
+          // A tap places the chosen end, for who cannot drag.
+          if (held && held.far <= 6 && selected) onPoint(selected, toPhoto(view, local(event)))
+        }}
+        onPointerCancel={stop}
+      >
+        {width > 0 && (
+          <PhotoSvg url={url} ratio={ratio} view={view}>
+            <Lines {...props} view={view} />
+            {ends.map(({ name, point, grip }) => (
+              <g key={name}>
+                {outlined(`M${point.x} ${point.y}L${grip.x} ${grip.y}`, 1.5)}
+                <Cross {...point} />
+              </g>
+            ))}
+          </PhotoSvg>
+        )}
+        {ends.map(({ name, other, grip }) => (
+          <button
+            key={name}
+            type="button"
+            aria-label={where(name, points[name]!, ratio)}
+            className={`absolute grid size-12 -translate-1/2 cursor-grab touch-none place-items-center rounded-full border-2 border-on-accent bg-accent text-xs font-bold text-on-accent active:cursor-grabbing ${selected === name ? '' : 'opacity-80'}`}
+            style={{ left: grip.x, top: grip.y }}
+            onFocus={() => onSelect(name)}
+            onPointerDown={(event) => {
+              const p = local(event)
+              turning.current = { name, out: grip.out, dx: grip.x - p.x, dy: grip.y - p.y }
+              event.currentTarget.setPointerCapture(event.pointerId)
+              onSelect(name)
+            }}
+            onPointerMove={(event) => {
+              const held = turning.current
+              if (!held) return
+              const p = local(event)
+              const end = { x: p.x + held.dx, y: p.y + held.dy }
+              const pivot = onScreen(other)
+              const length = Math.hypot(end.x - pivot.x, end.y - pivot.y)
+              // The grip is on the line, further out than the point: a longer lever than the body.
+              const share = Math.max(20, length - held.out) / (length || 1)
+              onPoint(
+                name,
+                toPhoto(view, {
+                  x: pivot.x + (end.x - pivot.x) * share,
+                  y: pivot.y + (end.y - pivot.y) * share,
+                }),
+              )
+            }}
+            onPointerUp={() => (turning.current = undefined)}
+            onPointerCancel={() => (turning.current = undefined)}
+            onKeyDown={(event: KeyboardEvent) => {
+              const by = arrows[event.key]
+              if (!by) return
+              event.preventDefault()
+              const step = event.shiftKey ? 10 : 1
+              onPoint(name, moved(view, points[name]!, by[0] * step, by[1] * step))
+            }}
+          >
+            {{ hip: 'Hip', shoulder: 'Shldr', floorLeft: 'Floor', floorRight: 'Floor' }[name]}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Chips {...props} />
+        {selected && points[selected] && (
+          <Nudge
+            word={pointWords[selected]}
+            onMove={(dx, dy) => onPoint(selected, moved(view, points[selected]!, dx, dy))}
+          />
+        )}
+      </div>
+    </>
   )
 }

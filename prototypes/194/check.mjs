@@ -2,7 +2,7 @@
 // PROTOTYPE for ticket 194, throwaway. Aims at the dots of the drawings and compares the angle.
 // node prototypes/194/check.mjs <base url> <folder for pictures>
 import { chromium } from '@playwright/test'
-const [base, out] = process.argv.slice(2)
+const [base, out, only] = process.argv.slice(2)
 const drawings = [
   ['Half way, facing right', 37, 1, 0],
   ['Leaning back, facing left', 101, -1, 0],
@@ -74,6 +74,47 @@ async function measure(page, variant, floor, [name, angle, facing, slant], shot)
       await page.mouse.move(x, y, { steps: 3 })
       if (shot && key === 'shoulder') await page.screenshot({ path: `${out}/${shot}-placing.png` })
       await page.mouse.up()
+    } else if (variant === 'D') {
+      // Moves the whole line first, then drags the shoulder by its grip, in line with the hip.
+      const grips = (name) => stage.getByRole('button', { name: new RegExp(`^${words[name]},`) })
+      const middle = async (name) => {
+        const b = await grips(name).boundingBox()
+        return [b.x + 24, b.y + 24]
+      }
+      const pairOf = { hip: 'shoulder', floorLeft: 'floorRight' }[key]
+      if (pairOf) {
+        const spots =
+          key === 'hip'
+            ? [
+                [0.38, 0.6],
+                [0.56, 0.4],
+              ]
+            : [
+                [0.25, 0.85],
+                [0.75, 0.85],
+              ]
+        const [from, to] = spots.map(at)
+        const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]
+        await page.mouse.move(...mid)
+        await page.mouse.down()
+        await page.mouse.move(mid[0] + x - from[0], mid[1] + y - from[1], { steps: 8 })
+        await page.mouse.up()
+      } else {
+        const other = at(d[key === 'shoulder' ? 'hip' : 'floorLeft'])
+        for (let n = 0; n < 2; n++) {
+          const from = await middle(key)
+          const label = await grips(key).getAttribute('aria-label')
+          const [, px, py] = label.match(/(-?\d+)% from the left and (-?\d+)%/)
+          const now = at([px / 100, py / 100])
+          const out = Math.hypot(from[0] - now[0], from[1] - now[1])
+          const length = Math.hypot(x - other[0], y - other[1])
+          await page.mouse.move(...from)
+          await page.mouse.down()
+          const grip = [x + ((x - other[0]) / length) * out, y + ((y - other[1]) / length) * out]
+          await page.mouse.move(...grip, { steps: 6 })
+          await page.mouse.up()
+        }
+      }
     } else if (variant === 'B') {
       const grip = await stage
         .getByRole('button', { name: new RegExp(`^${words[key]},`) })
@@ -108,7 +149,7 @@ async function measure(page, variant, floor, [name, angle, facing, slant], shot)
 }
 const phone = { width: 412, height: 780 }
 const runs = []
-for (const variant of ['A', 'B', 'C'])
+for (const variant of only ? [only] : ['A', 'B', 'C', 'D'])
   for (const [n, drawing] of drawings.entries())
     for (const floor of n === 3 ? ['level', 'line'] : ['level'])
       runs.push([variant, floor, drawing, phone, `${variant}${n}-${floor}`])

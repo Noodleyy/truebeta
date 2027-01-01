@@ -57,7 +57,7 @@ export function PrototypeBar() {
   const zip = useRef<HTMLInputElement>(null)
   const letters = Object.keys(variants) as Variant[]
   const turn = (by: number) =>
-    setOptions({ variant: letters[(letters.indexOf(options.variant) + by + 3) % 3]! })
+    setOptions({ variant: letters[(letters.indexOf(options.variant) + by + 4) % 4]! })
   const act = (name: string, onClick: () => void): ReactNode => (
     <button type="button" className={`${button} border border-current`} onClick={onClick}>
       {name}

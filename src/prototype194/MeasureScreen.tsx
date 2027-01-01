@@ -1,5 +1,5 @@
 // PROTOTYPE for ticket 194, throwaway.
-// How does the athlete draw the Pancake angle on a photo? Three variants, `?variant=`, on /pancake/measure.
+// How does the athlete draw the Pancake angle on a photo? Four variants, `?variant=`, on /pancake/measure.
 import { Camera, Check, ImagePlus, Images, Minus, Plus, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Screen } from '../domain-ui/Screen.tsx'
@@ -19,7 +19,7 @@ import {
 import { floors, setOptions, useOptions, variants } from './options.ts'
 import { cameBack, log, waitFor } from './phoneTest.ts'
 import { drawings, drawPhoto, readPhoto, type Photo } from './photo.ts'
-import { StageA, StageB, StageC, StillPhoto } from './Stage.tsx'
+import { StageA, StageB, StageC, StageD, StillPhoto } from './Stage.tsx'
 
 export function MeasureScreen() {
   const [photo, setPhoto] = useState<Photo>()
@@ -170,6 +170,8 @@ const hints: Record<keyof typeof variants, (word: PointName) => string> = {
   A: (name) => `Press on ${places[name]}. Keep your finger down and move until the cross is right.`,
   B: (name) => `Drag each handle until its cross is right. Now: ${places[name]}.`,
   C: (name) => `Tap near ${places[name]}, then move the photo until it is under the cross.`,
+  D: () =>
+    'Drag the line onto your hip. Then turn it by the end grips until it runs to the middle of your shoulder.',
 }
 const places: Record<PointName, string> = {
   hip: 'the bony bump on the side of your hip',
@@ -286,6 +288,7 @@ function Measure({
       </p>
       {variant === 'A' && <StageA {...stage} />}
       {variant === 'B' && <StageB {...stage} />}
+      {variant === 'D' && <StageD {...stage} />}
       {variant === 'C' && <StageC {...stage} onDeselect={() => setSelected(undefined)} />}
       {floor === 'straighten' && (
         <label className="flex items-center gap-3">
