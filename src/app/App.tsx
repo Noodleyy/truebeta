@@ -73,7 +73,7 @@ export function App() {
   return (
     <>
       <RunningTimer />
-      <PrototypeBar />
+      {import.meta.env.MODE !== 'test' && <PrototypeBar />}
       <RouterProvider router={router} />
     </>
   )
