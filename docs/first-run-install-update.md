@@ -12,7 +12,8 @@ There is no welcome screen, tour, consent button or sample data. The empty scree
 - The whole card is one button that opens a new Routine. It is not a sample Routine and cannot be started. After saving, the real, coloured card takes its place.
 - The sheen stands still with `prefers-reduced-motion`. The text and the plus sign must meet AA contrast, however faint the rest of the card is.
 - Exercises can be created while making the Routine, so nobody has to visit another screen first.
-- Below it, a smaller button opens a backup, for someone who is changing devices.
+- Below it stand the cards of the Built-in plans ("Training plans", `docs/screens.md`), so that someone can start without making anything.
+- Below those, a smaller button opens a backup, for someone who is changing devices.
 - A lock icon with one sentence: "Everything stays on this device." It disappears once there is a Routine or a Session.
 
 ### Empty History and Progress
@@ -87,6 +88,7 @@ A screen of its own, opened from Settings, with little text:
 - Privacy: everything stays on this device until you share it yourself; no account, no server, no tracking.
 - Share links: a link holds the Routine itself, so the app it is sent with has it too. After its last day TrueBeta no longer opens it, but it can still be read.
 - Offline: the app works without internet.
+- The credit of the Built-in plans, with links to the video and the article. It also stands on the page of each plan.
 - The downside: clearing the browser's data or losing the device means losing the data, so make a backup.
 - The version number.
 
@@ -110,7 +112,9 @@ There are no push notifications. A browser gives no warning before it clears dat
 
 ### One card at a time
 
-Home never shows more than one card. The backup notice goes first; the install card waits until Home is free.
+Home never shows more than one of these two cards. The backup notice goes first; the install card waits until Home is free.
+
+The cards [after a break and after a Cycle](screens.md#home) do not count: they are about what to do next and stand at the top, also beside the backup or install card. An unanswered one cannot hold back the backup notice.
 
 The dismissals and dates behind these cards are device-only state and are not in the export file.
 

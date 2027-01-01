@@ -80,6 +80,17 @@ The full suite runs in CI only. Locally, run the specs your change affects, with
 - In jsdom compression works, but `Blob.stream()` does not exist: write to the stream directly.
 - **By hand, before the v0.6.0 release**: sending through the share menu and WhatsApp on the Pixel 9, and pasting and movement there, on a preview deploy ([#117](https://github.com/Noodleyy/truebeta/issues/117), [#118](https://github.com/Noodleyy/truebeta/issues/118)).
 
+## Plans and the Progress hint
+
+The tests check what the athlete gets: which week it is, what is up next, what a Session starts with, what the hint says and what is stored afterwards. Never how a record is laid out.
+
+- **Rules**: the pure functions of `src/data/`, against `fake-indexeddb`, one test file per subject beside them. `src/data/cycleMerge.test.ts` runs the table of `docs/export-format.md` both ways, phone into tablet and tablet into phone.
+- **Screens**: component tests render the whole app at a URL, mostly the `plan*`, `advice` and `afterBreak` tests in `src/app/` and those in `src/features/plans/`. Their helpers are in `src/test/` (`cycles.ts`, `plans.ts`, `builtInPlans.ts`, `storedSessions.ts`).
+- **Browser**: `e2e/plan*.spec.ts`, `find-plan`, `after-break`, `progress-hint*` and `progress-deload`. What takes weeks of training starts from a prepared Export file (`e2e/planFile.ts`, `e2e/hintFile.ts`).
+- **Content**: `src/data/builtInPlans.test.ts` checks that a Built-in plan is whole. Its numbers are not repeated in a test, which would repeat a typing mistake too: compare them with the spec when they change.
+- **Time**: every Vitest test runs in `Europe/Amsterdam`, set in `vite.config.ts`, a zone with daylight saving time. Rest days and the 14 days of a break are tested just before and after midnight and across the clock changes in March and October. The date is faked.
+- **By hand, before the v0.7.0 release**: on the Pixel 9, on a preview deploy ([#165](https://github.com/Noodleyy/truebeta/issues/165)).
+
 ## Coverage
 
 - One **global** threshold of 80% for statements, branches, functions and lines. No per-file thresholds and no automatic ratchet.
