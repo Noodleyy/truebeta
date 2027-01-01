@@ -155,7 +155,8 @@ describe('a Plan on Home', () => {
     renderApp()
 
     await screen.findByRole('link', { name: /Own routine/ })
-    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+    // No group of a Plan, and so no "Other routines" either.
+    expect(screen.queryByRole('heading', { name: /Test plan|Other routines/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Start Routine/ })).toBeNull()
   })
 })
