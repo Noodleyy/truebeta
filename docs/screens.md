@@ -56,7 +56,7 @@ From the top:
 - The messages of what was just added, archived or deleted.
 - The cards about what to do next: [after a Cycle](#after-a-cycle) and [after a break](#after-a-break).
 - The current week as seven days, Monday to Sunday, with a check mark on days with a logged Session. It is not the week of a Cycle, which is always written as "Week 2 of 6".
-- **Continue**, shown when a Session was started today.
+- **Continue**, shown when a Session was started today, with the name of its Plan. So has the card in the sidebar.
 - At most one card, for a backup or for installing (`docs/first-run-install-update.md`).
 - A group for [each Plan](#a-plan-on-home).
 - A list of the Routines that are in no Plan, each a card of its own: icon, name, date last done, and a play button that starts a Session in one tap. Tapping the row opens the Routine. Beside a Plan it is headed "Other routines".
@@ -64,7 +64,7 @@ From the top:
 - The collapsed [Archived group](#archiving-and-deleting).
 - Actions for a new Routine and for an empty Session.
 
-Without Routines there is more, and less: `docs/first-run-install-update.md`.
+What an empty Home shows: `docs/first-run-install-update.md`.
 
 From 1024 px ([desktop Home](https://github.com/Noodleyy/truebeta-archive/issues/128)) there are two columns. The main one has the Plans, the Routines, the training plans and the Archived group, or what an empty Home has. Beside it, in 20rem, are the week in a card and below it "New routine" and "Start empty session", with their words, under each other. The messages and cards above the week on a phone lie above both columns, over the full width. Continue is the sidebar's card.
 
@@ -108,7 +108,7 @@ It asks once per break: an answer, or a week chosen during the break, ends the q
 
 A finished Cycle gets a card "Front lever hypertrophy is finished" with advice, until the athlete chooses. It stands on Home, and on the summary of the last Session of the Cycle, also when that is opened from History, never while logging. It has one sentence, a folded row "What changed" ([Earlier cycles](#the-page-of-a-plan)) and the choices.
 
-"In a row" counts finished Cycles of Plans from the same Built-in plan, in the order in which they were started. A stopped Cycle in between, or months between them, changes nothing.
+"In a row" goes through the finished Cycles of all Plans from the Built-in plans, in the order in which they were started, and counts back as far as they are of the same Built-in plan: a finished Cycle of the other one starts the count anew. A stopped Cycle in between, or months between them, changes nothing.
 
 | After | Main button | Below it |
 | --- | --- | --- |
@@ -119,9 +119,10 @@ A finished Cycle gets a card "Front lever hypertrophy is finished" with advice, 
 
 - After 2 skill Cycles in a row "What changed" is open, with the skill Routines only, above the question "Are you getting better?".
 - Every card also has "Not now", which is an answer too.
-- When the athlete does not have the other plan, "Start" reads "Add". It opens the [page of that Built-in plan](#the-page-of-a-built-in-plan), filled in, and the advice counts as answered once the plan is added. When the other Plan already has a running Cycle, the button opens that Plan.
+- When the athlete does not have the other plan, "Start" reads "Add". It opens the [page of that Built-in plan](#the-page-of-a-built-in-plan), filled in, and the advice counts as answered once the plan is added. When the other Plan already has a running Cycle, the button opens that Plan, which answers the advice too.
 - Starting any Cycle of the finished Plan or of the advised one answers the advice too. A Cycle whose advice was answered stays finished.
 - An Archived Plan, and one without a Routine left, shows no advice.
+- Home can show the card before the last Session of the Cycle is finished.
 - From the summary, a choice that starts a Cycle leads Home, and after "Not now" the focus goes to "Done". On Home it moves to the heading of the Plan.
 
 ## The page of a Built-in plan
@@ -130,7 +131,7 @@ The content of the Built-in plans, texts and numbers included, is in `src/data/b
 
 - What the plan is for, its size, how it works, and the credit with links to the video and the article. Then "Your exercises": "These are a good start. Tap one to change it.", with a row per category with its Exercise and step. "Add plan" stays in view at the bottom. From 1024 px the text stands beside the list.
 - From the advice it says "Filled in with what you do now. You can still change it.": per category the Exercise of the Plan that was finished, with the step of its last time, otherwise its planned step.
-- A row opens a sheet: the Exercises of the plan, with the tag "Yours" on one the athlete has and what it is done on under its name ("On a low bar or rings."), a button "Use another exercise of mine" (those of the same Measure type, without Archived ones), and the steps as buttons. One that is Archived says "Comes back from Archived".
+- A row opens a sheet: the Exercises of the plan, with the tag "Yours" on one the athlete has and what it is done on under its name ("On a low bar or rings."), a button "Use another exercise of mine" (those of the same Measure type, without Archived ones), and the steps as buttons, with the step that the plan starts on also when their ladder lacks it. One that is Archived says "Comes back from Archived".
 - The step chosen at first, for an Exercise the athlete has trained, is that of the last time with this range, otherwise with any range. Otherwise it is the plan's. An Exercise of their own that the plan does not offer, never trained, has none.
 - One choice fills every Routine that has the category, and a category is not shown again after adding.
 - An Exercise the athlete already has is matched and completed as for a Shared Routine (`docs/share-link.md`, *Adding*).
@@ -143,13 +144,13 @@ Opened from the heading of its group on Home.
 
 - **The weeks** as holds in a row: passed ones with a check mark, the current one filled, the Deload week with a feather. Choosing one shows its Routines with the Sets of that week, which change right there with minus and plus, at least 1, and are stored at once. Looking at a week changes nothing else. A range of Sets moves as a whole.
 - The current week says "You are here". Another one has "Go to this week", with "The week you go to starts fresh. Everything you logged stays."
-- In the Deload week the line "Deload week: 1 set of everything, and go lighter too.", also when the athlete raised its Sets.
+- The Deload week has the same line as on Home, also when the athlete raised its Sets.
 - Below: "How this plan works", folded; "Earlier cycles"; and "Start cycle", "Stop cycle" or, in the Deload week, "Finish cycle", which leads Home.
 - "Archive plan" is in the header, with its words from 1024 px.
 - The number of weeks, the Deload week, the rest rules, which Routines belong to the Plan, their order and its name cannot be changed.
 - The Back button of a Routine opened from here leads to Home.
 
-**Earlier cycles** lists the Cycles that ended and have a logged Set, the one started last first, with the dates of the first and last such Session and "Finished" or "Stopped in week 3". A row opens to **what changed**: per Exercise and range, the best Set of the first week in which it was done against that of the last one, the Deload week left out. The best Set is on the hardest step, then with the most weight, then with the most reps or seconds: "Tuck 8 s → Advanced tuck 5 s" or "10 kg × 8 → 12.5 kg × 9". Done in one week only, it shows that result alone, and without a change "same". A week that was chosen anew counts as another week. An Exercise added during a Session has a row without a range, and a swapped one and the new one each have a row. There is no verdict and no colour for better or worse.
+**Earlier cycles** lists the Cycles that ended and have a logged Set, the one started last first, with the dates of the first and last such Session and "Finished" or "Stopped in week 3". A row opens to **what changed**, or to "Nothing logged before the Deload week.": per Exercise and range, the best Set of the first week in which it was done against that of the last one, the Deload week left out. The best Set is on the hardest step, then with the most weight, then with the most reps or seconds: "Tuck 8 s → Advanced tuck 5 s" or "10 kg × 8 → 12.5 kg × 9". Done in one week only, it shows that result alone, and without a change "same". A week that was chosen anew counts as another week. An Exercise added during a Session has a row without a range, and a swapped one and the new one each have a row. There is no verdict and no colour for better or worse.
 
 ## Logging a Session
 
@@ -204,13 +205,13 @@ The rules are in `src/data/lastTime.ts`. They hold for every Routine, in a Plan 
 
 - **Sets**: those of the week of a running Cycle, otherwise those of week 1 or of the Routine.
 - **Last time** is the latest earlier Session in which something was logged of the same Exercise **with the same range**, from any Routine. Each Session is judged by its own copy of the Prescription. Sessions of a Deload week are skipped, unless there is nothing else. An Exercise that comes twice with the same range is paired by its turn.
-- **Progression step and Added weight** come from last time, except that **a step or weight that the athlete just chose goes first**.
-  - A choice is made by adding a Plan, or by saving a Routine with another planned step (the easier end) or another lower planned weight. Removing the planned weight is a choice to go without; removing the planned step is none. A step or weight that came with a Shared Routine is none either.
+- **Progression step and Added weight** come from last time, except that **a Progression step or Added weight that the athlete just chose goes first**.
+  - A choice is made by adding a Plan, or by saving a Routine with another planned step (the easier end) or another lower planned Added weight. Removing the planned Added weight is a choice to go without; removing the planned step is none. A step or weight that came with a Shared Routine is none either.
   - Step and weight are kept apart. A choice counts for every Routine with that Exercise and range.
   - It holds until the Exercise was done with that range, or with that Prescription before its range was changed, in a Session made after the choice. A Session of a Deload week starts with it and does not use it up.
 - **Without a last time with this range**, each comes from the first of these that gives one: the last time with the same Prescription, before its range was changed; what the Routine plans; the last time with another range; and for the step the first of the ladder.
 - **The suggested number** comes from the latest Session with the same range, step and Added weight, for the same Set, otherwise its final Set. Without one it is the low end of the range. So it changes with the step or weight during a Session. In a Session of the Deload week it is always the low end.
-- **"Last time"** shows last time's value for this Set, with its step or weight when that differs from the current one, and its RPE: "Last time: 12 reps · Tuck". Without a last time with this range there is no such line.
+- **"Last time"** shows last time's value for this Set, with its step or weight when that differs from the current one, and its RPE: "Last time: 12 reps · Tuck". It says "0 kg" when that was done without Added weight and the current Set has one. Without a last time with this range there is no such line.
 - An Exercise added during a Session has no range: it looks at the last time with any range, and the number stays as it was when nothing was done on that step or with that weight.
 - An Exercise that does not use Added weight starts without it (*Editing*).
 
@@ -224,9 +225,9 @@ For every Exercise with a Prescription, in a Plan or not. The rules are in `src/
 - **Going up**: both reached the range. By the choice "Near the top", the default: every planned Set was done, at least one reaches the top, and the others its upper half. By "Every set at the top": all reach the top. With a range of Sets, the low end is what was planned.
 - **Going easier**: each of the two had a planned Set below the range. A skipped Set is not below it.
 - The same Exercise with the same range twice in one Session: all uses on that step and weight must reach it.
-- After a break in the Exercise there is no hint to go up until it was reached once more.
-- **Going up suggests**, the first that fits: more weight when weight is used; the next step; adding weight when the Exercise uses it; otherwise only "Time to make it harder". It may go beyond what the Routine plans.
-- **Going easier suggests** less weight, down to none, then the step before. With nothing easier there is no hint.
+- After a break in the Exercise there is no hint to go up until it was reached once more. Doing it in a Deload week counts against the break.
+- **Going up suggests**, the first that fits: more Added weight when it is used; the next step; adding weight when the Exercise uses it; otherwise only "Time to make it harder". It may go beyond what the Routine plans.
+- **Going easier suggests** less Added weight, down to none, then the step before. With nothing easier there is no hint.
 - There is none in a Session of a Deload week, on a logging screen opened from a summary, with the choice "Off", or with the switch in [Settings](#settings) off.
 
 **While logging**
@@ -285,7 +286,7 @@ A bell, with a vibration where the browser can do it, for the athlete who does n
 - Climbing holds fall over the summary of a Session that was just finished, from 0.3 s on, so that on a phone the summary has slid in first.
 - A Session still has no status. The summary lists what was logged, with the RPE, offers a note, and its main button only goes Home. Below the title it names the Plan and the week, as History does.
 - **Right after finishing** it also has, below what was logged, **Next time**: a row for each Exercise that has a [Progress hint](#the-progress-hint) for the next Session, such as "Tuck → Advanced tuck", "10 kg → 12.5 kg", "no weight → 2.5 kg" or "Time to make it harder", and "You choose it when you do this again." The same Exercise with two ranges, steps or weights gets a row for each. It is not there without a hint or after a Session of a Deload week.
-- After a skill Session with something logged, right after finishing, **"Go on with Hypertrophy 1"** stands above the buttons and starts that Session in one tap. Only when a hypertrophy Routine of the Plan is up next today.
+- After a skill Session with something logged, right after finishing, **"Go on with Hypertrophy 1"** stands above the buttons and starts that Session in one tap. Only when a hypertrophy Routine of the Plan is up next today, so not for an Archived Plan.
 - After the last Session of a Cycle the [advice](#after-a-cycle) stands at the top.
 - Below 1024 px "Go on with", "Edit session" and "Done" stay in view above the tab bar, however long the summary is, and what gets the focus is scrolled clear of them.
 - A Session without a logged Set and without a note, also none on an Exercise, is discarded when the user leaves it, and never shows up in History. An RPE alone does not keep it.
@@ -293,7 +294,7 @@ A bell, with a vibration where the browser can do it, for the athlete who does n
 
 ## History
 
-A list of Sessions, newest first, each a card of its own: Routine icon, name and date. A Session of a Plan also has the Plan and week, such as "Front lever hypertrophy · Week 2" or "… · Deload week", and the name of the Plan alone without a running Cycle. Continue, on Home and in the sidebar, has the name of the Plan. Opening one shows the same summary, where every Exercise can still be edited. The start date and time can be changed there too.
+A list of Sessions, newest first, each a card of its own: Routine icon, name and date. A Session of a Plan also has the Plan and week, such as "Front lever hypertrophy · Week 2" or "… · Deload week", and the name of the Plan alone without a running Cycle. Opening one shows the same summary, where every Exercise can still be edited. The start date and time can be changed there too.
 
 - Each Exercise in the summary opens it on the logging screen, whose back button returns to the summary. Exercises with nothing logged are listed apart, so that they can be filled in too. A button opens the logging screen too, so that an Exercise can be added, also to a Session without any.
 - The summary has a button to delete the Session. History then says so, with a way to undo it, and focus moves to that button.
@@ -413,7 +414,7 @@ A used Exercise or Routine can only be Archived, an unused one only deleted (a s
 
 A **Plan** is archived as one item, with "Archive plan" on its page. Home says so, with Undo.
 
-- The Plan and its Routines go to the Archived group on Home as one item, "Plan with 4 routines", and a running Cycle stops. A Routine that was Archived by itself is not listed while its Plan is. Its address leads to Home.
+- The Plan and its Routines go to the Archived group on Home as one item, "Plan with 4 routines", and a running Cycle stops. A Routine that was Archived by itself is not listed while its Plan is. The address of an Archived Plan leads to Home, as that of one that is not there does. A Plan without a Routine left is not in the group either.
 - Bringing it back gives the Routines and changes without a running Cycle. Undo right after archiving also brings the Cycle back.
 - An Archived Plan can be **deleted** from that group: the Plan, its Routines and its Cycles go, with a message with Undo and no question first. It is the one exception to the rule that a used Routine is not deleted. Exercises and Sessions stay, and the Sessions keep the name of the Plan. The focus moves to Undo.
 

@@ -151,10 +151,8 @@ A new screen is held until the page has been quiet for 24 ms, at most 150 ms, be
 
 What they show is in `docs/screens.md`.
 
-- A **Progress hint** is a dashed outline in the Routine colour around the button it belongs to and the one that accepts it.
-- The **weeks of a Plan** are holds (`rounded-hold`) on a dashed line, every other one a little lower. The current week is filled with `accent`, the shown one has an outline.
+- The **weeks of a Plan** are `rounded-hold` on a dashed line, every other one a little lower. The current week is filled with `accent`, the shown one has an outline.
 - The card of what is up next has a border in the Routine colour, that of the advice one in `accent`.
-- A Deload week is marked with a feather, and in a chart with an open dot.
 
 ## Tooltips
 
