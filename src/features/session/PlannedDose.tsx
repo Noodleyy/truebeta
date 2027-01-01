@@ -1,4 +1,5 @@
 import { clsx } from 'clsx'
+import { Feather } from 'lucide-react'
 import type { Exercise, MeasureType } from '../../data/exercises.ts'
 import type { DoneOn } from '../../data/lastTime.ts'
 import type { Prescription } from '../../data/routines.ts'
@@ -16,6 +17,7 @@ export function PlannedDose({
   last,
   on,
   measureType,
+  deload,
   compact,
 }: {
   prescription: Prescription | undefined
@@ -26,6 +28,8 @@ export function PlannedDose({
   /** What the next Set is done on. */
   on: DoneOn
   measureType: MeasureType
+  /** A Session of the Deload week says to go lighter. */
+  deload: boolean | undefined
   /** On one line, to give the Rest timer room. */
   compact: boolean
 }) {
@@ -41,6 +45,12 @@ export function PlannedDose({
         compact && 'flex flex-wrap justify-center gap-x-3 text-sm',
       )}
     >
+      {deload && (
+        <p className="flex items-center justify-center gap-2">
+          <Feather aria-hidden className="size-5 shrink-0" />
+          Deload week: go lighter too
+        </p>
+      )}
       {prescription && <p>{describeDose(prescription, exercise)}</p>}
       {restAndTempo && <p>{restAndTempo}</p>}
       {lastTime !== undefined && (

@@ -79,6 +79,9 @@ export async function start(routineId: string) {
   return startFromRoutine((await db.routines.get(routineId))!)
 }
 
+export const sessionsOf = (routineId: string) =>
+  db.sessions.filter((session) => session.routineId === routineId).toArray()
+
 export async function log(session: Session) {
   await logSet(session.id, session.exercises[0]!.id, 0, { measureType: 'reps', value: 8 })
 }
