@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button.tsx'
 import type { ButtonVariant } from '../../ui/buttonClass.ts'
 import { Disclosure } from '../../ui/Disclosure.tsx'
 import { useSave } from '../../ui/useSave.ts'
+import { ArchivePlanButton } from './ArchivePlanButton.tsx'
 import { PlanText } from './PlanText.tsx'
 import { WeekPath } from './WeekPath.tsx'
 import { WeekRoutine } from './WeekRoutine.tsx'
@@ -23,10 +24,12 @@ export function PlanScreen() {
   const { id = '' } = useParams()
   const shown = usePlan(id)
   const exercises = useExercises()
-  if (shown === null) return <Navigate to={paths.home()} replace />
+  // Archiving it from here leaves by itself, with something to say on Home.
+  const [leaving, setLeaving] = useState(false)
+  if (shown === null && !leaving) return <Navigate to={paths.home()} replace />
   if (!shown || !exercises) return null
   // Keyed, so that another Plan starts at its own week.
-  return <PlanPage key={shown.plan.id} {...shown} exercises={exercises} />
+  return <PlanPage key={shown.plan.id} {...shown} exercises={exercises} onArchiving={setLeaving} />
 }
 
 /** A button with its word, over the full width. */
@@ -55,7 +58,13 @@ function WideButton({
   )
 }
 
-function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercises: Exercise[] }) {
+function PlanPage({
+  plan,
+  routines,
+  running,
+  exercises,
+  onArchiving,
+}: ShownPlan & { exercises: Exercise[]; onArchiving: (archiving: boolean) => void }) {
   const navigate = useNavigate()
   const { error, save, saveEach } = useSave()
   // Left out, it follows the week of the Cycle. Looking at a week changes nothing.
@@ -79,7 +88,11 @@ function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercise
   }
 
   return (
-    <Screen title={plan.name} back={paths.home()}>
+    <Screen
+      title={plan.name}
+      back={paths.home()}
+      action={<ArchivePlanButton planId={plan.id} save={save} onArchiving={onArchiving} />}
+    >
       <WeekPath
         weeks={plan.weeks}
         current={running?.week}

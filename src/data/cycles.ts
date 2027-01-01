@@ -2,12 +2,14 @@
 // Sessions (cycleRules.ts, ADR 0009).
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
+  archivedPlans,
   homePlans,
   isPlanThere,
   planRoutines,
   routineIdsOfPlans,
   runningCycle,
   type CycleRecords,
+  type ArchivedPlan,
   type CycleState,
   type HomePlan,
 } from './cycleRules.ts'
@@ -33,7 +35,14 @@ export function goToWeek(cycleId: string, week: number): Promise<void> {
 
 /** Ends it early: it does not count as finished. */
 export function stopCycle(cycleId: string): Promise<void> {
-  return updateRecord(db.cycles, cycleId, { ended: 'stopped' })
+  return updateRecord(db.cycles, cycleId, { ended: 'stopped', stoppedAt: Date.now() })
+}
+
+/** Undoes stopping it. */
+export function resumeCycle(cycleId: string): Promise<void> {
+  // Left out is what running is, and an update with `undefined` takes a field away.
+  const running = { ended: undefined, stoppedAt: undefined } as unknown as Partial<Cycle>
+  return updateRecord(db.cycles, cycleId, running)
 }
 
 /** For the Deload week: it counts as finished, also when not every Routine was done. */
@@ -84,10 +93,11 @@ export function usePlansById(): Map<string, Plan> | undefined {
 }
 
 /**
- * The Plans that Home shows, and which Routines are in a Plan. Worked out as of opening Home or
- * coming back to the app. `undefined` while loading.
+ * The Plans that Home shows, the Archived ones, and which Routines are in a Plan. Worked out as of
+ * opening Home or coming back to the app. `undefined` while loading.
  */
-export function useHomePlans(): { plans: HomePlan[]; inPlan: Set<string> } | undefined {
+export function useHomePlans():
+  { plans: HomePlan[]; archived: ArchivedPlan[]; inPlan: Set<string> } | undefined {
   const records = useLiveQuery(async () => ({
     plans: await db.plans.toArray(),
     ...(await readCycleRecords()),
@@ -96,6 +106,7 @@ export function useHomePlans(): { plans: HomePlan[]; inPlan: Set<string> } | und
   return (
     records && {
       plans: homePlans(records.plans, records, now),
+      archived: archivedPlans(records.plans, records.routines),
       inPlan: routineIdsOfPlans(records.plans),
     }
   )

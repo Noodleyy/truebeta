@@ -19,6 +19,7 @@ import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
 import { ArchivedGroup } from '../../domain-ui/ArchivedGroup.tsx'
 import { HomeCard } from './HomeCard.tsx'
 import { AddedMessage } from './AddedMessage.tsx'
+import { ArchivedPlanRow } from './ArchivedPlanRow.tsx'
 import { PlanGroup } from './PlanGroup.tsx'
 import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
 import { sessionDate } from '../../domain-ui/describeSession.ts'
@@ -41,7 +42,13 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const current =
     (loaded && routines?.filter((each) => !each.archived && !planned.inPlan.has(each.id))) || []
   const plans = loaded ? planned.plans : []
-  const archived = routines?.filter((routine) => routine.archived) ?? []
+  const archivedPlans = planned?.archived ?? []
+  // One that goes with an Archived Plan is not an item of its own.
+  const inArchivedPlan = new Set(
+    archivedPlans.flatMap(({ plan }) => plan.routines.map(({ routineId }) => routineId)),
+  )
+  const archived =
+    (planned && routines?.filter((each) => each.archived && !inArchivedPlan.has(each.id))) || []
   const { error, save } = useSave()
   const { lastExport, saveExport } = useExportFile()
   // Not while loading: the hologram would flash by. An Archived Routine counts as one too.
@@ -152,7 +159,13 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
           Everything stays on this device.
         </p>
       )}
-      <ArchivedGroup kind="routine" items={archived} />
+      <ArchivedGroup
+        kind="routine"
+        items={archived}
+        plans={archivedPlans.map((each) => (
+          <ArchivedPlanRow key={each.plan.id} {...each} />
+        ))}
+      />
       {!desktop && (
         <div className={clsx('flex justify-center gap-4', hiddenWhileLoading)}>{actions}</div>
       )}

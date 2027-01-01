@@ -1,4 +1,5 @@
 import { ArchiveRestore } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { Kind } from '../data/archive.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
@@ -12,23 +13,27 @@ export function ArchivedGroup({
   kind,
   items,
   markedId,
+  plans = [],
 }: {
   kind: Kind
   /** With `to` when there is something left to look at. */
   items: { id: string; name: string; to?: string | undefined }[]
   /** The one that stands beside the list. */
   markedId?: string | undefined
+  /** Rows for the Archived Plans, above the others. */
+  plans?: ReactNode[]
 }) {
   const { restore } = usePutAway()
   const { error, save } = useSave()
-  if (items.length === 0) return null
+  if (items.length === 0 && plans.length === 0) return null
   return (
     <Disclosure summary="Archived">
       <ul
         data-motion-list
-        aria-label={`Archived ${kind}s`}
+        aria-label={plans.length > 0 ? `Archived plans and ${kind}s` : `Archived ${kind}s`}
         className="divide-y divide-edge border-t border-edge"
       >
+        {plans}
         {items.map(({ id, name, to }) => (
           <li key={id} className="flex items-center gap-2 pr-2">
             {to === undefined ? (

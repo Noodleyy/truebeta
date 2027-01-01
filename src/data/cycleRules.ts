@@ -52,9 +52,8 @@ function cycleState(plan: Plan, cycle: Cycle, { routines, sessions }: CycleRecor
     (session) =>
       session.cycleId === cycle.id &&
       session.weekChoiceId === cycle.choice.id &&
-      // Another device may have gone on without knowing that it was stopped. Nothing changes a
-      // stopped Cycle afterwards, so its `updatedAt` is when that was.
-      (cycle.ended !== 'stopped' || session.createdAt <= cycle.updatedAt),
+      // Another device may have gone on without knowing that it was stopped.
+      (cycle.ended !== 'stopped' || session.createdAt <= (cycle.stoppedAt ?? cycle.updatedAt)),
   )
   const left = planRoutines(plan, routines)
   const doneIn = (week: number) => {
@@ -155,11 +154,13 @@ export interface HomePlan {
   upNext?: UpNext
 }
 
+const byAdding = (a: Plan, b: Plan) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)
+
 /** The Plans that Home shows, the one added first first: not Archived, and with a Routine left. */
 export function homePlans(plans: Plan[], records: CycleRecords, now: number): HomePlan[] {
   return plans
     .filter((plan) => !plan.archived && isPlanThere(plan, records.routines))
-    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+    .sort(byAdding)
     .map((plan) => {
       const running = runningCycle(plan, records)
       const next = upNext(plan, records, now)
@@ -170,6 +171,17 @@ export function homePlans(plans: Plan[], records: CycleRecords, now: number): Ho
         ...(next && { upNext: next }),
       }
     })
+}
+
+/** An Archived Plan, with the Routines that it brings back. */
+export type ArchivedPlan = Pick<HomePlan, 'plan' | 'routines'>
+
+/** The one added first first. Like any other Plan, one without a Routine left is not there. */
+export function archivedPlans(plans: Plan[], routines: Routine[]): ArchivedPlan[] {
+  return plans
+    .filter((plan) => plan.archived && isPlanThere(plan, routines))
+    .sort(byAdding)
+    .map((plan) => ({ plan, routines: planRoutines(plan, routines) }))
 }
 
 /** The ids of the Routines that belong to a Plan, also to an Archived one: it takes them along. */

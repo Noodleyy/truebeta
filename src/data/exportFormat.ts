@@ -158,6 +158,7 @@ const cycle = v.strictObject({
   choice: v.strictObject({ id, week: weekNumber, at: time }),
   wentOnAt: v.exactOptional(time),
   ended: v.exactOptional(v.picklist(['stopped', 'finished'])),
+  stoppedAt: v.exactOptional(time),
   adviceAnswered: v.exactOptional(v.boolean()),
 })
 
