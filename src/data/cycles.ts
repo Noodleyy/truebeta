@@ -1,6 +1,7 @@
 // What the athlete does with a Cycle. Only those choices are stored: the rest follows from the
 // Sessions (cycleRules.ts, ADR 0009).
 import { useLiveQuery } from 'dexie-react-hooks'
+import { earlierCycles, type EarlierCycle } from './cycleChanges.ts'
 import {
   archivedPlans,
   homePlans,
@@ -65,6 +66,8 @@ export interface ShownPlan {
   routines: Routine[]
   /** `undefined` without one. */
   running: CycleState | undefined
+  /** The Cycles before it that have a logged Set, the one started last first. */
+  earlier: EarlierCycle[]
 }
 
 /** `undefined` while loading, `null` when the Plan is not there or is Archived. */
@@ -77,6 +80,7 @@ export function usePlan(id: string): ShownPlan | null | undefined {
       plan,
       routines: planRoutines(plan, records.routines),
       running: runningCycle(plan, records),
+      earlier: earlierCycles(plan, records, await db.exercises.toArray()),
     }
   }, [id])
 }

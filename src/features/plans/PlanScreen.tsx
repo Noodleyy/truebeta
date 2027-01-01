@@ -15,6 +15,7 @@ import type { ButtonVariant } from '../../ui/buttonClass.ts'
 import { Disclosure } from '../../ui/Disclosure.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { ArchivePlanButton } from './ArchivePlanButton.tsx'
+import { EarlierCycles } from './EarlierCycles.tsx'
 import { PlanText } from './PlanText.tsx'
 import { WeekPath } from './WeekPath.tsx'
 import { WeekRoutine } from './WeekRoutine.tsx'
@@ -62,6 +63,7 @@ function PlanPage({
   plan,
   routines,
   running,
+  earlier,
   exercises,
   onArchiving,
 }: ShownPlan & { exercises: Exercise[]; onArchiving: (archiving: boolean) => void }) {
@@ -143,6 +145,7 @@ function PlanPage({
           </div>
         </Disclosure>
       )}
+      <EarlierCycles cycles={earlier} />
       {!running && (
         <WideButton
           name="Start cycle"
