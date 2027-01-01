@@ -144,3 +144,34 @@ export function upNext(plan: Plan, records: CycleRecords, now: number): UpNext |
   const [first] = left
   return first && { routine: first.routine, restFirst: first.day > today }
 }
+
+/** A Plan as Home shows it. */
+export interface HomePlan {
+  plan: Plan
+  /** Those it still has, in its order. */
+  routines: Routine[]
+  /** Left out without a running Cycle. */
+  running?: CycleState
+  upNext?: UpNext
+}
+
+/** The Plans that Home shows, the one added first first: not Archived, and with a Routine left. */
+export function homePlans(plans: Plan[], records: CycleRecords, now: number): HomePlan[] {
+  return plans
+    .filter((plan) => !plan.archived && isPlanThere(plan, records.routines))
+    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+    .map((plan) => {
+      const running = runningCycle(plan, records)
+      const next = upNext(plan, records, now)
+      return {
+        plan,
+        routines: planRoutines(plan, records.routines),
+        ...(running && { running }),
+        ...(next && { upNext: next }),
+      }
+    })
+}
+
+/** The ids of the Routines that belong to a Plan, also to an Archived one: it takes them along. */
+export const routineIdsOfPlans = (plans: Plan[]) =>
+  new Set(plans.filter(isLive).flatMap((plan) => plan.routines.map(({ routineId }) => routineId)))
