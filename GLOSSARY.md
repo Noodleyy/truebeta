@@ -98,6 +98,10 @@ _Avoid_: Progression, advice, recommendation
 
 ### Pancake
 
+**Pancake routine**:
+The Routine of stretches that the athlete puts together for the pancake; there is one at a time, without weeks or a Cycle.
+_Avoid_: Plan, program, workout
+
 **Pancake measurement**:
 How deep the athlete got in one seated pancake at one moment: a Pancake angle, Touch points or both, with an optional photo and note.
 _Avoid_: Assessment, test, Measure type
