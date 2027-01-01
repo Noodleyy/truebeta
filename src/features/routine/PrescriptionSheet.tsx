@@ -11,10 +11,14 @@ import { flushSync } from 'react-dom'
 import {
   renameExercise,
   setUsesAddedWeight,
+  setWeightIncrement,
   type Exercise,
   type ProgressionStep,
 } from '../../data/exercises.ts'
+import type { RoutinePlan } from '../../data/cycles.ts'
+import type { PlannedSets } from '../../data/plans.ts'
 import { stepEnds } from '../../data/ladder.ts'
+import { incrementOf } from '../../data/progressHint.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { AmountField } from '../../ui/AmountField.tsx'
@@ -30,6 +34,9 @@ import { AddExerciseSheet } from '../../domain-ui/AddExerciseSheet.tsx'
 import { LadderSheet } from './LadderSheet.tsx'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { readRange, toRangeText, type RangeText } from './optionalRange.ts'
+import { HintChoice } from './HintChoice.tsx'
+import { SetsPerWeek } from './SetsPerWeek.tsx'
+import { WeightIncrement } from './WeightIncrement.tsx'
 
 const isValid = ({ min, max }: Range) => min <= max
 const reversed = (what: string) => `The ${what} range ends below its start.`
@@ -38,6 +45,7 @@ const describeProblem = (what: string, problem: 'not a number' | 'reversed') =>
 
 export function PrescriptionSheet({
   prescription,
+  plan,
   exercise,
   draftStepIds,
   onDone,
@@ -52,6 +60,8 @@ export function PrescriptionSheet({
   fallbackFocus,
 }: {
   prescription: Prescription
+  /** Of a Routine of a Plan, which has Sets for each week. */
+  plan?: RoutinePlan | undefined
   exercise: Exercise
   /** Step ids that the rest of the unsaved Routine holds for this Exercise. */
   draftStepIds: Set<string>
@@ -73,8 +83,11 @@ export function PrescriptionSheet({
 }) {
   const inPanel = useContext(InPanel)
   const [editingLadder, setEditingLadder] = useState(false)
-  const [sets, setSets] = useState(prescription.sets)
+  // Both parts of the Sets: of week 1, and of the later weeks of a Plan.
+  const [{ sets, laterSets }, setPlannedSets] = useState<PlannedSets>(prescription)
+  const setSets = (next: Range) => setPlannedSets((current) => ({ ...current, sets: next }))
   const [amount, setAmount] = useState(prescription.amount)
+  const [progressHint, setProgressHint] = useState(prescription.progressHint ?? 'nearTop')
   const [name, setName] = useState(exercise.name)
   const unit = measureTypes[exercise.measureType].label.toLowerCase()
   const [addedWeightText, setAddedWeightText] = useState(() =>
@@ -105,7 +118,7 @@ export function PrescriptionSheet({
     (chosen.length === 2 && place(stepFrom) > place(stepTo) && reversed('Progression step')) ||
     undefined
 
-  const { error, save } = useSave()
+  const { error, save, saveEach } = useSave()
 
   const newName = name.trim()
 
@@ -118,12 +131,16 @@ export function PrescriptionSheet({
 
   const changedPrescription = () => {
     const changed: Prescription = { ...prescription, sets, amount }
+    if (laterSets) changed.laterSets = laterSets
     // Left out rather than stored as empty. What is hidden and cannot be stored counts as not typed,
     // so the planned Added weight stays.
     if (!addedWeight.problem) delete changed.addedWeight
     delete changed.rest
     delete changed.tempo
     delete changed.step
+    // Left out means near the top.
+    delete changed.progressHint
+    if (progressHint !== 'nearTop') changed.progressHint = progressHint
     // One chosen end makes a single step.
     if (chosen.length > 0) changed.step = { from: chosen[0]!, to: chosen.at(-1)! }
     if (addedWeight.range) changed.addedWeight = addedWeight.range
@@ -157,7 +174,19 @@ export function PrescriptionSheet({
   const apply = useEffectEvent(() => onChange(changedPrescription()))
   useEffect(() => {
     if (inPanel && !problem) apply()
-  }, [inPanel, problem, sets, amount, addedWeightText, restText, tempoText, stepFrom, stepTo])
+  }, [
+    inPanel,
+    problem,
+    sets,
+    laterSets,
+    amount,
+    progressHint,
+    addedWeightText,
+    restText,
+    tempoText,
+    stepFrom,
+    stepTo,
+  ])
 
   const invalid = problem !== undefined || !newName
   const report = useEffectEvent(onInvalid)
@@ -203,8 +232,23 @@ export function PrescriptionSheet({
         />
       )}
 
-      <RangeSteppers label="sets" range={sets} onChange={setSets} />
+      {plan ? (
+        <SetsPerWeek
+          planned={{ sets, ...(laterSets && { laterSets }) }}
+          weeks={plan.weeks}
+          currentWeek={plan.currentWeek}
+          onChange={setPlannedSets}
+        />
+      ) : (
+        <RangeSteppers label="sets" range={sets} onChange={setSets} />
+      )}
       <RangeSteppers label={unit} range={amount} onChange={setAmount} />
+      <HintChoice
+        value={progressHint}
+        range={amount}
+        measureType={exercise.measureType}
+        onChange={setProgressHint}
+      />
       {ladder.length > 0 && (
         <RangeFieldset
           legend="Progression step"
@@ -221,6 +265,13 @@ export function PrescriptionSheet({
           step={0.5}
           text={addedWeightText}
           onChange={setAddedWeightText}
+        />
+      )}
+      {/* Of the Exercise too. */}
+      {usesAddedWeight && (
+        <WeightIncrement
+          kg={incrementOf(exercise)}
+          onChange={(kg) => void saveEach(() => setWeightIncrement(exercise.id, kg))}
         />
       )}
       <AmountRange

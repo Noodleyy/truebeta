@@ -1,14 +1,14 @@
 import { clsx } from 'clsx'
 import { Pencil, Play, Plus, Route } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { addBuiltInPlan, type CategoryChoice } from '../../data/addPlan.ts'
 import { builtInPlans, type BuiltInPlan } from '../../data/builtInPlans.ts'
 import { startCycle } from '../../data/cycles.ts'
 import { useOfferedPlan, type ExerciseOption, type OfferedPlan } from '../../data/offeredPlans.ts'
 import { addedState } from '../../domain-ui/added.ts'
 import { describePlanSize } from '../../domain-ui/describePlanSize.ts'
-import { paths } from '../../domain-ui/routes.ts'
+import { fromPlanState, paths } from '../../domain-ui/routes.ts'
 import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { AddBar } from '../../ui/AddBar.tsx'
 import { Alert } from '../../ui/Alert.tsx'
@@ -34,7 +34,9 @@ type Choices = Record<string, { key: string; step: string | undefined }>
 
 function Page({ builtIn }: { builtIn: BuiltInPlan }) {
   const navigate = useNavigate()
-  const current = useOfferedPlan(builtIn)
+  // Set when the advice of a Plan led here.
+  const from = useLocation().state as Partial<ReturnType<typeof fromPlanState>> | null
+  const current = useOfferedPlan(builtIn, from?.fromPlan)
   // As it was at the tap, so that the page does not change while what it says is being stored.
   const [tapped, setTapped] = useState<OfferedPlan>()
   const [choices, setChoices] = useState<Choices>({})
@@ -54,8 +56,8 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
 
   /** The Exercise and step of a category: what was tapped, otherwise what is chosen at first. */
   const chosenFor = (id: string) => {
-    const { offered: planned, others } = offered.categories[id]!
-    const choice = choices[id]
+    const { offered: planned, others, filled } = offered.categories[id]!
+    const choice = choices[id] ?? filled
     const option = [...planned, ...others].find((each) => each.key === choice?.key)
     return option ? { option, step: choice!.step } : { option: planned[0]!, step: planned[0]!.step }
   }
@@ -162,7 +164,11 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
       aside={
         <div className="contents lg:in-data-frame:flex lg:in-data-frame:flex-col lg:in-data-frame:gap-4">
           <Subheading className="text-lg font-bold">Your exercises</Subheading>
-          <p>These are a good start. Tap one to change it.</p>
+          <p>
+            {offered.filled
+              ? 'Filled in with what you do now. You can still change it.'
+              : 'These are a good start. Tap one to change it.'}
+          </p>
           <Card as="ul" aria-label="Your exercises" className="divide-y divide-edge">
             {builtIn.categories.map((category, at) => {
               const { option, step } = chosenFor(category.id)

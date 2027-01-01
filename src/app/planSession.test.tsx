@@ -13,6 +13,7 @@ import {
   train,
   type TestPlan,
 } from '../test/cycles.ts'
+import { changePlan } from '../test/plans.ts'
 import { renderApp } from '../test/renderApp.tsx'
 
 async function running(week = 1) {
@@ -133,11 +134,17 @@ describe('the summary does not offer to go on', () => {
 
   it('when that Session finished the Cycle', async () => {
     const { plan } = await running(6)
+    // From a Built-in plan, so that finishing it brings an advice.
+    await changePlan(plan.id, { builtIn: 'front-lever-hypertrophy' })
     for (const index of [1, 2, 3]) await train(plan.routineIds[index]!)
+    // The advice comes with the Session that started last.
+    setClock(at(4) + 60_000)
     const { user } = await logging(plan)
     // The Deload week has one Set.
     await finish(user, 1)
 
+    // The advice takes its place.
+    expect(await screen.findByRole('button', { name: 'Not now' })).toBeTruthy()
     expect(goOn()).toBeNull()
   })
 

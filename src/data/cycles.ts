@@ -1,8 +1,15 @@
 // What the athlete does with a Cycle. Only those choices are stored: the rest follows from the
 // Sessions (cycleRules.ts, ADR 0009).
 import { useLiveQuery } from 'dexie-react-hooks'
-import { earlierCycles, type EarlierCycle } from './cycleChanges.ts'
+import { askedAbout, pendingAdvice, type PendingAdvice } from './advice.ts'
 import {
+  cycleChanges,
+  earlierCycles,
+  type EarlierCycle,
+  type ExerciseChange,
+} from './cycleChanges.ts'
+import {
+  archivedPlans,
   goOnWith,
   homePlans,
   isPlanThere,
@@ -10,6 +17,7 @@ import {
   routineIdsOfPlans,
   runningCycle,
   type CycleRecords,
+  type ArchivedPlan,
   type CycleState,
   type HomePlan,
 } from './cycleRules.ts'
@@ -19,13 +27,55 @@ import type { Cycle, Plan } from './plans.ts'
 import { addRecord, updateRecord } from './records.ts'
 import type { Routine } from './routines.ts'
 import { startSession, type Session } from './sessions.ts'
+import { write } from './storage.ts'
 import { useTimeOfVisit } from './useTimeOfVisit.ts'
 
 const newWeekChoice = (week: number) => ({ id: crypto.randomUUID(), week, at: Date.now() })
 
-/** A new Cycle of the Plan, in week 1. An older one of it counts as stopped from now on. */
+/**
+ * A new Cycle of the Plan, in week 1. An older one of it counts as stopped from now on, unless it was
+ * finished: starting is a choice too, so its advice is answered.
+ */
 export function startCycle(planId: string): Promise<Cycle> {
-  return addRecord(db.cycles, { planId, choice: newWeekChoice(1) })
+  const tables = [db.routines, db.sessions, db.plans, db.cycles]
+  return write(() =>
+    db.transaction('rw', tables, async () => {
+      const builtIn = (await db.plans.get(planId))?.builtIn
+      await answerAdviceWhere((advice) => advice.plan.id === planId || advice.other.id === builtIn)
+      return addRecord(db.cycles, { planId, choice: newWeekChoice(1) })
+    }),
+  )
+}
+
+/**
+ * Stores that the Cycle is finished, so that deleting an old Session cannot undo that, and that its
+ * advice is answered.
+ */
+export function answerAdvice(cycleId: string): Promise<void> {
+  return updateRecord(db.cycles, cycleId, { ended: 'finished', adviceAnswered: true })
+}
+
+/** Answers every advice that still waits and fits. */
+export async function answerAdviceWhere(fits: (advice: PendingAdvice) => boolean) {
+  const pending = pendingAdvice(await db.plans.toArray(), await readCycleRecords())
+  for (const advice of pending.filter(fits)) await answerAdvice(advice.cycleId)
+}
+
+export interface ShownAdvice extends PendingAdvice {
+  /** What changed in the Cycle: that of the Routines that are asked about, or all of it. */
+  changes: ExerciseChange[]
+}
+
+/** The advice that waits for an answer. `undefined` while loading. */
+export function useAdvice(): ShownAdvice[] | undefined {
+  return useLiveQuery(async () => {
+    const records = await readCycleRecords()
+    const exercises = await db.exercises.toArray()
+    return pendingAdvice(await db.plans.toArray(), records).map((advice) => ({
+      ...advice,
+      changes: cycleChanges(advice.cycleId, askedAbout(advice, records.sessions), exercises),
+    }))
+  })
 }
 
 /** The week starts fresh, with none of its Routines done. Logged Sessions do not change. */
@@ -35,7 +85,19 @@ export function goToWeek(cycleId: string, week: number): Promise<void> {
 
 /** Ends it early: it does not count as finished. */
 export function stopCycle(cycleId: string): Promise<void> {
-  return updateRecord(db.cycles, cycleId, { ended: 'stopped' })
+  return updateRecord(db.cycles, cycleId, { ended: 'stopped', stoppedAt: Date.now() })
+}
+
+/** Undoes stopping it. */
+export function resumeCycle(cycleId: string): Promise<void> {
+  // Left out is what running is, and an update with `undefined` takes a field away.
+  const running = { ended: undefined, stoppedAt: undefined } as unknown as Partial<Cycle>
+  return updateRecord(db.cycles, cycleId, running)
+}
+
+/** The answer after a break that changes nothing but that it was asked. */
+export function goOnWithWeek(cycleId: string): Promise<void> {
+  return updateRecord(db.cycles, cycleId, { wentOnAt: Date.now() })
 }
 
 /** For the Deload week: it counts as finished, also when not every Routine was done. */
@@ -89,10 +151,11 @@ export function usePlansById(): Map<string, Plan> | undefined {
 }
 
 /**
- * The Plans that Home shows, and which Routines are in a Plan. Worked out as of opening Home or
- * coming back to the app. `undefined` while loading.
+ * The Plans that Home shows, the Archived ones, and which Routines are in a Plan. Worked out as of
+ * opening Home or coming back to the app. `undefined` while loading.
  */
-export function useHomePlans(): { plans: HomePlan[]; inPlan: Set<string> } | undefined {
+export function useHomePlans():
+  { plans: HomePlan[]; archived: ArchivedPlan[]; inPlan: Set<string> } | undefined {
   const records = useLiveQuery(async () => ({
     plans: await db.plans.toArray(),
     ...(await readCycleRecords()),
@@ -101,9 +164,36 @@ export function useHomePlans(): { plans: HomePlan[]; inPlan: Set<string> } | und
   return (
     records && {
       plans: homePlans(records.plans, records, now),
+      archived: archivedPlans(records.plans, records.routines),
       inPlan: routineIdsOfPlans(records.plans),
     }
   )
+}
+
+/** The live Plan that has the Routine. */
+async function planOf(routineId: string) {
+  return (await db.plans.toArray()).find(
+    (each) => isLive(each) && each.routines.some((own) => own.routineId === routineId),
+  )
+}
+
+/** The Plan of a Routine, as far as its editor shows it. */
+export interface RoutinePlan {
+  name: string
+  weeks: number
+  /** Left out without a running Cycle. */
+  currentWeek?: number
+}
+
+/** `undefined` while loading, `null` for a Routine outside a Plan. */
+export function useRoutinePlan(routineId: string): RoutinePlan | null | undefined {
+  return useLiveQuery(async () => {
+    const plan = await planOf(routineId)
+    if (!plan) return null
+    const running = runningCycle(plan, await readCycleRecords())
+    const { name, weeks } = plan
+    return { name, weeks, ...(running && { currentWeek: running.week }) }
+  }, [routineId])
 }
 
 /**
@@ -124,9 +214,7 @@ export function useGoOnWith(session: Session | null | undefined, now: number) {
  * also its Cycle and week, so that it starts with the Sets of that week.
  */
 export async function startFromRoutine(routine: Routine): Promise<Session> {
-  const plan = (await db.plans.toArray()).find(
-    (each) => isLive(each) && each.routines.some(({ routineId }) => routineId === routine.id),
-  )
+  const plan = await planOf(routine.id)
   if (!plan) return startSession(routine)
   const running = runningCycle(plan, await readCycleRecords())
   return startSession(routine, {

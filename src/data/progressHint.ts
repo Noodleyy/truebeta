@@ -1,10 +1,10 @@
 // The Progress hint: whether the latest Sessions of an Exercise say to make it harder or a bit
 // easier, and to what. A pure function over the records: nothing of it is stored.
-import { dayOf } from './cycleRules.ts'
+import { isBreak } from './cycleRules.ts'
 import type { Exercise, ProgressionStep } from './exercises.ts'
 import { earlierSessions, isDone, type DoneOn } from './lastTime.ts'
 import { isLive } from './live.ts'
-import type { Prescription, Range } from './routines.ts'
+import type { Prescription, Range, Routine } from './routines.ts'
 import type { Session, SessionExercise } from './sessions.ts'
 
 export interface ProgressHint {
@@ -18,11 +18,11 @@ export interface ProgressHint {
   done: number[][]
 }
 
-/** After more calendar days than this without the Exercise it is a break. */
-const breakDays = 14
-
 /** By how much the weight of the Exercise goes up or down, in kg. */
-const incrementOf = ({ weightIncrement = 2.5 }: Exercise) => weightIncrement
+export const incrementOf = ({ weightIncrement = 2.5 }: Exercise) => weightIncrement
+
+/** What the Sets besides the one at the top have to reach, when near the top is enough. */
+export const leastInUpperHalf = ({ min, max }: Range) => min + Math.ceil((max - min) / 2)
 
 /** One Session exercise, with the places of its planned Sets. */
 function plannedValues(session: Session, exercise: SessionExercise): (number | undefined)[] {
@@ -39,13 +39,13 @@ function reached(
   if (done.length < values.length) return false
   if (choice === 'everySet') return done.every((value) => value >= max)
   // One at the top, the others in the upper half.
-  const upperHalf = min + Math.ceil((max - min) / 2)
-  return done.some((value) => value >= max) && done.every((value) => value >= upperHalf)
+  const least = leastInUpperHalf({ min, max })
+  return done.some((value) => value >= max) && done.every((value) => value >= least)
 }
 
-/** Whether more than 14 days passed somewhere between `since` and `now` without the Exercise. */
+/** Whether there was a break without the Exercise somewhere between `since` and `now`. */
 function hadBreak(sessions: Session[], exerciseId: string, since: number, now: number) {
-  const days = sessions
+  const starts = sessions
     .filter(
       (session) =>
         isLive(session) &&
@@ -53,11 +53,9 @@ function hadBreak(sessions: Session[], exerciseId: string, since: number, now: n
         session.startedAt < now &&
         session.exercises.some((each) => each.exerciseId === exerciseId && isDone(each)),
     )
-    .map((session) => dayOf(session.startedAt))
+    .map((session) => session.startedAt)
     .sort((a, b) => a - b)
-  return [...days, dayOf(now)].some(
-    (day, index, all) => index > 0 && day - all[index - 1]! > breakDays,
-  )
+  return [...starts, now].some((time, index, all) => index > 0 && isBreak(all[index - 1]!, time))
 }
 
 /** A weight without the rounding errors of adding. */
@@ -130,4 +128,63 @@ export function progressHint({
   if (!values.every((uses) => uses.some((each) => each.some(isBelow)))) return undefined
   const to = easier(exercise, on)
   return to && { direction: 'easier', done, to }
+}
+
+/** The hint for the next time, of one Exercise of a Session. */
+export interface NextHint {
+  /** The Session exercise it comes from. */
+  id: string
+  exercise: Exercise
+  /** What that was done on. */
+  on: DoneOn
+  hint: ProgressHint
+}
+
+/**
+ * After a Session: a hint for each Exercise that was done with a range, as the next Sets on the same
+ * step and weight would get it. The same Exercise with the same range, step and weight comes once.
+ * There is none after a Session in the Deload week.
+ */
+export function nextHints({
+  session,
+  sessions,
+  exercises,
+  routine,
+  now,
+  enabled,
+}: {
+  session: Session
+  /** With this one. */
+  sessions: Session[]
+  exercises: Exercise[]
+  /** As it is now: it holds the choices for the hint. */
+  routine: Routine | undefined
+  now: number
+  enabled: boolean
+}): NextHint[] {
+  if (session.deload) return []
+  const seen = new Set<string>()
+  return session.exercises.flatMap((each) => {
+    const { id, step, addedWeight } = each
+    const prescription = session.prescriptions.find(({ id }) => id === each.prescriptionId)
+    const exercise = exercises.find(({ id }) => id === each.exerciseId)
+    if (!prescription || !exercise || !isDone(each)) return []
+    const range = prescription.amount
+    const key = [exercise.id, range.min, range.max, step, addedWeight].join()
+    if (seen.has(key)) return []
+    const on = { step, addedWeight }
+    const hint = progressHint({
+      sessions,
+      exercise,
+      range,
+      on,
+      // This Session counts as an earlier one, also when no time has passed since its start.
+      now: Math.max(now, session.startedAt + 1),
+      choice: routine?.prescriptions.find(({ id }) => id === prescription.id)?.progressHint,
+      enabled,
+    })
+    if (!hint) return []
+    seen.add(key)
+    return [{ id, exercise, on, hint }]
+  })
 }

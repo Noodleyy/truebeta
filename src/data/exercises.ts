@@ -50,6 +50,11 @@ export function setUsesAddedWeight(id: string, uses: boolean): Promise<void> {
   return updateRecord(db.exercises, id, { noAddedWeight: !uses })
 }
 
+/** By how much the Progress hint changes its weight, in kg. Above 0. */
+export function setWeightIncrement(id: string, weightIncrement: number): Promise<void> {
+  return updateRecord(db.exercises, id, { weightIncrement })
+}
+
 /**
  * The ids of the Progression steps of this Exercise that a Routine or Session holds. `undefined`
  * while loading.

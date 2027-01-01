@@ -2,7 +2,8 @@ import { clsx } from 'clsx'
 import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { startCycle, startFromRoutine, useHomePlans } from '../../data/cycles.ts'
+import { startCycle, startFromRoutine, useAdvice, useHomePlans } from '../../data/cycles.ts'
+import { routineIdsOfPlans } from '../../data/cycleRules.ts'
 import { useExercises } from '../../data/exercises.ts'
 import { useExportFile } from '../../data/exportFile.ts'
 import { usePlansToOffer } from '../../data/offeredPlans.ts'
@@ -17,11 +18,15 @@ import { ListLink } from '../../ui/ListLink.tsx'
 import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
 import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
+import { AdviceCard } from '../../domain-ui/AdviceCard.tsx'
 import { ArchivedGroup } from '../../domain-ui/ArchivedGroup.tsx'
+import { AfterBreakCard } from './AfterBreakCard.tsx'
 import { HomeCard } from './HomeCard.tsx'
 import { TrainingPlans } from './TrainingPlans.tsx'
 import { AddedMessage } from './AddedMessage.tsx'
+import { ArchivedPlanRow } from './ArchivedPlanRow.tsx'
 import { PlanGroup } from './PlanGroup.tsx'
+import { planLinkId } from './planLinkId.ts'
 import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
 import { sessionDate } from '../../domain-ui/describeSession.ts'
 import { useTodaysSession } from '../../domain-ui/useTodaysSession.ts'
@@ -38,13 +43,18 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const plansToOffer = usePlansToOffer()
   const planned = useHomePlans()
   const exercises = useExercises()
-  // Both waited for, so that no Routine of a Plan is first listed among the others, and no Plan
-  // comes in above them later.
-  const loaded = planned && exercises
+  const advice = useAdvice()
+  // All waited for, so that no Routine of a Plan is first listed among the others, and no Plan or
+  // advice comes in above them later.
+  const loaded = planned && exercises && advice
   const current =
     (loaded && routines?.filter((each) => !each.archived && !planned.inPlan.has(each.id))) || []
   const plans = loaded ? planned.plans : []
-  const archived = routines?.filter((routine) => routine.archived) ?? []
+  const archivedPlans = planned?.archived ?? []
+  // One that goes with an Archived Plan is not an item of its own.
+  const inArchivedPlan = routineIdsOfPlans(archivedPlans.map(({ plan }) => plan))
+  const archived =
+    (planned && routines?.filter((each) => each.archived && !inArchivedPlan.has(each.id))) || []
   const { error, save } = useSave()
   const { lastExport, saveExport } = useExportFile()
   // Not while loading: the hologram would flash by. An Archived Routine counts as one too.
@@ -93,6 +103,19 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         <>
           <PutAwayMessage />
           <AddedMessage />
+          {/* About the next workout, so at the top, and not the one card of HomeCard. */}
+          {loaded &&
+            advice.map((each) => (
+              <AdviceCard
+                key={each.cycleId}
+                advice={each}
+                // The focus moves on to the Plan, which says where it now is.
+                onAnswered={(planId) => document.getElementById(planLinkId(planId))?.focus()}
+              />
+            ))}
+          {plans.map((each) => (
+            <AfterBreakCard key={each.plan.id} {...each} />
+          ))}
           {!desktop && <WeekRow />}
           {!desktop && <Continue />}
           <HomeCard lastExport={lastExport} saveExport={saveExport} installCard={installCard} />
@@ -156,7 +179,13 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
           Everything stays on this device.
         </p>
       )}
-      <ArchivedGroup kind="routine" items={archived} />
+      <ArchivedGroup
+        kind="routine"
+        items={archived}
+        planRows={archivedPlans.map((each) => (
+          <ArchivedPlanRow key={each.plan.id} {...each} />
+        ))}
+      />
       {!desktop && (
         <div className={clsx('flex justify-center gap-4', hiddenWhileLoading)}>{actions}</div>
       )}

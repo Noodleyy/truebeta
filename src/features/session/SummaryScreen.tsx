@@ -1,7 +1,13 @@
 import { Check, Pencil, Play, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { startFromRoutine, useGoOnWith, usePlansById } from '../../data/cycles.ts'
+import {
+  startFromRoutine,
+  useAdvice,
+  useGoOnWith,
+  usePlansById,
+  type ShownAdvice,
+} from '../../data/cycles.ts'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById, type Routine } from '../../data/routines.ts'
 import { useTimeOfVisit } from '../../data/useTimeOfVisit.ts'
@@ -13,12 +19,13 @@ import {
   setSessionNote,
   setSessionStart,
   useSession,
+  useSessions,
   type LoggedSet,
   type Session,
   type SessionExercise,
 } from '../../data/sessions.ts'
-import type { RoutineColour } from '../../data/routineLook.ts'
 import { rememberFinishedSession } from '../../data/install.ts'
+import { AdviceCard } from '../../domain-ui/AdviceCard.tsx'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { Button, IconButton } from '../../ui/Button.tsx'
@@ -40,6 +47,7 @@ import {
 } from '../../domain-ui/describeSession.ts'
 import { describeRpe } from './describeRpe.ts'
 import { FallingHolds } from './FallingHolds.tsx'
+import { NextTime } from './NextTime.tsx'
 import type { Finished, FromSummary } from './position.ts'
 import './stickyActions.css'
 import { Card } from '../../ui/Card.tsx'
@@ -52,6 +60,8 @@ export function SummaryScreen({ id }: { id: string }) {
   const plans = usePlansById()
   const now = useTimeOfVisit()
   const goOn = useGoOnWith(session, now)
+  const sessions = useSessions()
+  const advice = useAdvice()
   const finished = !!session && isKept(session)
   useEffect(() => {
     if (finished) rememberFinishedSession()
@@ -59,8 +69,9 @@ export function SummaryScreen({ id }: { id: string }) {
   // Its screen is on the way out: it must not send the athlete Home first.
   const [deleting, setDeleting] = useState(false)
   if (session === null) return deleting ? null : <Navigate to={paths.home()} replace />
+  if (!session || !exercises || !routines || !plans || !sessions || !advice) return null
   // Also waited for, so that the buttons at the end do not grow as they are tapped.
-  if (!session || !exercises || !routines || !plans || goOn === undefined) return null
+  if (goOn === undefined) return null
   return (
     <Summary
       key={session.id}
@@ -68,7 +79,9 @@ export function SummaryScreen({ id }: { id: string }) {
       exercises={exercises}
       name={sessionName(session, routines)}
       plan={sessionPlanLine(session, plans)}
-      colour={sessionRoutine(session, routines)?.colour}
+      sessions={sessions}
+      routine={sessionRoutine(session, routines)}
+      advice={advice.filter((each) => each.lastSessionId === session.id)}
       onDeleting={setDeleting}
       goOn={goOn}
     />
@@ -104,7 +117,9 @@ function Summary({
   exercises,
   name,
   plan,
-  colour,
+  sessions,
+  routine,
+  advice,
   onDeleting,
   goOn,
 }: {
@@ -113,7 +128,11 @@ function Summary({
   name: string
   /** The Plan and week, if it has a Plan. */
   plan: string | undefined
-  colour: RoutineColour | undefined
+  /** All of them, and its Routine: for what comes next time. */
+  sessions: Session[]
+  routine: Routine | undefined
+  /** That of the Cycle whose last Session this is. */
+  advice: ShownAdvice[]
   onDeleting: (deleting: boolean) => void
   /** The Routine to go on with today, or `null`. */
   goOn: Routine | null
@@ -127,6 +146,8 @@ function Summary({
   const finished = useJustFinished(session.id)
   const going = useSave()
   const besideList = useBesideList()
+  // Where the focus goes when the advice goes without leaving the summary.
+  const actions = useRef<HTMLDivElement>(null)
 
   // Without a question first: History offers to undo it.
   const remove = () =>
@@ -202,7 +223,7 @@ function Summary({
   return (
     <Screen
       title={name}
-      colour={colour}
+      colour={routine?.colour}
       // One that holds nothing is discarded by leaving it: there is nothing to delete.
       action={
         isKept(session) && (
@@ -221,6 +242,17 @@ function Summary({
         <FallingHolds />
       )}
       {deletion.error && <Alert>{deletion.error}</Alert>}
+      {advice.map((each) => (
+        <AdviceCard
+          key={each.cycleId}
+          advice={each}
+          onAnswered={(_, started) => {
+            // Home shows the Cycle that started.
+            if (started) void navigate(paths.home())
+            else actions.current?.querySelector<HTMLElement>('a:last-child')?.focus()
+          }}
+        />
+      ))}
       <TextField
         label="Date and time"
         type="datetime-local"
@@ -242,6 +274,10 @@ function Summary({
           {list('Not logged', notLogged)}
         </>
       )}
+      {/* Only right after finishing: from History it is not about the next time. */}
+      {finished && (
+        <NextTime session={session} sessions={sessions} exercises={exercises} routine={routine} />
+      )}
       <TextArea
         label="Note"
         value={note}
@@ -255,6 +291,7 @@ function Summary({
       {going.error && <Alert>{going.error}</Alert>}
       {/* Below 1024 px in view above the tab bar, however long the summary is. */}
       <div
+        ref={actions}
         data-sticky-actions={next ? 'two-rows' : ''}
         // At the bottom also of a short one. The margin takes back the padding of the screen.
         className="sticky bottom-(--tab-bar-height) z-10 mt-auto -mb-4 flex flex-col gap-2 bg-surface py-2 lg:static lg:z-auto lg:mt-0 lg:mb-0 lg:bg-transparent lg:py-0"

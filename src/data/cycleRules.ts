@@ -52,9 +52,8 @@ function cycleState(plan: Plan, cycle: Cycle, { routines, sessions }: CycleRecor
     (session) =>
       session.cycleId === cycle.id &&
       session.weekChoiceId === cycle.choice.id &&
-      // Another device may have gone on without knowing that it was stopped. Nothing changes a
-      // stopped Cycle afterwards, so its `updatedAt` is when that was.
-      (cycle.ended !== 'stopped' || session.createdAt <= cycle.updatedAt),
+      // Another device may have gone on without knowing that it was stopped.
+      (cycle.ended !== 'stopped' || session.createdAt <= (cycle.stoppedAt ?? cycle.updatedAt)),
   )
   const left = planRoutines(plan, routines)
   const doneIn = (week: number) => {
@@ -88,17 +87,46 @@ export function planCycles(plan: Plan, records: CycleRecords): CycleState[] {
     })
 }
 
-/** `undefined` without one, also for a Plan that is not there. */
+/**
+ * `undefined` without one, also for a Plan that is not there, and for an Archived one: another
+ * device may have gone on with its Cycle without knowing.
+ */
 export function runningCycle(plan: Plan, records: CycleRecords): CycleState | undefined {
-  if (!isPlanThere(plan, records.routines)) return undefined
+  if (plan.archived || !isPlanThere(plan, records.routines)) return undefined
   const [latest] = planCycles(plan, records)
   return latest?.ended ? undefined : latest
 }
 
 /** The number of its calendar day in local time, whatever the clock does in between. */
-export function dayOf(time: number) {
+function dayOf(time: number) {
   const date = new Date(time)
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
+}
+
+/**
+ * Whether the calendar days in local time from `last` to `now` make a break: day 14 is still fine,
+ * from day 15 it is one.
+ */
+export const isBreak = (last: number, now: number) => daysBetween(last, now) > 14
+
+const daysBetween = (from: number, to: number) => dayOf(to) - dayOf(from)
+
+/**
+ * How many days ago the Plan was last trained, when that makes Home ask how to go on: once per break,
+ * and not in week 1. Training without answering ends the break, so that goes on with this week.
+ */
+function daysToAskAbout(plan: Plan, { cycle, week }: CycleState, sessions: Session[], now: number) {
+  if (week === 1) return undefined
+  const starts = trained(sessions)
+    .filter((session) => session.planId === plan.id)
+    .map((session) => session.startedAt)
+  if (starts.length === 0) return undefined
+  const last = Math.max(...starts)
+  // An answer, or a week that was chosen during this break.
+  const answered = [cycle.wentOnAt, cycle.choice.at].some(
+    (at) => at !== undefined && isBreak(last, at),
+  )
+  return isBreak(last, now) && !answered ? daysBetween(last, now) : undefined
 }
 
 const kindsOf = (plan: Plan) =>
@@ -171,23 +199,58 @@ export interface HomePlan {
   /** Left out without a running Cycle. */
   running?: CycleState
   upNext?: UpNext
+  /** Days since its last workout. Only after a break that Home still has to ask about. */
+  daysAway?: number
 }
+
+const byAdding = (a: Plan, b: Plan) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)
 
 /** The Plans that Home shows, the one added first first: not Archived, and with a Routine left. */
 export function homePlans(plans: Plan[], records: CycleRecords, now: number): HomePlan[] {
   return plans
     .filter((plan) => !plan.archived && isPlanThere(plan, records.routines))
-    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+    .sort(byAdding)
     .map((plan) => {
       const running = runningCycle(plan, records)
       const next = upNext(plan, records, now)
+      const daysAway = running && daysToAskAbout(plan, running, records.sessions, now)
       return {
         plan,
         routines: planRoutines(plan, records.routines),
         ...(running && { running }),
         ...(next && { upNext: next }),
+        ...(daysAway && { daysAway }),
       }
     })
+}
+
+/** An Archived Plan, with the Routines that it brings back. */
+export type ArchivedPlan = Pick<HomePlan, 'plan' | 'routines'>
+
+/** The one added first first. Like any other Plan, one without a Routine left is not there. */
+export function archivedPlans(plans: Plan[], routines: Routine[]): ArchivedPlan[] {
+  return plans
+    .filter((plan) => plan.archived && isPlanThere(plan, routines))
+    .sort(byAdding)
+    .map((plan) => ({ plan, routines: planRoutines(plan, routines) }))
+}
+
+/** The Plans from a Built-in plan that the athlete has. An Archived one does not count. */
+export const plansFrom = (builtInId: string, plans: Plan[], routines: Routine[]) =>
+  plans.filter(
+    (plan) => plan.builtIn === builtInId && !plan.archived && isPlanThere(plan, routines),
+  )
+
+/** Of those, one with a running Cycle, otherwise the latest one. */
+export function planFrom(
+  builtInId: string,
+  plans: Plan[],
+  records: CycleRecords,
+): { plan: Plan; running: CycleState | undefined } | undefined {
+  const theirs = plansFrom(builtInId, plans, records.routines)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((plan) => ({ plan, running: runningCycle(plan, records) }))
+  return theirs.find((each) => each.running) ?? theirs[0]
 }
 
 /** The ids of the Routines that belong to a Plan, also to an Archived one: it takes them along. */
