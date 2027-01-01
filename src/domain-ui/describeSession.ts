@@ -1,3 +1,4 @@
+import type { Plan } from '../data/plans.ts'
 import type { Routine } from '../data/routines.ts'
 import type { Session } from '../data/sessions.ts'
 
@@ -7,6 +8,18 @@ export const sessionRoutine = (session: Session, routines: Map<string, Routine>)
 
 export const sessionName = (session: Session, routines: Map<string, Routine>) =>
   sessionRoutine(session, routines)?.name || 'Session'
+
+/** The name of its Plan. Left out without one. */
+export const sessionPlanName = (session: Session, plans: Map<string, Plan>) =>
+  session.planId === undefined ? undefined : plans.get(session.planId)?.name
+
+/** The Plan and the week it was in, such as "Front lever hypertrophy · Week 2". */
+export function sessionPlanLine(session: Session, plans: Map<string, Plan>) {
+  const name = sessionPlanName(session, plans)
+  // Without a running Cycle it has no week.
+  if (name === undefined || session.week === undefined) return name
+  return `${name} · ${session.deload ? 'Deload week' : `Week ${session.week}`}`
+}
 
 /** Whether two moments fall on the same day, in local time. */
 export const isSameDay = (a: number | Date, b: number | Date) =>

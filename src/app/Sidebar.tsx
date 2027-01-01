@@ -64,6 +64,12 @@ function SessionCard() {
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-bold break-words">{session.name}</span>
+          {session.plan && (
+            <>
+              {/* Keeps them apart in the link's name. */}{' '}
+              <span className="text-sm break-words">{session.plan}</span>{' '}
+            </>
+          )}
           <span className="text-sm">
             {rest
               ? `Rest ${clock(rest.left)}${rest.phase === 'ready' ? ' · You can go' : ''}`

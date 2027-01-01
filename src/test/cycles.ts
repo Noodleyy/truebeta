@@ -113,3 +113,11 @@ export async function addOwnRoutine(name: string, likeId: string) {
   const like = (await db.routines.get(likeId))!
   await db.routines.add({ ...like, id: crypto.randomUUID(), name })
 }
+
+export const deletePlan = (planId: string) => db.plans.update(planId, { deletedAt: Date.now() })
+
+export const forgetPlanOfSession = (sessionId: string) =>
+  db.sessions
+    .where('id')
+    .equals(sessionId)
+    .modify((session) => delete session.planId)
