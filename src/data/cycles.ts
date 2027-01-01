@@ -1,7 +1,13 @@
 // What the athlete does with a Cycle. Only those choices are stored: the rest follows from the
 // Sessions (cycleRules.ts, ADR 0009).
 import { useLiveQuery } from 'dexie-react-hooks'
-import { earlierCycles, type EarlierCycle } from './cycleChanges.ts'
+import { askedAbout, pendingAdvice, type PendingAdvice } from './advice.ts'
+import {
+  cycleChanges,
+  earlierCycles,
+  type EarlierCycle,
+  type ExerciseChange,
+} from './cycleChanges.ts'
 import {
   homePlans,
   isPlanThere,
@@ -18,13 +24,55 @@ import type { Cycle, Plan } from './plans.ts'
 import { addRecord, updateRecord } from './records.ts'
 import type { Routine } from './routines.ts'
 import { startSession, type Session } from './sessions.ts'
+import { write } from './storage.ts'
 import { useTimeOfVisit } from './useTimeOfVisit.ts'
 
 const newWeekChoice = (week: number) => ({ id: crypto.randomUUID(), week, at: Date.now() })
 
-/** A new Cycle of the Plan, in week 1. An older one of it counts as stopped from now on. */
+/**
+ * A new Cycle of the Plan, in week 1. An older one of it counts as stopped from now on, unless it was
+ * finished: starting is a choice too, so its advice is answered.
+ */
 export function startCycle(planId: string): Promise<Cycle> {
-  return addRecord(db.cycles, { planId, choice: newWeekChoice(1) })
+  const tables = [db.routines, db.sessions, db.plans, db.cycles]
+  return write(() =>
+    db.transaction('rw', tables, async () => {
+      const builtIn = (await db.plans.get(planId))?.builtIn
+      await answerAdviceWhere((advice) => advice.plan.id === planId || advice.other.id === builtIn)
+      return addRecord(db.cycles, { planId, choice: newWeekChoice(1) })
+    }),
+  )
+}
+
+/**
+ * Stores that the Cycle is finished, so that deleting an old Session cannot undo that, and that its
+ * advice is answered.
+ */
+export function answerAdvice(cycleId: string): Promise<void> {
+  return updateRecord(db.cycles, cycleId, { ended: 'finished', adviceAnswered: true })
+}
+
+/** Answers every advice that still waits and fits. */
+export async function answerAdviceWhere(fits: (advice: PendingAdvice) => boolean) {
+  const pending = pendingAdvice(await db.plans.toArray(), await readCycleRecords())
+  for (const advice of pending.filter(fits)) await answerAdvice(advice.cycleId)
+}
+
+export interface Advice extends PendingAdvice {
+  /** What changed in the Cycle: that of the Routines that are asked about, or all of it. */
+  changes: ExerciseChange[]
+}
+
+/** The advice that waits for an answer. `undefined` while loading. */
+export function useAdvice(): Advice[] | undefined {
+  return useLiveQuery(async () => {
+    const records = await readCycleRecords()
+    const exercises = await db.exercises.toArray()
+    return pendingAdvice(await db.plans.toArray(), records).map((advice) => ({
+      ...advice,
+      changes: cycleChanges(advice.cycleId, askedAbout(advice, records.sessions), exercises),
+    }))
+  })
 }
 
 /** The week starts fresh, with none of its Routines done. Logged Sessions do not change. */

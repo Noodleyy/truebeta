@@ -172,6 +172,24 @@ export function homePlans(plans: Plan[], records: CycleRecords, now: number): Ho
     })
 }
 
+/**
+ * The Plan from a Built-in plan that the athlete has: one with a running Cycle, otherwise the latest
+ * one. An Archived one does not count.
+ */
+export function planFrom(
+  builtInId: string,
+  plans: Plan[],
+  records: CycleRecords,
+): { plan: Plan; running: CycleState | undefined } | undefined {
+  const theirs = plans
+    .filter(
+      (plan) => plan.builtIn === builtInId && !plan.archived && isPlanThere(plan, records.routines),
+    )
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((plan) => ({ plan, running: runningCycle(plan, records) }))
+  return theirs.find((each) => each.running) ?? theirs[0]
+}
+
 /** The ids of the Routines that belong to a Plan, also to an Archived one: it takes them along. */
 export const routineIdsOfPlans = (plans: Plan[]) =>
   new Set(plans.filter(isLive).flatMap((plan) => plan.routines.map(({ routineId }) => routineId)))
