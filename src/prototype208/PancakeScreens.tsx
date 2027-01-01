@@ -79,13 +79,13 @@ export function PancakePage() {
         Start
       </Button>
       <Button
-        name="Compare the figures"
+        name="Every stretch"
         Icon={UsersRound}
         variant="quiet"
         shape="wide"
-        onClick={() => void navigate(`/pancake/figures${optionsQuery()}`)}
+        onClick={() => void navigate(`/pancake/stretches${optionsQuery()}`)}
       >
-        Compare the figures
+        Every stretch
       </Button>
       <Button
         name="Change your plan"

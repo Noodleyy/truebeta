@@ -18,7 +18,7 @@ export const zoneNames: Record<Zone, string> = {
   back: 'the back of your legs',
   spine: 'your back',
   hips: 'the front of your hips',
-  shoulders: 'your shoulders',
+  shoulders: 'your shoulders and upper back',
 }
 export interface Stretch {
   id: string

@@ -46,7 +46,7 @@ function ExplainSheet({ stretch, onClose }: { stretch: Stretch; onClose: () => v
 /** D: one figure that moves on to the step that is tapped. */
 function Steps({ stretch }: { stretch: Stretch }) {
   'use no memo'
-  const { motion, figure, dumbbells } = useOptions()
+  const { motion, dumbbells } = useOptions()
   const look = `${usePalette()} ${useMode()} ${dumbbells}`
   const plays = motion === 'plays' && !lessMotion()
   const [wish, setWish] = useState<Wish>(() =>
@@ -71,7 +71,6 @@ function Steps({ stretch }: { stretch: Stretch }) {
         <div className="relative cursor-grab touch-pan-y overflow-hidden rounded-hold-wide bg-surface active:cursor-grabbing">
           <Suspense fallback={<div className="aspect-[320/220] w-full" />}>
             <LiveFigure
-              style={figure}
               stretch={stretch}
               wish={wish}
               turns={turns}

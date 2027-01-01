@@ -18,9 +18,9 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
-import { createFigure, type Levels, type Palette } from './bodies.ts'
+import { createGlass, type Levels, type Palette } from './glass.ts'
 import { blend, poseAt, type Pose, type Scene, type V } from './figure.ts'
-import { flatDumbbells, type Style } from './options.ts'
+import { flatDumbbells } from './options.ts'
 import type { Stretch } from './stretches.ts'
 
 const vector = (each: V) => new Vector3(...each)
@@ -46,7 +46,7 @@ function levelsOf(stretch: Stretch, pose: Pose): Levels {
 }
 
 /** One WebGL picture of the figure. */
-function createStage(canvas: HTMLCanvasElement, style: Style) {
+function createStage(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFSoftShadowMap
@@ -72,7 +72,7 @@ function createStage(canvas: HTMLCanvasElement, style: Style) {
   const ground = new MeshStandardMaterial({ roughness: 1 })
   const group = new Group()
   world.add(group)
-  const figure = createFigure(style, group)
+  const figure = createGlass(group)
   const bar = new CylinderGeometry(0.016, 0.016, 0.2, 14)
   const disc = new CylinderGeometry(0.055, 0.055, 0.045, 28)
   const dumbbells = [0, 1].map(() => {
@@ -167,7 +167,7 @@ function createStage(canvas: HTMLCanvasElement, style: Style) {
       view.lookAt(middle)
       view.updateProjectionMatrix()
       view.updateMatrixWorld()
-      figure.update(scene.body, levelsOf(stretch, pose), view)
+      figure.update(scene.body, levelsOf(stretch, pose))
       dumbbells.forEach((group, at) => {
         const each = scene.dumbbells[at]
         group.visible = each !== undefined
@@ -190,7 +190,6 @@ export type Wish = { plays: true; from: number } | { plays: false; pose: Pose }
 
 /** The figure that moves, and turns by dragging. */
 export function LiveFigure({
-  style,
   stretch,
   wish,
   turns,
@@ -198,7 +197,6 @@ export function LiveFigure({
   onStep,
   className,
 }: {
-  style: Style
   stretch: Stretch
   wish: Wish
   /** How often the button to turn it was pressed. */
@@ -222,7 +220,7 @@ export function LiveFigure({
 
   useEffect(() => {
     const element = canvas.current!
-    const stage = createStage(element, style)
+    const stage = createStage(element)
     stage.readColours(element.parentElement!)
     let shown: Pose | undefined
     let now: Wish | undefined
@@ -311,9 +309,9 @@ export function LiveFigure({
       sizes.disconnect()
       stage.dispose()
     }
-  }, [stretch, style])
+  }, [stretch])
 
-  useEffect(() => api.current?.wish(wish), [wish, stretch, style, look])
+  useEffect(() => api.current?.wish(wish), [wish, stretch, look])
   useEffect(() => api.current?.redraw(true), [look])
   const turned = useRef(0)
   useEffect(() => {
@@ -343,17 +341,15 @@ export function LiveFigure({
 }
 
 // A browser keeps only some WebGL canvases alive, so all still pictures come from one.
-let shared: { stage: Stage; canvas: HTMLCanvasElement; style: Style } | undefined
+let shared: { stage: Stage; canvas: HTMLCanvasElement } | undefined
 
 /** A still picture of a pose. */
 export function StillFigure({
-  style,
   stretch,
   pose,
   look,
   className,
 }: {
-  style: Style
   stretch: Stretch
   pose: Pose
   look: string
@@ -365,10 +361,9 @@ export function StillFigure({
     const draw = () => {
       const { clientWidth: w, clientHeight: h } = element
       if (w === 0) return
-      if (shared?.style !== style) {
-        shared?.stage.dispose()
+      if (!shared) {
         const source = document.createElement('canvas')
-        shared = { canvas: source, stage: createStage(source, style), style }
+        shared = { canvas: source, stage: createStage(source) }
       }
       shared.stage.readColours(element.parentElement!)
       shared.stage.draw(pose, stretch, stretch.view.turn, { w, h, ratio: ratio() })
@@ -379,6 +374,6 @@ export function StillFigure({
     const sizes = new ResizeObserver(draw)
     sizes.observe(element)
     return () => sizes.disconnect()
-  }, [style, stretch, pose, look])
+  }, [stretch, pose, look])
   return <canvas ref={canvas} aria-hidden className={className} />
 }

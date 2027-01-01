@@ -12,7 +12,7 @@ import { LogScreen } from '../features/session/LogScreen.tsx'
 import { SharedScreen } from '../features/shared/SharedScreen.tsx'
 import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
-import { CompareScreen } from '../prototype208/CompareScreen.tsx'
+import { StretchesScreen } from '../prototype208/StretchesScreen.tsx'
 import { PancakePage } from '../prototype208/PancakeScreens.tsx'
 import { PlanFlow } from '../prototype208/PlanFlow.tsx'
 import { PrototypeBar } from '../prototype208/PrototypeBar.tsx'
@@ -59,7 +59,7 @@ function createAppRouter() {
         // PROTOTYPE for ticket 208, on this branch only.
         { path: '/pancake', element: <PancakePage /> },
         { path: '/pancake/plan', element: <PlanFlow /> },
-        { path: '/pancake/figures', element: <CompareScreen /> },
+        { path: '/pancake/stretches', element: <StretchesScreen /> },
         { path: '*', element: <Navigate to={paths.home()} replace /> },
       ],
     },

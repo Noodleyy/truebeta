@@ -1,4 +1,4 @@
-/* global process, console, performance, requestAnimationFrame */
+/* global process, console, performance, requestAnimationFrame, navigator */
 // PROTOTYPE for ticket 208, throwaway. node prototypes/208/check-d.mjs <base url>: does variant D
 // move from step to step, and not with reduced motion?
 import { chromium } from '@playwright/test'
@@ -61,30 +61,13 @@ const frames = await page.evaluate(
     }),
 )
 console.log('frames a second while it plays, CPU 6 times slower:', frames)
-for (const figure of ['1', '2', '3', '4', '5']) {
-  const each = await sheet({}, 'Pancake good morning', `motion=waits&figure=${figure}`)
-  console.log(`figure ${figure}, step 1 to 2:`, await pictures(each, step(each, /^Show step 2/)))
-}
-const five = await (await browser.newContext({ viewport: { width: 412, height: 860 } })).newPage()
-five.on('pageerror', (e) => console.log('ERROR', String(e)))
-five.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text()))
-await five.goto(`${base}/pancake/figures`)
-await five.locator('canvas').nth(4).waitFor()
-await five.getByRole('button', { name: 'Play' }).click()
-console.log(
-  'five at once, not slowed down, frames a second:',
-  await five.evaluate(
-    () =>
-      new Promise((done) => {
-        let count = 0
-        const start = performance.now()
-        const tick = () => {
-          count++
-          if (performance.now() - start < 3000) requestAnimationFrame(tick)
-          else done(Math.round(count / 3))
-        }
-        requestAnimationFrame(tick)
-      }),
-  ),
-)
+const offline = await sheet()
+await offline.evaluate(() => navigator.serviceWorker?.ready)
+await offline.waitForTimeout(2500)
+await offline.context().setOffline(true)
+await offline.reload()
+await offline.getByRole('button', { name: 'How to do Pancake good morning' }).click()
+await offline.locator('dialog canvas').waitFor()
+await offline.waitForTimeout(900)
+console.log('offline, step 1 to 2:', await pictures(offline, step(offline, /^Show step 2/)))
 await browser.close()
