@@ -113,7 +113,7 @@ value(t) = 1 − e^(−decay·t) × (cos(speed·t) + decay / speed × sin(speed�
 | Press | Shrinks: small buttons to 0.88, wide ones and cards to 0.96, plus a shade of 14% of the text colour | 80 ms down, 320 ms spring back |
 | Press on a row in a shared card | The shade only | |
 | Logged Set, and the check mark at the target of the Hold timer | Pops from 0.6 to full size | 480 ms spring |
-| Next Set | The number rolls up, the Rest timer grows in from 0.7, the rest glides | Glide 300 ms; number 150 ms out, 320 ms spring in; Rest timer 416 ms spring |
+| Next Set, and accepting or taking back a Progress hint | The number rolls up, the Rest timer grows in from 0.7, the rest glides | Glide 300 ms; number 150 ms out, 320 ms spring in; Rest timer 416 ms spring |
 | Rest timer leaves, on Skip rest, on Close and when its Set is taken back | Shrinks to 0.7 and fades, the rest glides | 150 ms leaving; glide 300 ms calm |
 | Next or previous Exercise | The name, the dose, the buttons below it, the number and the Sets slide 1.5rem from its side, the old and the new crossing over; the check button and the rest of the screen stay as they are; a new Rest timer grows in. Without waiting for the pop | 300 ms in, 200 ms out, calm; Rest timer 416 ms spring |
 | List item added | Grows from 0.8 and fades in | 400 ms spring; fade 150 ms |
@@ -146,6 +146,15 @@ A new screen is held until the page has been quiet for 24 ms, at most 150 ms, be
 - What comes or goes by itself, such as a sheet or a list item, does not animate while `isScreenChanging()`.
 - For a new move, write its CSS under `:root[data-motion='full'][data-move='…']`, with its `view-transition-name`s. On the level `fade`, `motion.css` already makes every View Transition a fade of 150 ms.
 - Do not turn off pointer events on `::view-transition`: in Firefox a tap then falls through to what lies underneath.
+
+## Plans and the Progress hint
+
+What they show is in `docs/screens.md`.
+
+- A **Progress hint** is a dashed outline in the Routine colour around the button it belongs to and the one that accepts it.
+- The **weeks of a Plan** are holds (`rounded-hold`) on a dashed line, every other one a little lower. The current week is filled with `accent`, the shown one has an outline.
+- The card of what is up next has a border in the Routine colour, that of the advice one in `accent`.
+- A Deload week is marked with a feather, and in a chart with an open dot.
 
 ## Tooltips
 
