@@ -1,5 +1,5 @@
 import { useExercises } from '../../data/exercises.ts'
-import { notArchived, stepRuns, useProgress } from '../../data/progress.ts'
+import { notArchived, stepRuns, useProgress, withoutDeload } from '../../data/progress.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { EmptyHint } from '../../ui/EmptyHint.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
@@ -43,7 +43,7 @@ export function ProgressScreen({
       )}
       {current.length > 0 && (
         <ul data-motion-list aria-label="Exercises" className="flex flex-col gap-3">
-          {current.map(({ exercise, results }) => (
+          {current.map(({ exercise, results, latest }) => (
             <Card as="li" key={exercise.id}>
               <ListLink
                 to={paths.exerciseProgress(exercise.id)}
@@ -53,11 +53,13 @@ export function ProgressScreen({
                   <span className="flex min-w-0 flex-col">
                     <span className="font-bold break-words">{exercise.name}</span>
                     <span className="text-muted">
-                      {describeValues([results.at(-1)!.value], exercise.measureType)}
+                      {describeValues([latest.value], exercise.measureType)}
                     </span>
                   </span>
                   <TrendLine
-                    runs={stepRuns(results).map((run) => run.map((result) => result.value))}
+                    runs={stepRuns(withoutDeload(results)).map((run) =>
+                      run.map((result) => result.value),
+                    )}
                   />
                 </span>
               </ListLink>

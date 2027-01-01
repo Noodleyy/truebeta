@@ -10,8 +10,11 @@ export const measureTypes: Record<
   seconds: { label: 'Seconds', Icon: Timer, suffix: ' s', defaultAmount: 10 },
 }
 
+/** What follows a number of this Measure type, such as " reps" or " s". */
+export const unitOf = (measureType: MeasureType) =>
+  measureTypes[measureType].suffix || ` ${measureTypes[measureType].label.toLowerCase()}`
+
 /** Such as "5 · 4 reps" or "10 s". */
 export function describeValues(values: number[], measureType: MeasureType) {
-  const { suffix, label } = measureTypes[measureType]
-  return `${values.join(' · ')}${suffix || ` ${label.toLowerCase()}`}`
+  return `${values.join(' · ')}${unitOf(measureType)}`
 }
