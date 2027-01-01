@@ -10,7 +10,7 @@ import {
 } from './cycleRules.ts'
 import { db } from './db.ts'
 import { isLive } from './live.ts'
-import type { Cycle } from './plans.ts'
+import type { Cycle, Plan } from './plans.ts'
 import { addRecord, updateRecord } from './records.ts'
 import type { Routine } from './routines.ts'
 import { startSession, type Session } from './sessions.ts'
@@ -45,6 +45,17 @@ export async function readCycleRecords(): Promise<CycleRecords> {
     cycles: await db.cycles.toArray(),
     sessions: await db.sessions.toArray(),
   }
+}
+
+/**
+ * Every Plan, also an Archived or deleted one: its Sessions keep its name. `undefined` while
+ * loading.
+ */
+export function usePlansById(): Map<string, Plan> | undefined {
+  return useLiveQuery(async () => {
+    const all = await db.plans.toArray()
+    return new Map(all.map((plan) => [plan.id, plan]))
+  })
 }
 
 /**
