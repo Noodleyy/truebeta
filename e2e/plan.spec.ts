@@ -77,6 +77,7 @@ test('the page of a Plan, week by week', async ({ page, expectScreen }) => {
   await page.getByRole('button', { name: 'Week 6, deload' }).click()
   await page.getByRole('button', { name: 'Go to this week' }).click()
   await expect(page.getByRole('button', { name: 'Finish cycle' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Week 6 of 6 · Deload' })).toBeVisible()
   await expectScreen(name)
   await page.getByRole('button', { name: 'Finish cycle' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()

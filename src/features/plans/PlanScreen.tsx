@@ -6,6 +6,7 @@ import { finishCycle, goToWeek, startCycle, stopCycle, usePlan } from '../../dat
 import type { ShownPlan } from '../../data/cycles.ts'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { changeSetsOfWeek } from '../../data/routines.ts'
+import { describeWeek } from '../../domain-ui/describeWeek.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { Alert } from '../../ui/Alert.tsx'
@@ -87,10 +88,7 @@ function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercise
         onShow={setChosen}
       />
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-2">
-        <Subheading className="text-lg font-bold">
-          Week {week}
-          {deload && ' · Deload'}
-        </Subheading>
+        <Subheading className="text-lg font-bold">{describeWeek(week, plan.weeks)}</Subheading>
         {here && <span className="text-muted">You are here</span>}
         {running && !here && (
           <WideButton

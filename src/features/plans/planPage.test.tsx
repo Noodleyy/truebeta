@@ -52,7 +52,7 @@ describe('the page of a Plan', () => {
 
     await user.click(week('Week 1, done'))
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Week 1' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Week 1 of 6' })).toBeTruthy()
     expect(setsIn('Routine 1', 1)).toBe('2')
     expect(routine('Routine 1').getByText('2 × 8–12')).toBeTruthy()
     expect(screen.queryByText('Done this week')).toBeNull()
@@ -121,6 +121,7 @@ describe('the page of a Plan', () => {
     const { plan, cycle } = await inWeek3()
     await goToWeek(cycle.id, 6)
     const { user } = await open(plan)
+    expect(screen.getByRole('heading', { level: 2, name: 'Week 6 of 6 · Deload' })).toBeTruthy()
     expect(screen.getByText('Deload week: 1 set of everything, and go lighter too.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Stop cycle' })).toBeNull()
 
