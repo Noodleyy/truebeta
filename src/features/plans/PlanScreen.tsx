@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button.tsx'
 import type { ButtonVariant } from '../../ui/buttonClass.ts'
 import { Disclosure } from '../../ui/Disclosure.tsx'
 import { useSave } from '../../ui/useSave.ts'
+import { EarlierCycles } from './EarlierCycles.tsx'
 import { PlanText } from './PlanText.tsx'
 import { WeekPath } from './WeekPath.tsx'
 import { WeekRoutine } from './WeekRoutine.tsx'
@@ -55,7 +56,13 @@ function WideButton({
   )
 }
 
-function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercises: Exercise[] }) {
+function PlanPage({
+  plan,
+  routines,
+  running,
+  earlier,
+  exercises,
+}: ShownPlan & { exercises: Exercise[] }) {
   const navigate = useNavigate()
   const { error, save, saveEach } = useSave()
   // Left out, it follows the week of the Cycle. Looking at a week changes nothing.
@@ -130,6 +137,7 @@ function PlanPage({ plan, routines, running, exercises }: ShownPlan & { exercise
           </div>
         </Disclosure>
       )}
+      <EarlierCycles cycles={earlier} />
       {!running && (
         <WideButton
           name="Start cycle"
