@@ -12,6 +12,8 @@ import { LogScreen } from '../features/session/LogScreen.tsx'
 import { SharedScreen } from '../features/shared/SharedScreen.tsx'
 import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
+import { PancakePage, PlanScreen as MakePlanScreen } from '../prototype208/PancakeScreens.tsx'
+import { PrototypeBar } from '../prototype208/PrototypeBar.tsx'
 import { AppShell } from './AppShell.tsx'
 import { HistoryRoute } from './HistoryRoute.tsx'
 import { ProgressRoute } from './ProgressRoute.tsx'
@@ -52,6 +54,9 @@ function createAppRouter() {
         { path: paths.about(), element: <AboutScreen /> },
         { path: paths.shared(), element: <SharedScreen installSteps={<IosInstallSteps />} /> },
         { path: paths.builtInPlan(':id'), element: <BuiltInPlanScreen /> },
+        // PROTOTYPE for ticket 208, on this branch only.
+        { path: '/pancake', element: <PancakePage /> },
+        { path: '/pancake/plan', element: <MakePlanScreen /> },
         { path: '*', element: <Navigate to={paths.home()} replace /> },
       ],
     },
@@ -69,6 +74,7 @@ export function App() {
   return (
     <>
       <RunningTimer />
+      {import.meta.env.MODE !== 'test' && <PrototypeBar />}
       <RouterProvider router={router} />
     </>
   )

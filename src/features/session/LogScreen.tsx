@@ -25,6 +25,7 @@ import { transitionWithin } from '../../ui/motion.ts'
 import { useBusy } from '../../ui/useBusy.ts'
 import { useDesktop, useShortPhone } from '../../ui/useDesktop.ts'
 import { useSave } from '../../ui/useSave.ts'
+import { ExplainButton } from '../../prototype208/Explain.tsx'
 import { ChooseFirst } from './ChooseFirst.tsx'
 import { ExerciseExtras } from './ExerciseExtras.tsx'
 import { useSessionExercises } from './SessionExercises.tsx'
@@ -187,7 +188,13 @@ function SessionLogger({
     title: exercise.name,
     back,
     colour,
-    action: sessionExercises.action,
+    // PROTOTYPE for ticket 208, on this branch only.
+    action: (
+      <>
+        <ExplainButton key={exercise.id} name={exercise.name} />
+        {sessionExercises.action}
+      </>
+    ),
     aside: sessionExercises.aside,
   }
   // Just added. The header stays, so that focus can return to its button after a change.
