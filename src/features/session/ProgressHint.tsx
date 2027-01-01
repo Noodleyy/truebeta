@@ -73,21 +73,21 @@ export function HintLine({
   compact: boolean
 }) {
   const why = resting ? undefined : reason
-  const done = compact ? undefined : accepted
+  const shown = compact ? undefined : accepted
   return (
     <div
-      data-log={why || done ? 'hint' : undefined}
+      data-log={why || shown ? 'hint' : undefined}
       className={clsx(
         why && '-mt-2 text-center text-sm text-muted',
-        done && 'flex items-center justify-center gap-2 text-muted',
-        !why && !done && 'sr-only',
+        shown && 'flex items-center justify-center gap-2 text-muted',
+        !why && !shown && 'sr-only',
       )}
     >
-      {done && <Check aria-hidden className="size-5 shrink-0" />}
+      {shown && <Check aria-hidden className="size-5 shrink-0" />}
       {/* Always there, so that a screen reader hears what comes into it. */}
       <p aria-live="polite">{accepted?.text}</p>
       {why && <p>{why}</p>}
-      {done && <BackButton accepted={done} />}
+      {shown && <BackButton accepted={shown} />}
     </div>
   )
 }

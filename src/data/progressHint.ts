@@ -21,7 +21,8 @@ export interface ProgressHint {
 /** After more calendar days than this without the Exercise it is a break. */
 const breakDays = 14
 
-const defaultIncrement = 2.5
+/** By how much the weight of the Exercise goes up or down, in kg. */
+const incrementOf = ({ weightIncrement = 2.5 }: Exercise) => weightIncrement
 
 /** One Session exercise, with the places of its planned Sets. */
 function plannedValues(session: Session, exercise: SessionExercise): (number | undefined)[] {
@@ -63,19 +64,17 @@ function hadBreak(sessions: Session[], exerciseId: string, since: number, now: n
 const kg = (value: number) => Math.round(value * 1000) / 1000
 
 function harder(exercise: Exercise, { step, addedWeight = 0 }: DoneOn): ProgressHint['to'] {
-  const increment = exercise.weightIncrement ?? defaultIncrement
-  if (addedWeight > 0) return { addedWeight: kg(addedWeight + increment) }
+  if (addedWeight > 0) return { addedWeight: kg(addedWeight + incrementOf(exercise)) }
   const ladder = exercise.ladder ?? []
   const place = ladder.findIndex((each) => each.id === step)
   const next = place < 0 ? undefined : ladder[place + 1]
   if (next) return { step: next }
-  return exercise.noAddedWeight ? undefined : { addedWeight: increment }
+  return exercise.noAddedWeight ? undefined : { addedWeight: incrementOf(exercise) }
 }
 
 function easier(exercise: Exercise, { step, addedWeight = 0 }: DoneOn): ProgressHint['to'] {
   if (addedWeight > 0) {
-    const increment = exercise.weightIncrement ?? defaultIncrement
-    return { addedWeight: kg(Math.max(0, addedWeight - increment)) }
+    return { addedWeight: kg(Math.max(0, addedWeight - incrementOf(exercise))) }
   }
   const ladder = exercise.ladder ?? []
   const before = ladder[ladder.findIndex((each) => each.id === step) - 1]

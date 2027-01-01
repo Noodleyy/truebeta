@@ -15,7 +15,13 @@ const record = (id: string, time: number) => ({
   deletedAt: null,
 })
 
-const [pushUp, row, dip] = [uuid(100), uuid(101), uuid(102)]
+const [pushUp, row, dip, pullUp, squat] = [100, 101, 102, 103, 104].map((kind) => uuid(kind)) as [
+  string,
+  string,
+  string,
+  string,
+  string,
+]
 const ladder = [
   { id: uuid(200), name: 'Tuck' },
   { id: uuid(201), name: 'Advanced tuck' },
@@ -29,10 +35,16 @@ const prescription = (n: number, exerciseId: string, sets: number) => ({
   rest: { min: 90, max: 120 },
 })
 // Push-up has one Set, so that the rest after it runs on the Row.
-const prescriptions = [prescription(1, pushUp, 1), prescription(2, row, 2), prescription(3, dip, 2)]
+const prescriptions = [
+  prescription(1, pushUp, 1),
+  prescription(2, row, 2),
+  prescription(3, dip, 2),
+  prescription(4, pullUp, 1),
+  prescription(5, squat, 1),
+]
 const routineId = uuid(400)
 
-/** Near the top of Row and Dip. */
+/** Near the top of Row, Dip and Pull-up, and below the range of Squat. */
 const session = (days: number) => ({
   ...record(uuid(500, days), daysAgo(days)),
   startedAt: daysAgo(days),
@@ -44,7 +56,8 @@ const session = (days: number) => ({
     exerciseId,
     prescriptionId: id,
     ...(exerciseId === row && { step: ladder[0]!.id }),
-    sets: [12, 11].map((value) => ({ measureType: 'reps', value })),
+    ...((exerciseId === pullUp || exerciseId === squat) && { addedWeight: 10 }),
+    sets: (exerciseId === squat ? [7] : [12, 11]).map((value) => ({ measureType: 'reps', value })),
   })),
 })
 
@@ -63,6 +76,8 @@ const backup = () => ({
       ladder,
     },
     { ...record(dip, daysAgo(30)), name: 'Assisted dip', measureType: 'reps', noAddedWeight: true },
+    { ...record(pullUp, daysAgo(30)), name: 'Pull-up', measureType: 'reps' },
+    { ...record(squat, daysAgo(30)), name: 'Squat', measureType: 'reps' },
   ],
   routines: [
     {
@@ -148,4 +163,25 @@ test('a hint is accepted and taken back, also while resting', async ({ page, exp
   await expect(page.getByText('Time to make it harder')).toBeVisible()
   await expectInView()
   await expectScreen('Assisted dip')
+  await log.click()
+  await log.click()
+
+  // More weight, while resting and not.
+  const more = page.getByRole('button', { name: 'Go to 12.5 kg' })
+  await expect(more).toBeVisible()
+  await expectInView()
+  await expectScreen('Pull-up')
+  await page.getByRole('button', { name: 'Skip rest' }).click()
+  await expect(page.getByText('Last 2 times: 12 and 12 reps')).toBeVisible()
+  await expectScreen('Pull-up')
+  await log.click()
+
+  // Easier.
+  await page.getByRole('button', { name: 'Skip rest' }).click()
+  await expect(page.getByText('Below 8 the last 2 times: 7 and 7 reps')).toBeVisible()
+  await expectInView()
+  await expectScreen('Squat')
+  await page.getByRole('button', { name: 'Go to 7.5 kg' }).click()
+  await expect(page.getByText('Down to 7.5 kg, from 8 reps')).toBeAttached()
+  await expectScreen('Squat')
 })

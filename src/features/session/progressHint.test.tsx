@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { addStep, createExercise } from '../../data/exercises.ts'
 import { createRoutine } from '../../data/routines.ts'
-import { deleteSession, startSession, type Session } from '../../data/sessions.ts'
+import { deleteSession, setSessionNote, startSession, type Session } from '../../data/sessions.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { storedSessions, storeSessions } from '../../test/storedSessions.ts'
 import { storedData } from '../../test/storedData.ts'
@@ -82,8 +82,8 @@ describe('the Progress hint while logging', () => {
     expect(await screen.findByText('Up to Advanced tuck, from 8 reps')).toBeDefined()
     expect(await button('Progression step, Advanced tuck')).toBeDefined()
     await waitFor(() => expect(number()).toBe('8'))
-    expect(absent('Go to Advanced tuck')).toBeNull()
-    expect(screen.queryByText(/^Last 2 times/)).toBeNull()
+    await waitFor(() => expect(absent('Go to Advanced tuck')).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^Last 2 times/)).toBeNull())
     await waitFor(async () => expect(document.activeElement).toBe(await button('Log set')))
 
     await user.click(await button('Back to Tuck'))
@@ -92,6 +92,21 @@ describe('the Progress hint while logging', () => {
     expect(await button('Go to Advanced tuck')).toBeDefined()
     await waitFor(() => expect(number()).toBe('12'))
     await waitFor(async () => expect(document.activeElement).toBe(await button('Log set')))
+  })
+
+  it('keeps the way back after leaving the screen', async () => {
+    const session = await aRow()
+    // A Session with nothing in it is dropped on leaving.
+    await setSessionNote(session.id, 'Cold')
+    const { user } = renderApp(`/sessions/${session.id}`)
+    await user.click(await button('Go to Advanced tuck'))
+    await button('Back to Tuck')
+
+    await user.click(screen.getByRole('link', { name: 'Back' }))
+    await user.click(await screen.findByRole('link', { name: 'Continue' }))
+
+    expect(await button('Back to Tuck')).toBeDefined()
+    expect(number()).toBe('8')
   })
 
   it('has no way back once the first Set is logged', async () => {
@@ -103,8 +118,10 @@ describe('the Progress hint while logging', () => {
     await user.click(await button('Log set'))
 
     await waitFor(() => expect(absent('Back to Tuck')).toBeNull())
-    expect(screen.queryByText(/^Up to/)).toBeNull()
-    expect((await current()).exercises[0]!.sets[0]).toMatchObject({ value: 8 })
+    await waitFor(() => expect(screen.queryByText(/^Up to/)).toBeNull())
+    await waitFor(async () =>
+      expect((await current()).exercises[0]!.sets[0]).toMatchObject({ value: 8 }),
+    )
   })
 
   it('offers more weight, on the button of the Added weight', async () => {

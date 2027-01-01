@@ -14,7 +14,7 @@ import { describeValues } from '../../domain-ui/measureTypes.ts'
 import { transitionWithin } from '../../ui/motion.ts'
 import { describeOffer, describeReason } from './describeHint.ts'
 
-/** What was accepted of one Session exercise, and how to go back. Not stored. */
+/** What was accepted of one Session exercise, and how to go back. */
 interface Taken {
   field: 'step' | 'addedWeight'
   from: DoneOn
@@ -22,6 +22,12 @@ interface Taken {
   back: string
   text: string
 }
+
+/**
+ * Per Session exercise, for as long as the app is open, so that the way back is still there after
+ * leaving the screen. Nothing of it is stored.
+ */
+const remembered = new Map<string, Taken | undefined>()
 
 /**
  * The Progress hint of the Session exercise on screen, and what was accepted of it. Both are gone
@@ -52,8 +58,7 @@ export function useProgressHint({
   onChanged: () => void
 }) {
   const sessions = useSessions()
-  // Per Session exercise.
-  const [taken, setTaken] = useState<Record<string, Taken | undefined>>({})
+  const [taken, setTaken] = useState(() => new Map(remembered))
   const open = !correcting && current.sets.every((set) => set === null)
   if (!open || !exercise || !prescription || !sessions) return {}
 
@@ -62,12 +67,13 @@ export function useProgressHint({
       transitionWithin('set', async () => {
         if (field === 'step') await setStep(session.id, current.id, to.step!)
         else await setAddedWeight(session.id, current.id, to.addedWeight)
-        setTaken((all) => ({ ...all, [current.id]: then }))
+        remembered.set(current.id, then)
+        setTaken(new Map(remembered))
         onChanged()
       }),
     )
 
-  const last = taken[current.id]
+  const last = taken.get(current.id)
   // Changed by hand since, it is not what was accepted any more.
   if (last && last.to.step === on.step && last.to.addedWeight === on.addedWeight) {
     return {
@@ -103,7 +109,8 @@ export function useProgressHint({
       : // Without weight there is none.
         { ...on, addedWeight: to.addedWeight || undefined }
   const from = describeValues([prescription.amount.min], exercise.measureType)
-  const text = `${direction === 'up' ? 'Up' : 'Down'} to ${target}, from ${from}`
+  const reaching = field === 'addedWeight' && next.addedWeight === undefined ? 'no weight' : target
+  const text = `${direction === 'up' ? 'Up' : 'Down'} to ${reaching}, from ${from}`
   return {
     reason,
     offer: {

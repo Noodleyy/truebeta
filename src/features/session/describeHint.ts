@@ -39,7 +39,8 @@ export function describeOffer(
   const from = on.addedWeight ?? 0
   const kg = to.addedWeight
   return {
-    target: describeWeight(kg),
+    // The name of the button has to hold what it shows (WCAG 2.5.3).
+    target: kg === 0 ? 'weight off' : describeAddedWeight(kg),
     action:
       kg === 0
         ? 'Take the weight off'
