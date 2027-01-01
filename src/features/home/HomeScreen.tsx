@@ -203,7 +203,10 @@ function Continue() {
       data-routine-colour={session.colour}
       className="flex items-center justify-between gap-2 p-2 pl-4"
     >
-      <span className="font-bold break-words">{session.name}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="font-bold break-words">{session.name}</span>
+        {session.plan && <span className="text-sm break-words">{session.plan}</span>}
+      </span>
       <IconLink
         to={paths.session(session.id)}
         name="Continue"

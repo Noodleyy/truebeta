@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { usePlansById } from '../../data/cycles.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import { useSessions } from '../../data/sessions.ts'
 import { paths } from '../../domain-ui/routes.ts'
@@ -6,7 +7,12 @@ import { EmptyHint } from '../../ui/EmptyHint.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
 import { Screen } from '../../domain-ui/Screen.tsx'
-import { sessionDate, sessionName, sessionRoutine } from '../../domain-ui/describeSession.ts'
+import {
+  sessionDate,
+  sessionName,
+  sessionPlanLine,
+  sessionRoutine,
+} from '../../domain-ui/describeSession.ts'
 import { UndoMessage } from '../../ui/UndoMessage.tsx'
 import { useDeletedSession } from '../../domain-ui/useDeletedSession.ts'
 import { Card } from '../../ui/Card.tsx'
@@ -19,6 +25,7 @@ export function HistoryScreen({
 }) {
   const sessions = useSessions()
   const routines = useRoutinesById()
+  const plans = usePlansById()
   const { deleted, restore } = useDeletedSession()
   const [restored, setRestored] = useState<string>()
   const undoButton = useRef<HTMLButtonElement>(null)
@@ -59,10 +66,11 @@ export function HistoryScreen({
           Your sessions will show up here.
         </EmptyHint>
       )}
-      {sessions !== undefined && sessions.length > 0 && routines && (
+      {sessions !== undefined && sessions.length > 0 && routines && plans && (
         <ul data-motion-list aria-label="Sessions" className="flex flex-col gap-3">
           {sessions.map((session) => {
             const routine = sessionRoutine(session, routines)
+            const plan = sessionPlanLine(session, plans)
             return (
               <Card as="li" key={session.id}>
                 <ListLink
@@ -74,6 +82,12 @@ export function HistoryScreen({
                   <RoutineBadge icon={routine?.icon} colour={routine?.colour} />
                   <span className="flex min-w-0 flex-col">
                     <span className="font-bold break-words">{sessionName(session, routines)}</span>
+                    {plan && (
+                      <>
+                        {/* Keeps them apart in the link's name. */}{' '}
+                        <span className="text-sm break-words text-muted">{plan}</span>{' '}
+                      </>
+                    )}
                     <span className="text-muted">{sessionDate(session)}</span>
                   </span>
                 </ListLink>
