@@ -105,7 +105,9 @@ function dayOf(time: number) {
  * Whether the calendar days in local time from `last` to `now` make a break: day 14 is still fine,
  * from day 15 it is one.
  */
-export const isBreak = (last: number, now: number) => dayOf(now) - dayOf(last) > 14
+export const isBreak = (last: number, now: number) => daysBetween(last, now) > 14
+
+const daysBetween = (from: number, to: number) => dayOf(to) - dayOf(from)
 
 /**
  * How many days ago the Plan was last trained, when that makes Home ask how to go on: once per break,
@@ -122,7 +124,7 @@ function daysToAskAbout(plan: Plan, { cycle, week }: CycleState, sessions: Sessi
   const answered = [cycle.wentOnAt, cycle.choice.at].some(
     (at) => at !== undefined && isBreak(last, at),
   )
-  return isBreak(last, now) && !answered ? dayOf(now) - dayOf(last) : undefined
+  return isBreak(last, now) && !answered ? daysBetween(last, now) : undefined
 }
 
 const kindsOf = (plan: Plan) =>

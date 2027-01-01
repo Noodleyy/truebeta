@@ -22,7 +22,7 @@ export function AfterBreakCard({ plan, running, daysAway }: HomePlan) {
     void save(write).then((saved) => {
       if (saved) document.getElementById(planLinkId(plan.id))?.focus()
     })
-  const choice = (name: string, Icon: typeof Play, write: () => Promise<void>) => (
+  const answerButton = (name: string, Icon: typeof Play, write: () => Promise<void>) => (
     <Button
       name={name}
       Icon={Icon}
@@ -49,13 +49,15 @@ export function AfterBreakCard({ plan, running, daysAway }: HomePlan) {
         How do you want to go on?
       </p>
       <div className="flex flex-col gap-2">
-        {choice(`Go on with week ${week}`, Play, () => goOnWithWeek(cycle.id))}
+        {answerButton(`Go on with week ${week}`, Play, () => goOnWithWeek(cycle.id))}
         {deload
-          ? choice('Finish cycle', Check, () => finishCycle(cycle.id))
+          ? answerButton('Finish cycle', Check, () => finishCycle(cycle.id))
           : // In week 2 it is the same as starting again.
             week > 2 &&
-            choice(`Go back to week ${week - 1}`, ChevronRight, () => goToWeek(cycle.id, week - 1))}
-        {choice('Start again from week 1', ChevronRight, () => goToWeek(cycle.id, 1))}
+            answerButton(`Go back to week ${week - 1}`, ChevronRight, () =>
+              goToWeek(cycle.id, week - 1),
+            )}
+        {answerButton('Start again from week 1', ChevronRight, () => goToWeek(cycle.id, 1))}
       </div>
       {error && <Alert>{error}</Alert>}
     </Card>

@@ -79,7 +79,7 @@ describe('the question after a break', () => {
     await user.click(within(await question()).getByRole('button', { name }))
 
     await answered()
-    expect(screen.getByText(`Week ${week} of 6`)).toBeTruthy()
+    expect(await screen.findByText(`Week ${week} of 6`)).toBeTruthy()
     // Only going on leaves what was done in the week.
     const done = (await currentWeek(plan.id))!.done
     expect(done.size).toBe(week === 3 ? 1 : 0)
@@ -95,7 +95,7 @@ describe('the question after a break', () => {
     await user.click(within(await question()).getByRole('button', { name: 'Finish cycle' }))
 
     await answered()
-    expect(screen.getByRole('button', { name: 'Start cycle' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Start cycle' })).toBeTruthy()
     expect((await readCycleRecords()).cycles.map((cycle) => cycle.ended)).toEqual(['finished'])
   })
 
