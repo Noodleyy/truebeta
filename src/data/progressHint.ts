@@ -1,6 +1,6 @@
 // The Progress hint: whether the latest Sessions of an Exercise say to make it harder or a bit
 // easier, and to what. A pure function over the records: nothing of it is stored.
-import { dayOf } from './cycleRules.ts'
+import { isBreak } from './cycleRules.ts'
 import type { Exercise, ProgressionStep } from './exercises.ts'
 import { earlierSessions, isDone, type DoneOn } from './lastTime.ts'
 import { isLive } from './live.ts'
@@ -17,9 +17,6 @@ export interface ProgressHint {
   /** What the planned Sets of the 2 Sessions were, the older one first. */
   done: number[][]
 }
-
-/** After more calendar days than this without the Exercise it is a break. */
-const breakDays = 14
 
 /** By how much the weight of the Exercise goes up or down, in kg. */
 export const incrementOf = ({ weightIncrement = 2.5 }: Exercise) => weightIncrement
@@ -46,9 +43,9 @@ function reached(
   return done.some((value) => value >= max) && done.every((value) => value >= least)
 }
 
-/** Whether more than 14 days passed somewhere between `since` and `now` without the Exercise. */
+/** Whether there was a break without the Exercise somewhere between `since` and `now`. */
 function hadBreak(sessions: Session[], exerciseId: string, since: number, now: number) {
-  const days = sessions
+  const starts = sessions
     .filter(
       (session) =>
         isLive(session) &&
@@ -56,11 +53,9 @@ function hadBreak(sessions: Session[], exerciseId: string, since: number, now: n
         session.startedAt < now &&
         session.exercises.some((each) => each.exerciseId === exerciseId && isDone(each)),
     )
-    .map((session) => dayOf(session.startedAt))
+    .map((session) => session.startedAt)
     .sort((a, b) => a - b)
-  return [...days, dayOf(now)].some(
-    (day, index, all) => index > 0 && day - all[index - 1]! > breakDays,
-  )
+  return [...starts, now].some((time, index, all) => index > 0 && isBreak(all[index - 1]!, time))
 }
 
 /** A weight without the rounding errors of adding. */
