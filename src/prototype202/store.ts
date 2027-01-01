@@ -350,4 +350,5 @@ export function beginAt(situation: Situation) {
   setOptions({ situation })
   begin(situation)
 }
-begin(startSituation)
+// The tests of the app have no canvas, and know of no prototype.
+begin(import.meta.env.MODE === 'test' ? 'none' : startSituation)

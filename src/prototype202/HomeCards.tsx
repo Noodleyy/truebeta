@@ -19,6 +19,7 @@ export function PancakeHome({ place }: { place: 'plans' | 'bottom' }) {
   const store = useStore()
   const { card } = useOptions()
   const withPlan = Boolean(saved) && !store.archived
+  if (import.meta.env.MODE === 'test') return null
   if (withPlan !== (place === 'plans')) return null
   if (!withPlan) return <WithoutPlan />
   if (card === '2') return <Large />
