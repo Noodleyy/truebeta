@@ -24,13 +24,13 @@ import { StageA, StageB, StageC, StageD, StillPhoto } from './Stage.tsx'
 export function MeasureScreen() {
   const [photo, setPhoto] = useState<Photo>()
   const [round, setRound] = useState(0)
-  const { variant, floor } = useOptions()
+  const { variant } = useOptions()
   return (
     <Screen title="Measurement" back="/">
       {photo ? (
         <Measure
           // Each way starts from nothing, so that a second reading does not lean on the first.
-          key={`${photo.urls[1600]} ${variant} ${floor} ${round}`}
+          key={`${photo.urls[1600]} ${variant} ${round}`}
           photo={photo}
           onAgain={() => setRound(round + 1)}
           onOther={() => setPhoto(undefined)}
@@ -291,6 +291,25 @@ function Measure({
       {variant === 'B' && <StageB {...stage} />}
       {variant === 'D' && <StageD {...stage} />}
       {variant === 'C' && <StageC {...stage} onDeselect={() => setSelected(undefined)} />}
+      {variant === 'A' && floor !== 'straighten' && (
+        // The choice of ticket 194: the floor is level, unless the athlete adds a line for it.
+        <button
+          type="button"
+          className="min-h-11 cursor-pointer self-start font-bold underline"
+          onClick={() => {
+            if (floor === 'line') {
+              setPoints({ hip, shoulder } as Points)
+              setSelected(hip ? 'shoulder' : 'hip')
+              setOptions({ floor: 'level' })
+            } else {
+              setSelected('floorLeft')
+              setOptions({ floor: 'line' })
+            }
+          }}
+        >
+          {floor === 'line' ? 'Remove the floor line' : 'Floor not level? Add a floor line'}
+        </button>
+      )}
       {floor === 'straighten' && (
         <label className="flex items-center gap-3">
           <span className="font-bold">Turn</span>

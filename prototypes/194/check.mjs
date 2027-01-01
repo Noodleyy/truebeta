@@ -194,6 +194,28 @@ for (let i = 0; i < runs.length; i += 4)
       await page.context().close()
     }),
   )
+// The floor line that is added afterwards, and taken away again.
+{
+  const page = await open('A', 'level', phone)
+  console.log('slanted photo, level floor:', await measure(page, 'A', 'level', drawings[3]))
+  await page.getByRole('button', { name: /Add a floor line/ }).click()
+  const d = dots(...drawings[3].slice(1))
+  for (const key of ['floorLeft', 'floorRight']) {
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.waitForTimeout(50)
+    const b = await page.locator('.touch-none').first().boundingBox()
+    const w = Math.min(b.width, b.height / 0.75)
+    const x = b.x + (b.width - w) / 2 + d[key][0] * w
+    const y = b.y + (b.height - w * 0.75) / 2 + d[key][1] * w * 0.75
+    await page.mouse.click(x, y)
+  }
+  const field = page.getByLabel('Angle in degrees')
+  console.log('floor line added:', await field.inputValue())
+  await page.screenshot({ path: `${out}/floor-added.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Remove the floor line' }).click()
+  console.log('floor line removed:', await field.inputValue())
+  await page.context().close()
+}
 // Typing, arrow keys, the whole round, and a real file through the picker.
 const page = await open('A', 'level', phone)
 await page.screenshot({ path: `${out}/pick.png`, fullPage: true })
