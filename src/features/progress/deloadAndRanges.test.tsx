@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 // Loaded up front: the first import of the chart library is too slow for a waiting test.
@@ -154,6 +154,12 @@ describe('the ranges of an Exercise', () => {
     // Deleted and brought back.
     await user.click(await screen.findByRole('button', { name: 'Delete session' }))
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    // Undo ends by opening History anew, which would take back a move made before that.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
+    const restored = await screen.findByRole('list', { name: 'Sessions' })
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(restored).getAllByRole('link')[0]),
+    )
     await openRow()
     await screen.findByRole('group', { name: 'Range' })
     expect(choices()).toEqual(['All (chosen)', '1–5 reps', '8–12 reps'])
@@ -163,11 +169,14 @@ describe('the ranges of an Exercise', () => {
     const logged = await screen.findByRole('list', { name: 'Logged' })
     await user.click(within(logged).getByRole('link', { name: /Row/ }))
     await heading('Row')
-    await click(user, 'Set 1, 4 reps')
+    // The heading comes before the Sets.
+    await user.click(await screen.findByRole('button', { name: 'Set 1, 4 reps' }))
     await user.clear(screen.getByRole('textbox', { name: 'Reps' }))
     await user.type(screen.getByRole('textbox', { name: 'Reps' }), '5')
     await click(user, 'Log set')
-    await screen.findByRole('button', { name: 'Set 1, 5 reps' })
+    // The last Set leads back to the summary. The logging screen shows it before that.
+    const corrected = await screen.findByRole('list', { name: 'Logged' })
+    expect(corrected.textContent).toContain('5 reps')
     await openRow()
     await click(user, '1–5 reps')
     expect(best()).toBe('Best5 reps')
