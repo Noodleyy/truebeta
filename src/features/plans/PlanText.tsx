@@ -1,5 +1,5 @@
-import { ExternalLink } from 'lucide-react'
 import type { BuiltInPlan } from '../../data/builtInPlans.ts'
+import { Credit } from '../../domain-ui/Credit.tsx'
 
 /** What a Built-in plan is for, how it works and whom it comes from. */
 export function PlanText({ builtIn }: { builtIn: BuiltInPlan }) {
@@ -14,22 +14,7 @@ export function PlanText({ builtIn }: { builtIn: BuiltInPlan }) {
           </li>
         ))}
       </ul>
-      <div className="text-muted">
-        <p>{credit.text}</p>
-        <p className="flex gap-4">
-          {credit.links.map(({ label, href }) => (
-            <a
-              key={href}
-              className="inline-flex min-h-11 items-center gap-1 font-bold underline underline-offset-4"
-              href={href}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {label} <ExternalLink aria-hidden className="size-4" />
-            </a>
-          ))}
-        </p>
-      </div>
+      <Credit credit={credit} />
     </div>
   )
 }

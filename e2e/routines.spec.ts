@@ -28,7 +28,7 @@ test('a new Routine is still on Home after a reload', async ({
   await expectScreen('Home')
   await page.reload()
 
-  await page.getByRole('link', { name: 'Front lever' }).click()
+  await page.getByRole('link', { name: 'Front lever', exact: true }).click()
   await expectScreen('Edit routine')
   await expect(row).toContainText('3–4 × 10 s')
 })
