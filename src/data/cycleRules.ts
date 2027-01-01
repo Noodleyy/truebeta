@@ -96,7 +96,7 @@ export function runningCycle(plan: Plan, records: CycleRecords): CycleState | un
 }
 
 /** The number of its calendar day in local time, whatever the clock does in between. */
-export function dayOf(time: number) {
+function dayOf(time: number) {
   const date = new Date(time)
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
 }
