@@ -69,7 +69,7 @@ One Exercise as done within a Session: its Sets, one Added weight, one Progressi
 _Avoid_: Entry, log, performed exercise
 
 **Archived**:
-Said of an Exercise or Routine that is hidden from choice lists but kept, so that history that refers to it stays complete.
+Said of an Exercise, Routine or Plan that is hidden from choice lists but kept, so that history that refers to it stays complete.
 _Avoid_: Deleted, hidden, inactive
 
 **Set**:

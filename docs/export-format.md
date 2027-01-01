@@ -33,7 +33,7 @@ The shape, with illustrative field names inside the records:
   - Of an Exercise: `weightIncrement`, the kg to go up or down by, above 0.
 - Left out means the default: Sets of later weeks as in week 1, with 1 in the Deload week; the Progress hint near the top; 2.5 kg.
 - A **Plan** has `builtIn` (the Built-in plan it came from), `name`, `weeks` (the last one is the Deload week), `routines` in order, each with its `routineId` and `kind` (`skill` or `hypertrophy`), `restRules` and optionally `archived`. A rest rule says that after training a Routine of the kind `after`, one of the kind `before` is ready once `fullDays` full days have passed.
-- A **Cycle** has `planId`, `choice` (the latest choice of a week: its own `id`, `week` and `at`), and optionally `wentOnAt` (when "go on with this week" was answered), `ended` (`stopped` or `finished`) and `adviceAnswered`. It started at its `createdAt`.
+- A **Cycle** has `planId`, `choice` (the latest choice of a week: its own `id`, `week` and `at`), and optionally `wentOnAt` (when "go on with this week" was answered), `ended` (`stopped` or `finished`), `stoppedAt` (when it was stopped) and `adviceAnswered`. It started at its `createdAt`.
 - `format` is a fixed marker. From the first release on it never changes, even if the app is renamed.
 - There are five kinds of record, each stored whole: an Exercise with its Progression ladder, a Routine with its icon, Routine colour and Prescriptions, a Session with its Prescriptions, Session exercises and Sets, a Plan and a Cycle.
 - Every record has `id`, `createdAt`, `updatedAt` and `deletedAt` (ADR 0003). They are required in the file too.

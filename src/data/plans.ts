@@ -51,6 +51,8 @@ export interface Cycle extends StoredRecord {
   wentOnAt?: number
   /** Left out while it runs. */
   ended?: 'stopped' | 'finished'
+  /** When it was stopped. A later change of the record does not move it. */
+  stoppedAt?: number
   adviceAnswered?: boolean
 }
 
