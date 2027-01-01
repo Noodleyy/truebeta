@@ -26,7 +26,7 @@ test('Home asks how to go on after a break, and the answer holds', async ({
 
   await expect(hypertrophy).toBeHidden()
   await expect(page.getByText('Week 2 of 6')).toBeVisible()
-  await expect(page.getByRole('link', { name: /^Front lever hypertrophy/ })).toBeFocused()
+  await expect(page.getByRole('link', { name: /^Front lever hypertrophy Week/ })).toBeFocused()
   await expectScreen('Home')
 
   await page.reload()
