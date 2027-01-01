@@ -27,7 +27,6 @@ function bend(from: V, to: V, first: number, second: number, towards: V): { join
   return { joint: add(from, add(mul(along, at), mul(out, off))), end: add(from, mul(along, far)) }
 }
 
-/** `legs` are the parts that are stretched, and get the colour. */
 export type Part = 'body' | 'stretched' | 'weight' | 'foot'
 /** A limb: a rounded stick between two points, as thick as `ra` at one end and `rb` at the other. */
 interface Limb {
@@ -43,9 +42,23 @@ export interface Box {
   centre: V
   size: V
 }
+/** The joints, for a drawing that makes its own shape around them (variant D). */
+interface Body {
+  /** Pelvis, waist, chest, between the shoulders, neck, head. */
+  spine: V[]
+  legs: { hip: V; knee: V; ankle: V; toes: V }[]
+  arms: { shoulder: V; elbow: V; hand: V }[]
+}
+interface Dumbbell {
+  centre: V
+  along: V
+  size: number
+}
 export interface Scene {
   limbs: Limb[]
   head: { centre: V; r: number }
+  body: Body
+  dumbbells: Dumbbell[]
   boxes: Box[]
   wall?: number
   camH?: number | undefined
@@ -62,7 +75,10 @@ interface Joints {
   ankle: (side: number, hip: V) => V
   kneeTowards: (side: number) => V
   toes: (side: number) => V
-  hand: (side: number, at: { shoulder: V; knee: V; head: V; headAngle: number }) => V
+  hand: (
+    side: number,
+    at: { shoulder: V; hip: V; knee: V; ankle: V; neck: V; neckAngle: number },
+  ) => V
   elbowTowards: (side: number) => V
 }
 function person(joints: Joints) {
@@ -71,18 +87,17 @@ function person(joints: Joints) {
   const limb = (a: V, b: V, ra: number, rb: number, part: Part = 'body') =>
     limbs.push({ a, b, ra, rb, part, group })
   const points: V[] = [joints.pelvis]
-  const lengths = [0.17, 0.17, 0.17, 0.1, 0.11]
+  const lengths = [0.17, 0.17, 0.17, 0.088, 0.108]
   joints.spine.forEach((angle, at) => {
     const way: V = [0, Math.cos(rad(angle)), Math.sin(rad(angle))]
     points.push(add(points[at]!, mul(way, lengths[at]!)))
   })
   const [low, waist, chest, top, neck, head] = points as [V, V, V, V, V, V]
+  const body: Body = { spine: points, legs: [], arms: [] }
   limb(low, waist, 0.088, 0.078)
   limb(waist, chest, 0.078, 0.088)
   limb(chest, top, 0.088, 0.06)
   limb(top, neck, 0.045, 0.04)
-  const hands: V[] = []
-  const knees: V[] = []
   for (const side of [-1, 1]) {
     const hip = add(low, [side * 0.095, -0.01, 0])
     group = 'torso'
@@ -95,119 +110,199 @@ function person(joints: Joints) {
       shin,
       joints.kneeTowards(side),
     )
-    knees.push(knee)
+    const toes = unit(joints.toes(side))
+    body.legs.push({ hip, knee, ankle, toes })
     limb(hip, knee, 0.076, 0.052, 'stretched')
     limb(knee, ankle, 0.05, 0.036)
-    limb(ankle, add(ankle, mul(unit(joints.toes(side)), 0.15)), 0.036, 0.028, 'foot')
+    limb(ankle, add(ankle, mul(toes, 0.15)), 0.036, 0.028, 'foot')
     const shoulder = add(top, [side * 0.165, 0, 0])
     group = 'torso'
     limb(top, shoulder, 0.055, 0.05)
     group = `arm${side}`
     const { joint: elbow, end: hand } = bend(
       shoulder,
-      joints.hand(side, { shoulder, knee, head, headAngle: joints.spine[4] }),
+      joints.hand(side, { shoulder, hip, knee, ankle, neck, neckAngle: joints.spine[3] }),
       upperArm,
       forearm,
       joints.elbowTowards(side),
     )
+    body.arms.push({ shoulder, elbow, hand })
     limb(shoulder, elbow, 0.045, 0.036)
     limb(elbow, hand, 0.035, 0.032)
-    hands.push(hand)
   }
-  return { limbs, head: { centre: head, r: 0.105 }, hands, knees }
+  return { limbs, head: { centre: head, r: 0.105 }, body }
 }
 
-/** A dumbbell around `centre`, lying along `way`. */
-function dumbbell(centre: V, way: V, size = 1): Limb[] {
-  const along = unit(way)
-  const end = (from: number, to: number): Limb => ({
-    a: add(centre, mul(along, from * size)),
-    b: add(centre, mul(along, to * size)),
-    ra: 0.055 * size,
-    rb: 0.055 * size,
+/** The sticks of a dumbbell around `centre`, lying along `along`. */
+function dumbbellLimbs({ centre, along, size }: Dumbbell): Limb[] {
+  const way = unit(along)
+  const between = (from: number, to: number, r: number): Limb => ({
+    a: add(centre, mul(way, from * size)),
+    b: add(centre, mul(way, to * size)),
+    ra: r,
+    rb: r,
     part: 'weight',
     group: 'weight',
   })
   return [
-    {
-      a: add(centre, mul(along, -0.1 * size)),
-      b: add(centre, mul(along, 0.1 * size)),
-      ra: 0.018,
-      rb: 0.018,
-      part: 'weight',
-      group: 'weight',
-    },
-    end(-0.12, -0.085),
-    end(0.085, 0.12),
+    between(-0.1, 0.1, 0.018),
+    between(-0.12, -0.085, 0.055 * size),
+    between(0.085, 0.12, 0.055 * size),
   ]
 }
+const withDumbbells = (figure: ReturnType<typeof person>, dumbbells: Dumbbell[]) => ({
+  ...figure,
+  limbs: [...figure.limbs, ...dumbbells.flatMap(dumbbellLimbs)],
+  dumbbells,
+})
 
-export function goodMorning(p: Pose): Scene {
+/** Just behind the neck, where a weight rests. */
+function behindNeck(neck: V, angle: number): V {
+  const back: V = [0, Math.sin(rad(angle)), -Math.cos(rad(angle))]
+  const down: V = [0, -Math.cos(rad(angle)), -Math.sin(rad(angle))]
+  return add(neck, add(mul(back, 0.1), mul(down, 0.03)))
+}
+
+/** With the hands behind the neck, the elbows point to the side and to where the face looks. */
+const elbowsOut = (side: number, angle: number): V => [
+  side * 0.8,
+  -0.6 * Math.sin(rad(angle)),
+  0.6 * Math.cos(rad(angle)),
+]
+
+/** Sitting with the legs wide. `behind`: the hands are behind the neck, otherwise at x, y and z. */
+export function pancake(p: Pose): Scene {
   const spread = rad(46)
-  const { limbs, head, hands } = person({
+  const up = rad(p.legs ?? 0)
+  const behind = p.behind ?? 1
+  const figure = person({
     pelvis: [0, 0.095, 0],
     spine: [p.s1!, p.s2!, p.s3!, p.neck!, p.head!],
-    ankle: (side, hip) => [hip[0] + side * Math.sin(spread) * 0.84, 0.05, Math.cos(spread) * 0.84],
+    ankle: (side, hip) => [
+      hip[0] + side * Math.sin(spread) * 0.84 * Math.cos(up),
+      0.05 + Math.sin(up) * 0.84,
+      Math.cos(spread) * 0.84 * Math.cos(up),
+    ],
     kneeTowards: () => [0, 1, 0],
     toes: (side) => [side * 0.25, 1, 0.1],
-    hand: (side, { head: at, headAngle }) => {
-      const back: V = [0, Math.sin(rad(headAngle)), -Math.cos(rad(headAngle))]
-      const down: V = [0, -Math.cos(rad(headAngle)), -Math.sin(rad(headAngle))]
-      return add(at, add([side * 0.09, 0, 0], add(mul(back, 0.13), mul(down, 0.06))))
-    },
-    elbowTowards: (side) => [side, 0, 0.25],
+    hand: (side, { neck, neckAngle }) =>
+      mix(
+        [side * (p.x ?? 0), p.y ?? 0, p.z ?? 0],
+        add(behindNeck(neck, neckAngle), [side * 0.1, 0, 0]),
+        behind,
+      ),
+    elbowTowards: (side) => mix([side, 0.15, 0.25], elbowsOut(side, p.neck! * 0.85), behind),
   })
-  const between = mix(hands[0]!, hands[1]!, 0.5)
-  return { limbs: [...limbs, ...dumbbell(between, [1, 0, 0])], head, boxes: [] }
+  const [left, right] = figure.body.arms.map((each) => each.hand) as [V, V]
+  const weights: Dumbbell[] = []
+  if (p.weight) weights.push({ centre: mix(left, right, 0.5), along: [1, 0, 0], size: 1 })
+  if (p.small)
+    for (const hand of [left, right])
+      weights.push({ centre: add(hand, [0, -0.005, 0.01]), along: [1, 0, 0], size: 0.62 })
+  return { ...withDumbbells(figure, weights), boxes: [] }
 }
 
+const clamp = (t: number) => Math.max(0, Math.min(1, t))
+/** Level, and square to the thigh. */
+const across = ({ way }: { way: V }): V => {
+  const flat = unit([-way[2], 0, way[0]])
+  return flat[2] < 0 ? mul(flat, -1) : flat
+}
+/** `weight` goes from the hands on the shins (0), by way of the dumbbells on the floor, to on the knees (1). */
 export function tailor(p: Pose): Scene {
   const up = rad(p.knees!)
-  const { limbs, head, knees } = person({
+  const hold = clamp(p.weight! / 0.4)
+  const lift = clamp((p.weight! - 0.4) / 0.6)
+  /** Where the bar lies across the thigh, just before the knee, and what is up from there. */
+  const onThigh = (side: number, knee: V) => {
+    const hip: V = [side * 0.095, 0.085, 0]
+    const way = unit(sub(knee, hip))
+    const out = unit(sub([0, 1, 0], mul(way, way[1])))
+    return { bar: add(mix(hip, knee, 0.86), mul(out, 0.078)), out, way }
+  }
+  const weightAt = (side: number, knee: V): V =>
+    add(mix([side * 0.5, 0.056, -0.02], onThigh(side, knee).bar, lift), [
+      0,
+      0.16 * Math.sin(Math.PI * lift),
+      0,
+    ])
+  const figure = person({
     pelvis: [0, 0.095, 0],
     spine: [0, 0, 0, 6, 4],
-    ankle: (side) => [side * 0.04, 0.05, 0.3],
+    ankle: (side) => [side * 0.045, 0.05, 0.3],
     kneeTowards: (side) => [side * Math.cos(up), Math.sin(up), 0.1],
     toes: () => [0, 0.15, 1],
-    hand: (side, { knee }) => add(knee, [-side * 0.05, 0.07 + 0.14 * p.weight!, -0.03]),
-    elbowTowards: (side) => [side, 0, -0.15],
+    hand: (side, { knee, ankle }) =>
+      mix(
+        add(mix(knee, ankle, 0.45), [0, 0.06, 0]),
+        add(weightAt(side, knee), mul(onThigh(side, knee).out, 0.022)),
+        hold,
+      ),
+    elbowTowards: (side) => [side, 0, -0.35],
   })
-  const weights =
-    p.weight! > 0.5
-      ? knees.flatMap((knee, at) =>
-          dumbbell(add(knee, [at ? -0.05 : 0.05, 0.15, -0.03]), [0, 1, 0], 0.9),
-        )
-      : []
-  return { limbs: [...limbs, ...weights], head, boxes: [], wall: -0.12 }
+  return {
+    ...withDumbbells(
+      figure,
+      p.none
+        ? []
+        : figure.body.legs.map(({ knee }, at) => ({
+            centre: weightAt(at ? 1 : -1, knee),
+            along: mix([0, 0, 1], across(onThigh(at ? 1 : -1, knee)), lift),
+            size: 0.95,
+          })),
+    ),
+    boxes: [],
+    wall: -0.12,
+  }
 }
 
-export function hang(p: Pose): Scene {
-  const top = 0.34
-  const wide = 0.53
+/** Standing, `wide` from the middle to each foot, on something as high as `top`. */
+function standing(
+  p: Pose,
+  { wide, top, boxes }: { wide: number; top: number; boxes: Box[] },
+): Scene {
   const foot = top + 0.045
   const side = wide - 0.095
   const pelvisY = foot + 0.01 + Math.sqrt(0.838 ** 2 - side ** 2 - p.back! ** 2)
-  const { limbs, head, hands } = person({
+  const behind = p.behind ?? 0
+  const figure = person({
     pelvis: [0, pelvisY, -p.back!],
     spine: [p.s1!, p.s2!, p.s3!, p.neck!, p.head!],
     ankle: (each) => [each * wide, foot, 0],
     kneeTowards: () => [0, 0, 1],
-    toes: (each) => [each * 0.45, -0.1, 1],
-    hand: (each, { shoulder }) => add(shoulder, [each * p.handX!, p.handY!, p.handZ!]),
-    elbowTowards: (each) => [each, 0, -0.5],
+    toes: (each) => [each * (wide > 0.2 ? 0.45 : 0.1), -0.1, 1],
+    hand: (each, { shoulder, neck, neckAngle }) =>
+      mix(
+        add(shoulder, [each * (p.handX ?? 0), p.handY ?? 0, p.handZ ?? 0]),
+        add(behindNeck(neck, neckAngle), [each * 0.1, 0, 0]),
+        behind,
+      ),
+    elbowTowards: (each) => (behind ? elbowsOut(each, p.neck!) : [each, 0, -0.5]),
   })
-  const weight = dumbbell(mix(hands[0]!, hands[1]!, 0.5), [1, 0, 0])
+  const [left, right] = figure.body.arms.map((each) => each.hand) as [V, V]
   return {
-    limbs: p.weight! > 0.5 ? [...limbs, ...weight] : limbs,
+    ...withDumbbells(
+      figure,
+      p.weight ? [{ centre: mix(left, right, 0.5), along: [1, 0, 0], size: 1 }] : [],
+    ),
     camH: p.camH,
     camW: p.camW,
-    head,
-    boxes: [-1, 1].map((each) => ({
-      centre: [each * (wide + 0.03), top / 2, 0.03],
-      size: [0.34, top, 0.42],
-    })),
+    boxes,
   }
 }
+export const hang = (p: Pose) =>
+  standing(p, {
+    wide: 0.53,
+    top: 0.34,
+    boxes: [-1, 1].map((each) => ({ centre: [each * 0.56, 0.17, 0.03], size: [0.34, 0.34, 0.42] })),
+  })
+export const jefferson = (p: Pose) =>
+  standing(p, {
+    wide: 0.36,
+    top: 0.3,
+    boxes: [{ centre: [0, 0.15, 0.03], size: [1.05, 0.3, 0.36] }],
+  })
+export const pike = (p: Pose) => standing(p, { wide: 0.11, top: 0, boxes: [] })
 
 /** One moment of a stretch: after `takes` seconds the figure is in `pose`. */
 export interface Moment {
@@ -237,4 +332,19 @@ export function poseAt(moments: Moment[], seconds: number): { pose: Pose; step: 
     return { pose, step: moment.step }
   }
   return { pose: moments[0]!.pose, step: 0 }
+}
+
+/** Part of the way from one pose to another. */
+export const blend = (from: Pose, to: Pose, t: number): Pose =>
+  Object.fromEntries(
+    Object.entries(to).map(([key, value]) => [key, (from[key] ?? value) * (1 - t) + value * t]),
+  )
+/** When the first moment of a step starts, in seconds. */
+export function startOf(moments: Moment[], step: number) {
+  let start = 0
+  for (const each of moments) {
+    if (each.step === step) return start
+    start += each.takes
+  }
+  return 0
 }

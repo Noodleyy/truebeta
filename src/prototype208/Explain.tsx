@@ -1,56 +1,33 @@
 // PROTOTYPE for ticket 208, throwaway. The button, and what it opens.
 import { clsx } from 'clsx'
-import { Info, Pause, Play, RotateCw } from 'lucide-react'
+import { Flag, Info, Pause, Play, RotateCw } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useMode, usePalette } from '../data/appearance.ts'
-import { Button, IconButton } from '../ui/Button.tsx'
+import { IconButton } from '../ui/Button.tsx'
 import { Sheet } from '../ui/Sheet.tsx'
-import { poseAt } from './figure.ts'
+import { poseAt, startOf } from './figure.ts'
 import { useOptions, type Variant } from './options.ts'
+import type { Wish } from './StageD.tsx'
 import { stretchNamed, type Stretch } from './stretches.ts'
 import { SvgFigure } from './SvgFigure.tsx'
 
 const ThreeFigure = lazy(() => import('./ThreeFigure.tsx'))
+const LiveFigure = lazy(() => import('./StageD.tsx').then((all) => ({ default: all.LiveFigure })))
 
 export function ExplainButton({ name }: { name: string }) {
-  const { button } = useOptions()
   const [open, setOpen] = useState(false)
   const stretch = stretchNamed(name)
   if (!stretch) return null
-  const label = `How to do ${stretch.name}`
-  const props = { name: label, onClick: () => setOpen(true), 'aria-haspopup': 'dialog' as const }
   return (
     // A box of its own, so that the hold shape of its neighbours stays.
     <div className="flex shrink-0">
-      {button === 'icon' && <IconButton {...props} Icon={Info} variant="quiet" />}
-      {button === 'words' && (
-        <Button
-          {...props}
-          name="How to"
-          aria-label={`How to: ${stretch.name}`}
-          Icon={Info}
-          className="px-3"
-        >
-          How to
-        </Button>
-      )}
-      {button === 'picture' && (
-        <button
-          type="button"
-          aria-label={label}
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-          className="relative min-h-14 min-w-20 rounded-hold-wide bg-fill"
-        >
-          <SvgFigure
-            scene={stretch.scene(stretch.stills[2]!)}
-            stretch={stretch}
-            turn={stretch.view.turn}
-            className="h-14 w-20"
-          />
-          <Info aria-hidden className="absolute -top-1 -right-1 size-5 rounded-full bg-card" />
-        </button>
-      )}
+      <IconButton
+        name={`How to do ${stretch.name}`}
+        Icon={Info}
+        variant="quiet"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      />
       {open && <ExplainSheet stretch={stretch} onClose={() => setOpen(false)} />}
     </div>
   )
@@ -63,6 +40,8 @@ function ExplainSheet({ stretch, onClose }: { stretch: Stretch; onClose: () => v
       <p className="-mt-2">{stretch.sentence}</p>
       {variant === 'C' ? (
         <Pictures stretch={stretch} />
+      ) : variant === 'D' ? (
+        <Steps stretch={stretch} />
       ) : (
         <Moving key={variant} stretch={stretch} variant={variant} />
       )}
@@ -70,6 +49,105 @@ function ExplainSheet({ stretch, onClose }: { stretch: Stretch; onClose: () => v
         <b>Good to know:</b> {stretch.goodToKnow}
       </p>
     </Sheet>
+  )
+}
+
+/** D: one figure that moves on to the step that is tapped. */
+function Steps({ stretch }: { stretch: Stretch }) {
+  'use no memo'
+  const { motion } = useOptions()
+  const look = `${usePalette()} ${useMode()}`
+  const plays = motion === 'plays' && !lessMotion()
+  const [wish, setWish] = useState<Wish>(() =>
+    plays ? { plays: true, from: 0 } : { plays: false, pose: stretch.stills[0]! },
+  )
+  const [shown, setShown] = useState<number | 'goal'>(0)
+  const [turns, setTurns] = useState(0)
+  const show = (step: number | 'goal') => {
+    setShown(step)
+    setWish({ plays: false, pose: step === 'goal' ? stretch.goal!.pose : stretch.stills[step]! })
+  }
+  const row = (active: boolean) =>
+    clsx(
+      'flex w-full gap-2 rounded-hold-wide border-l-4 px-3 py-2 text-left',
+      active ? 'border-trio-1-line bg-fill' : 'border-transparent',
+    )
+  return (
+    <>
+      {/* Stays in view while the steps scroll. */}
+      <div className="sticky -top-4 z-10 bg-card py-1 lg:-top-6">
+        <p className="sr-only">{stretch.picture}</p>
+        <div className="relative cursor-grab touch-pan-y overflow-hidden rounded-hold-wide bg-surface active:cursor-grabbing">
+          <Suspense fallback={<div className="aspect-[320/220] w-full" />}>
+            <LiveFigure
+              stretch={stretch}
+              wish={wish}
+              turns={turns}
+              look={look}
+              onStep={setShown}
+              className="block aspect-[320/220] w-full touch-pan-y"
+            />
+          </Suspense>
+          <div className="absolute right-1 bottom-1 flex">
+            <IconButton
+              name={wish.plays ? 'Pause' : 'Play'}
+              Icon={wish.plays ? Pause : Play}
+              variant="quiet"
+              onClick={() => {
+                if (wish.plays) show(shown)
+                else
+                  setWish({
+                    plays: true,
+                    from: typeof shown === 'number' ? startOf(stretch.moments, shown) : 0,
+                  })
+              }}
+            />
+          </div>
+          <div className="absolute bottom-1 left-1 flex">
+            <IconButton
+              name="Turn the figure"
+              Icon={RotateCw}
+              variant="quiet"
+              onClick={() => setTurns(turns + 1)}
+            />
+          </div>
+        </div>
+      </div>
+      <Need stretch={stretch} />
+      <ol className="flex flex-col gap-1">
+        {stretch.steps.map((step, at) => (
+          <li key={step}>
+            <button
+              type="button"
+              data-press-row
+              aria-pressed={!wish.plays && shown === at}
+              aria-label={`Show step ${at + 1}: ${step}`}
+              onClick={() => show(at)}
+              className={row(shown === at)}
+            >
+              <b>{at + 1}.</b>
+              <span>{step}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {stretch.goal && (
+        <div className="flex">
+          <button
+            type="button"
+            data-press-row
+            aria-pressed={shown === 'goal'}
+            onClick={() => show('goal')}
+            className={row(shown === 'goal')}
+          >
+            <Flag aria-hidden className="mt-0.5 size-5 shrink-0" />
+            <span>
+              <b>{stretch.goal.title}.</b> {stretch.goal.text}
+            </span>
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -89,7 +167,7 @@ function Pictures({ stretch }: { stretch: Stretch }) {
           <li key={step} className="flex items-center gap-3">
             <SvgFigure
               flat
-              arrow={stretch.arrows[at]}
+              arrow={stretch.arrows?.[at]}
               scene={stretch.scene(stretch.stills[at]!)}
               stretch={stretch}
               turn={stretch.view.turn}

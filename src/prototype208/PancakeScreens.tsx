@@ -6,21 +6,19 @@ import { ArrowRight, Play } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createExercise, useExercises } from '../data/exercises.ts'
-import { createRoutine, useRoutines } from '../data/routines.ts'
+import { createRoutine, updateRoutine, useRoutines } from '../data/routines.ts'
 import { startSession } from '../data/sessions.ts'
 import { paths } from '../domain-ui/routes.ts'
 import { Screen } from '../domain-ui/Screen.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'
 import { ExplainButton } from './Explain.tsx'
-import { optionsQuery } from './options.ts'
+import { optionsQuery, useOptions } from './options.ts'
+import { PlanFlow } from './PlanFlow.tsx'
+import { usePlan } from './plan.ts'
 import { stretches } from './stretches.ts'
 
 const routineName = 'Pancake (prototype)'
-/** In the order of the workout. */
-const workout = ['tailor', 'good-morning', 'hang'].map((id) =>
-  stretches.find((each) => each.id === id)!,
-)
 const range = ([min, max]: [number, number]) => (min === max ? `${min}` : `${min}-${max}`)
 
 /** A Routine and a Session on this test site, to see the button on the real logging screen. */
@@ -28,38 +26,40 @@ function useStartSession() {
   const routines = useRoutines()
   const exercises = useExercises()
   const navigate = useNavigate()
+  const { workout } = usePlan()
   return async () => {
     if (!routines || !exercises) return
-    let routine = routines.find((each) => each.name === routineName)
-    if (!routine) {
-      const prescriptions = []
-      for (const { name, dose } of workout) {
-        const exercise =
-          exercises.find((each) => each.name === name) ??
-          (await createExercise({ name, measureType: 'reps' }))
-        prescriptions.push({
-          id: crypto.randomUUID(),
-          exerciseId: exercise.id,
-          sets: { min: dose.sets[0], max: dose.sets[1] },
-          amount: { min: dose.amount[0], max: dose.amount[1] },
-          rest: { min: dose.rest, max: dose.rest },
-          ...(dose.tempo && { tempo: dose.tempo }),
-          ...(dose.kg && { addedWeight: { min: dose.kg, max: dose.kg } }),
-        })
-      }
-      routine = await createRoutine({
-        name: routineName,
-        icon: 'flexibility',
-        colour: 2,
-        prescriptions,
+    const prescriptions = []
+    for (const { name, dose } of workout) {
+      const exercise =
+        exercises.find((each) => each.name === name) ??
+        (await createExercise({ name, measureType: 'reps' }))
+      prescriptions.push({
+        id: crypto.randomUUID(),
+        exerciseId: exercise.id,
+        sets: { min: dose.sets[0], max: dose.sets[1] },
+        amount: { min: dose.amount[0], max: dose.amount[1] },
+        rest: { min: dose.rest, max: dose.rest },
+        ...(dose.tempo && { tempo: dose.tempo }),
+        ...(dose.kg && { addedWeight: { min: dose.kg, max: dose.kg } }),
       })
     }
+    const fields = {
+      name: routineName,
+      icon: 'flexibility' as const,
+      colour: 2 as const,
+      prescriptions,
+    }
+    const before = routines.find((each) => each.name === routineName)
+    if (before) await updateRoutine(before.id, fields)
+    const routine = before ? { ...before, ...fields } : await createRoutine(fields)
     const session = await startSession(routine)
     await navigate(paths.session(session.id))
   }
 }
 
 export function PancakePage() {
+  const { workout } = usePlan()
   const start = useStartSession()
   const navigate = useNavigate()
   return (
@@ -101,16 +101,12 @@ const parts = [
   { part: 'Main stretch', offered: ['Pancake good morning', 'Straddle Jefferson curl'] },
   { part: 'Finish', offered: ['Standing pancake hang', 'Pancake lifts'] },
 ]
-const others: Record<string, string> = {
-  'Standing pike good morning': 'Stand with straight legs and bend forward.',
-  'Straddle Jefferson curl': 'Stand with your legs wide and slowly roll down.',
-  'Pancake lifts': 'Sit with your legs wide and lift them.',
-}
 
 export function PlanScreen() {
+  const { variant } = useOptions()
+  if (variant === 'D') return <PlanFlow />
   return (
     <Screen title="Choose your stretches" back={`/pancake${optionsQuery()}`}>
-      <p className="text-muted">Three of the six are drawn in this prototype.</p>
       {parts.map((each) => (
         <PartChoice key={each.part} {...each} />
       ))}
@@ -143,7 +139,7 @@ function PartChoice({ part, offered }: (typeof parts)[number]) {
             <span>
               <span className="font-bold">{each}</span>
               <span className="block text-sm text-muted">
-                {others[each] ?? stretches.find((stretch) => stretch.name === each)?.sentence}
+                {stretches.find((stretch) => stretch.name === each)?.sentence}
               </span>
             </span>
           </label>

@@ -136,7 +136,7 @@ function build(canvas: HTMLCanvasElement) {
       view.aspect = w / h
       const a = (turn * Math.PI) / 180
       const t = (stretch.view.tilt * Math.PI) / 180
-      const middle = new Vector3(0, scene.camH ?? stretch.view.height, 0.15)
+      const middle = new Vector3(0, scene.camH ?? stretch.view.height, stretch.view.z ?? 0.15)
       const far =
         (scene.camW ?? stretch.view.width) /
         2 /

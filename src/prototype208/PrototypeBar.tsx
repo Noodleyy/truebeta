@@ -1,15 +1,7 @@
 // PROTOTYPE for ticket 208, throwaway. Not part of the design.
 import { useState } from 'react'
 import { chooseMode, choosePalette, useMode, usePalette } from '../data/appearance.ts'
-import {
-  buttons,
-  motions,
-  optionsQuery,
-  setOptions,
-  useOptions,
-  variants,
-  type Variant,
-} from './options.ts'
+import { motions, optionsQuery, setOptions, useOptions, variants, type Variant } from './options.ts'
 
 const button = 'min-h-10 min-w-10 cursor-pointer rounded px-2 font-bold'
 
@@ -92,13 +84,7 @@ export function PrototypeBar() {
             onChange={(variant) => setOptions({ variant })}
           />
           <Choices
-            name="The button"
-            choices={buttons}
-            value={options.button}
-            onChange={(each) => setOptions({ button: each })}
-          />
-          <Choices
-            name="Movement (A and B)"
+            name="Movement"
             choices={motions}
             value={options.motion}
             onChange={(motion) => setOptions({ motion })}
