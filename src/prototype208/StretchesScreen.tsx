@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react'
 import { useMode, usePalette } from '../data/appearance.ts'
 import { Screen } from '../domain-ui/Screen.tsx'
 import { ExplainButton, Legend } from './Explain.tsx'
-import { optionsQuery, useOptions } from './options.ts'
+import { useOptions } from './options.ts'
 import { stretches } from './stretches.ts'
 
 const StillFigure = lazy(() => import('./StageD.tsx').then((all) => ({ default: all.StillFigure })))
@@ -12,7 +12,7 @@ export function StretchesScreen() {
   const { dumbbells } = useOptions()
   const look = `${usePalette()} ${useMode()} ${dumbbells}`
   return (
-    <Screen title="Every stretch" back={`/pancake${optionsQuery()}`}>
+    <Screen title="Every stretch" back="/pancake">
       <ul className="grid gap-4 lg:grid-cols-2">
         {stretches.map((stretch) => (
           <li

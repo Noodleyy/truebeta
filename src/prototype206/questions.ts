@@ -1,7 +1,6 @@
-// PROTOTYPE for ticket 208, throwaway. The answers, and the stretches they lead to (ticket 197). In memory.
-import { useSyncExternalStore } from 'react'
-import { pancakes, kneesDown, kneesUp, stretchWith, type Stretch } from './stretches.ts'
-import type { Pose } from './figure.ts'
+// PROTOTYPE for ticket 206, throwaway. The two questions, and the stretches they lead to (ticket 197).
+import { pancakes, kneesDown, kneesUp } from '../prototype208/stretches.ts'
+import type { Pose } from '../prototype208/figure.ts'
 
 interface Answer {
   id: string
@@ -14,7 +13,7 @@ interface Answer {
 }
 export interface Question {
   id: 'knees' | 'pancake'
-  part: string
+  part: 'legs' | 'main'
   ask: string
   /** The stretch whose figure shows the answers. */
   figure: string
@@ -23,7 +22,7 @@ export interface Question {
 export const questions: Question[] = [
   {
     id: 'knees',
-    part: 'Legs',
+    part: 'legs',
     ask: 'Sit against a wall with the soles of your feet together. Do your lower legs touch the floor?',
     figure: 'tailor',
     answers: [
@@ -45,7 +44,7 @@ export const questions: Question[] = [
   },
   {
     id: 'pancake',
-    part: 'Main stretch',
+    part: 'main',
     ask: 'Sit with your legs wide and lean forward. How far do you get?',
     figure: 'good-morning',
     answers: [
@@ -75,38 +74,9 @@ export const questions: Question[] = [
         word: 'My chest or belly too',
         pose: pancakes.chest,
         to: 'straight-arm',
-        extra: 'feet raised',
+        extra: 'Feet raised',
         why: 'You reach the floor, so raise your feet to go further.',
       },
     ],
   },
 ]
-/** The Finish has no question of its own: it follows from how far you get. */
-export const finishOf = (pancake: string) =>
-  pancake === 'cannot' || pancake === 'lean'
-    ? { to: 'hang', why: 'Hanging teaches you to pull yourself deeper.' }
-    : { to: 'lifts', why: 'You are deep enough to train lifting your legs.' }
-
-type Answers = Partial<Record<Question['id'], string>>
-let answers: Answers = {}
-const listeners = new Set<() => void>()
-export function answer(change: Answers) {
-  answers = { ...answers, ...change }
-  listeners.forEach((each) => each())
-}
-export function usePlan() {
-  const given = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => answers,
-  )
-  const ids = questions.map((each) => each.answers.find(({ id }) => id === given[each.id])?.to)
-  const workout: Stretch[] = [
-    ids[0] ?? 'tailor',
-    ids[1] ?? 'good-morning',
-    finishOf(given.pancake ?? 'lean').to,
-  ].map(stretchWith)
-  return { given, workout }
-}
