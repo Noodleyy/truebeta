@@ -2,7 +2,8 @@ import { clsx } from 'clsx'
 import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { startFromRoutine } from '../../data/cycles.ts'
+import { startCycle, startFromRoutine, useHomePlans } from '../../data/cycles.ts'
+import { useExercises } from '../../data/exercises.ts'
 import { useExportFile } from '../../data/exportFile.ts'
 import { usePlansToOffer } from '../../data/offeredPlans.ts'
 import { useRoutines, type Routine } from '../../data/routines.ts'
@@ -14,12 +15,13 @@ import { HologramLink } from '../../ui/HologramLink.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
-import { Screen } from '../../domain-ui/Screen.tsx'
+import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
 import { ArchivedGroup } from '../../domain-ui/ArchivedGroup.tsx'
 import { HomeCard } from './HomeCard.tsx'
 import { TrainingPlans } from './TrainingPlans.tsx'
 import { AddedMessage } from './AddedMessage.tsx'
+import { PlanGroup } from './PlanGroup.tsx'
 import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
 import { sessionDate } from '../../domain-ui/describeSession.ts'
 import { useTodaysSession } from '../../domain-ui/useTodaysSession.ts'
@@ -34,7 +36,14 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const routines = useRoutines()
   const sessions = useSessions()
   const plansToOffer = usePlansToOffer()
-  const current = routines?.filter((routine) => !routine.archived) ?? []
+  const planned = useHomePlans()
+  const exercises = useExercises()
+  // Both waited for, so that no Routine of a Plan is first listed among the others, and no Plan
+  // comes in above them later.
+  const loaded = planned && exercises
+  const current =
+    (loaded && routines?.filter((each) => !each.archived && !planned.inPlan.has(each.id))) || []
+  const plans = loaded ? planned.plans : []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
   const { lastExport, saveExport } = useExportFile()
@@ -55,7 +64,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const start = (routine: Routine) => open(() => startFromRoutine(routine))
 
   // Unseen until what is above them is known, or they would move as they are tapped.
-  const hiddenWhileLoading = !(routines && sessions && plansToOffer) && 'invisible'
+  const hiddenWhileLoading = !(routines && sessions && loaded && plansToOffer) && 'invisible'
   // At the end of a phone's screen, and beside the Routines from 1024 px.
   const actions = (
     <>
@@ -101,8 +110,28 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       }
     >
       {error && <Alert>{error}</Alert>}
+      {plans.map((each) => (
+        <PlanGroup
+          key={each.plan.id}
+          {...each}
+          exercises={exercises!}
+          onStart={(routine) => void start(routine)}
+          onStartCycle={() =>
+            void save(async () => {
+              await startCycle(each.plan.id)
+            })
+          }
+        />
+      ))}
+      {plans.length > 0 && current.length > 0 && (
+        <Subheading className="text-lg font-bold">Other routines</Subheading>
+      )}
       {current.length > 0 && (
-        <ul data-motion-list aria-label="Routines" className="flex flex-col gap-3">
+        <ul
+          data-motion-list
+          aria-label={plans.length > 0 ? 'Other routines' : 'Routines'}
+          className="flex flex-col gap-3"
+        >
           {current.map((routine) => (
             <RoutineRow
               key={routine.id}
@@ -115,7 +144,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         </ul>
       )}
       {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
-      {plansToOffer && <TrainingPlans plans={plansToOffer} />}
+      {loaded && plansToOffer && <TrainingPlans plans={plansToOffer} />}
       {(noRoutines || pickedBackup) && (
         <div className="flex flex-col items-center gap-2">
           <OpenBackup saveExport={saveExport} onPick={() => setPickedBackup(true)} />

@@ -1,11 +1,12 @@
 // When Home reminds the athlete to make a backup (docs/first-run-install-update.md).
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { db } from './db.ts'
 import { readTime, rememberTime } from './deviceTime.ts'
 import { isLive } from './live.ts'
 import { isKept } from './sessions.ts'
 import { useStorageProtection } from './storage.ts'
+import { useTimeOfVisit } from './useTimeOfVisit.ts'
 
 const day = 24 * 60 * 60 * 1000
 
@@ -71,21 +72,6 @@ function isDue(
 
 const dismissedKey = 'backup-notice-dismissed'
 const hiddenFor = 14 * day
-
-/** Now, as of opening Home or coming back to the app: nothing appears while the athlete looks. */
-function useTimeOfVisit() {
-  const [time, setTime] = useState(() => Date.now())
-
-  useEffect(() => {
-    const look = () => {
-      if (document.visibilityState === 'visible') setTime(Date.now())
-    }
-    document.addEventListener('visibilitychange', look)
-    return () => document.removeEventListener('visibilitychange', look)
-  }, [])
-
-  return time
-}
 
 /**
  * Whether the notice is due, and whether it has to name the risk that the browser clears the data.
