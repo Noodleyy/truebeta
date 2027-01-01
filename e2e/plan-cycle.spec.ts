@@ -3,20 +3,23 @@ import { expect, goOnWithoutInstalling, test } from './fixtures.ts'
 import { mainNav } from './layout.ts'
 import { at } from './planFile.ts'
 
-// A whole Cycle the way an athlete goes through it, and a backup of one (docs/testing.md). The
-// Cycle starts on Monday 4 January 2027.
+// A whole Cycle the way an athlete goes through it, and a backup of one. The Cycle starts on
+// Monday 4 January 2027.
 
-const name = 'Front lever hypertrophy'
-const planGroup = (page: Page) => page.getByRole('region', { name: new RegExp(`^${name}`) })
+const planName = 'Front lever hypertrophy'
+const planGroup = (page: Page) => page.getByRole('region', { name: new RegExp(`^${planName}`) })
+const planLink = (page: Page) =>
+  planGroup(page).getByRole('link', { name: new RegExp(`^${planName}`) })
 const homeLink = (page: Page) => mainNav(page).getByRole('link', { name: 'Home' })
 
-type Use = (target: Locator) => Promise<void>
+/** How a control is activated. */
+type Activate = (target: Locator) => Promise<void>
 
-const click: Use = (target) => target.click()
+const click: Activate = (target) => target.click()
 
 /** By keyboard alone: Tab, or Shift+Tab to what is further back, until there, then Enter. */
 const byKeyboard =
-  (page: Page): Use =>
+  (page: Page): Activate =>
   async (target) => {
     await expect(target).toBeVisible()
     const where = () =>
@@ -37,52 +40,68 @@ const byKeyboard =
     await page.keyboard.press('Enter')
   }
 
-async function addPlan(page: Page, use: Use) {
+async function addPlan(page: Page, activate: Activate, scan?: () => Promise<void>) {
   await page.clock.setFixedTime(at(4))
   await page.goto('/')
   await goOnWithoutInstalling(page)
-  await use(page.getByRole('link', { name: new RegExp(`^${name} 6 weeks`) }))
-  await use(page.getByRole('button', { name: 'Add plan' }))
-  await expect(page.getByText(`“${name}” is added to your routines.`)).toBeVisible()
+  await activate(page.getByRole('link', { name: new RegExp(`^${planName} 6 weeks`) }))
+  const add = page.getByRole('button', { name: 'Add plan' })
+  await expect(add).toBeVisible()
+  await scan?.()
+  await activate(add)
+  await expect(page.getByText(`“${planName}” is added to your routines.`)).toBeVisible()
   await expect(planGroup(page).getByText('Week 1 of 6')).toBeVisible()
 }
 
 /** Starts the Routine that is up next, logs one Set and goes back to Home. */
-async function trainUpNext(page: Page, use: Use, routine: string, scan?: () => Promise<void>) {
+async function trainUpNext(
+  page: Page,
+  activate: Activate,
+  routine: string,
+  scan?: () => Promise<void>,
+) {
   const group = planGroup(page)
   await expect(group.getByText('Up next', { exact: true })).toBeVisible()
-  await use(group.getByRole('button', { name: `Start ${routine}` }))
+  await activate(group.getByRole('button', { name: `Start ${routine}` }))
   const log = page.getByRole('button', { name: 'Log set' })
   await expect(log).toBeVisible()
   await scan?.()
-  await use(log)
+  await activate(log)
   // There is more to do in every Routine, so a rest starts: the Set is stored.
   await expect(page.getByRole('timer', { name: 'Rest timer' })).toBeVisible()
-  await use(homeLink(page))
+  await activate(homeLink(page))
   await expect(group).toBeVisible()
 }
 
 /** From Home to the page of the Plan, and there to another week. */
-async function goToWeek(page: Page, use: Use, week: string) {
-  await use(planGroup(page).getByRole('link', { name: new RegExp(`^${name}`) }))
-  await use(page.getByRole('button', { name: week }))
-  await use(page.getByRole('button', { name: 'Go to this week' }))
+async function goToWeek(page: Page, activate: Activate, week: string) {
+  await activate(planLink(page))
+  await activate(page.getByRole('button', { name: week }))
+  await activate(page.getByRole('button', { name: 'Go to this week' }))
   await expect(page.getByRole('button', { name: `${week}, this week` })).toBeFocused()
 }
 
-for (const [how, useOf] of [
+/** The week with nothing done in it yet. */
+async function expectFreshWeek(page: Page, week: string) {
+  const group = planGroup(page)
+  await expect(group.getByText(week)).toBeVisible()
+  await expect(group.getByRole('button', { name: 'Start Skill 1' })).toBeVisible()
+  await expect(group.getByText('done this week')).toHaveCount(0)
+}
+
+for (const [how, activateFor] of [
   ['by pointer', () => click],
   ['by keyboard alone', byKeyboard],
 ] as const) {
   test(`a whole Cycle and the start of the next, ${how}`, async ({ page, expectScreen }) => {
     // Four Sessions and several scans.
     test.slow()
-    const use = useOf(page)
+    const activate = activateFor(page)
 
-    await addPlan(page, use)
+    await addPlan(page, activate, () => expectScreen(planName))
     await expectScreen('Home')
 
-    // One full day between two hypertrophy workouts, so that each day has its own up next.
+    // One full day between two Hypertrophy Routines, so that each day has its own up next.
     const week1 = ['Skill 1', 'Hypertrophy 1', 'Skill 2', 'Hypertrophy 2']
     for (const [day, routine] of week1.entries()) {
       await page.clock.setFixedTime(at(4 + day))
@@ -90,33 +109,28 @@ for (const [how, useOf] of [
       await page.reload()
       await trainUpNext(
         page,
-        use,
+        activate,
         routine,
         day === 0 ? () => expectScreen('Front lever hold') : undefined,
       )
     }
 
-    const group = planGroup(page)
-    await expect(group.getByText('Week 2 of 6')).toBeVisible()
-    await expect(group.getByRole('button', { name: 'Start Skill 1' })).toBeVisible()
-    await expect(group.getByText('done this week')).toHaveCount(0)
+    await expectFreshWeek(page, 'Week 2 of 6')
     await expectScreen('Home')
 
     await page.clock.setFixedTime(at(8))
     await page.reload()
-    await goToWeek(page, use, 'Week 6, deload')
-    await expectScreen(name)
-    await use(page.getByRole('button', { name: 'Finish cycle' }))
+    await goToWeek(page, activate, 'Week 6, deload')
+    await expectScreen(planName)
+    await activate(page.getByRole('button', { name: 'Finish cycle' }))
 
-    const advice = page.getByRole('region', { name: `${name} is finished` })
+    const advice = page.getByRole('region', { name: `${planName} is finished` })
     await expect(advice.getByText(/^6 weeks done\./)).toBeVisible()
     await expectScreen('Home')
-    await use(advice.getByRole('button', { name: 'Start another cycle' }))
+    await activate(advice.getByRole('button', { name: 'Start another cycle' }))
 
     await expect(advice).toBeHidden()
-    await expect(group.getByText('Week 1 of 6')).toBeVisible()
-    await expect(group.getByRole('button', { name: 'Start Skill 1' })).toBeVisible()
-    await expect(group.getByText('done this week')).toHaveCount(0)
+    await expectFreshWeek(page, 'Week 1 of 6')
     await expectScreen('Home')
   })
 }
@@ -153,7 +167,12 @@ test('a backup with a running Cycle is put back with Replace', async ({
   await page.getByRole('button', { name: 'Save backup' }).click()
   const backup = await (await downloading).path()
 
-  // Changed after the backup: another week, which starts fresh.
+  // Changed after the backup: one more Session, the Sets of week 3, and the week.
+  await homeLink(page).click()
+  await trainUpNext(page, click, 'Hypertrophy 1')
+  await planLink(page).click()
+  await routine.getByRole('button', { name: 'Increase sets of Pull-up in week 3' }).click()
+  await expect(sets).toHaveText('5')
   await homeLink(page).click()
   await goToWeek(page, click, 'Week 5')
   await homeLink(page).click()
@@ -172,9 +191,7 @@ test('a backup with a running Cycle is put back with Replace', async ({
   await homeLink(page).click()
   await expectAsSaved()
   await expectScreen('Home')
-  await planGroup(page)
-    .getByRole('link', { name: new RegExp(`^${name}`) })
-    .click()
+  await planLink(page).click()
   await expect(page.getByRole('button', { name: 'Week 3, this week' })).toBeVisible()
   await expect(sets).toHaveText('4')
 })
