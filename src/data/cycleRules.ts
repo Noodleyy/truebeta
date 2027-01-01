@@ -146,7 +146,7 @@ export function upNext(plan: Plan, records: CycleRecords, now: number): UpNext |
 }
 
 /**
- * After a skill workout with something logged: the hypertrophy Routine that is up next today, so
+ * After a skill Session with something logged: the hypertrophy Routine that is up next today, so
  * that both fit in one day. `undefined` when there is none, as once the Cycle is finished.
  */
 export function goOnWith(

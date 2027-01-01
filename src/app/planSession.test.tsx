@@ -1,4 +1,4 @@
-// During and right after a workout of a Plan (#158).
+// During and right after a Session of a Plan (#158).
 import { screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -37,7 +37,7 @@ async function finish(user: UserEvent, sets = 2) {
 }
 
 /** Starts the Routine at that index, and opens its logging screen. */
-async function workout(plan: TestPlan, index = 0) {
+async function logging(plan: TestPlan, index = 0) {
   const session = await start(plan.routineIds[index]!)
   return { session, ...renderApp(paths.session(session.id)) }
 }
@@ -45,7 +45,7 @@ async function workout(plan: TestPlan, index = 0) {
 describe('logging in the Deload week', () => {
   it('says to go lighter', async () => {
     const { plan } = await running(6)
-    await workout(plan)
+    await logging(plan)
     await logSet()
 
     expect(line()).toBeTruthy()
@@ -53,17 +53,17 @@ describe('logging in the Deload week', () => {
 
   it('says nothing of it in another week', async () => {
     const { plan } = await running(5)
-    await workout(plan)
+    await logging(plan)
     await logSet()
 
     expect(line()).toBeNull()
   })
 })
 
-describe('the summary of a skill workout, right after finishing', () => {
-  it('goes on with the hypertrophy workout that is up next, with the Sets of this week', async () => {
+describe('the summary of a skill Session, right after finishing', () => {
+  it('goes on with the hypertrophy Routine that is up next, with the Sets of this week', async () => {
     const { plan } = await running(2)
-    const { user } = await workout(plan)
+    const { user } = await logging(plan)
     await finish(user, 3)
 
     await user.click(await screen.findByRole('button', { name: 'Go on with Routine 2' }))
@@ -74,7 +74,7 @@ describe('the summary of a skill workout, right after finishing', () => {
 
   it('keeps Home below it', async () => {
     const { plan } = await running()
-    const { user } = await workout(plan)
+    const { user } = await logging(plan)
     await finish(user)
 
     const button = await screen.findByRole('button', { name: 'Go on with Routine 2' })
@@ -94,10 +94,10 @@ describe('the summary of a skill workout, right after finishing', () => {
 })
 
 describe('the summary does not offer to go on', () => {
-  it('after a hypertrophy workout', async () => {
+  it('after a hypertrophy Session', async () => {
     const { plan } = await running()
     await train(plan.routineIds[0]!)
-    const { user } = await workout(plan, 1)
+    const { user } = await logging(plan, 1)
     await finish(user)
 
     expect(goOn()).toBeNull()
@@ -106,7 +106,7 @@ describe('the summary does not offer to go on', () => {
   it('when hypertrophy needs rest today', async () => {
     const { plan } = await running()
     await train(plan.routineIds[1]!)
-    const { user } = await workout(plan)
+    const { user } = await logging(plan)
     await finish(user)
 
     expect(goOn()).toBeNull()
@@ -114,7 +114,7 @@ describe('the summary does not offer to go on', () => {
 
   it('when nothing was logged', async () => {
     const { plan } = await running()
-    const { user } = await workout(plan)
+    const { user } = await logging(plan)
     await user.click(await screen.findByRole('button', { name: 'All exercises' }))
     await user.click(await screen.findByRole('link', { name: 'Finish' }))
     await screen.findByRole('list', { name: 'Not logged' })
@@ -125,16 +125,16 @@ describe('the summary does not offer to go on', () => {
   it('without a running Cycle', async () => {
     const { plan, cycle } = await running()
     await stopCycle(cycle.id)
-    const { user } = await workout(plan)
+    const { user } = await logging(plan)
     await finish(user)
 
     expect(goOn()).toBeNull()
   })
 
-  it('when that workout finished the Cycle', async () => {
+  it('when that Session finished the Cycle', async () => {
     const { plan } = await running(6)
     for (const index of [1, 2, 3]) await train(plan.routineIds[index]!)
-    const { user } = await workout(plan)
+    const { user } = await logging(plan)
     await finish(user)
 
     expect(goOn()).toBeNull()

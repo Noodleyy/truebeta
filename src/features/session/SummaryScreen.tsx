@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 import { startFromRoutine, useGoOnWith, usePlansById } from '../../data/cycles.ts'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById, type Routine } from '../../data/routines.ts'
+import { useTimeOfVisit } from '../../data/useTimeOfVisit.ts'
 import {
   deleteSession,
   isFilled,
@@ -49,7 +50,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const exercises = useExercises()
   const routines = useRoutinesById()
   const plans = usePlansById()
-  const [now] = useState(() => Date.now())
+  const now = useTimeOfVisit()
   const goOn = useGoOnWith(session, now)
   const finished = !!session && isKept(session)
   useEffect(() => {

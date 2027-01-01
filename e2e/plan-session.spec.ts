@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { besideListLevel, isDesktop, mainNav } from './layout.ts'
 
-// During and right after a workout of a Plan, from a prepared Export file, with a scan of each
+// During and right after a Session of a Plan, from a prepared Export file, with a scan of each
 // state on a phone and on desktop (#158).
 
 // A short phone, where the logging screen has the least room.
@@ -94,7 +94,7 @@ test('the Deload week says to go lighter, with the check button in view', async 
   await expectScreen('Pull-up')
 })
 
-test('after a skill workout one tap goes on with hypertrophy', async ({ page, expectScreen }) => {
+test('after a skill Session one tap goes on with hypertrophy', async ({ page, expectScreen }) => {
   await homeInWeek(page, 2)
   await page.getByRole('button', { name: 'Start Skill 1' }).click()
   // 2 Sets of both Exercises: the last one leads to the summary.
