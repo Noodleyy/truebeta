@@ -1,7 +1,7 @@
+/* global process, console, document, Buffer, scrollTo */
 // PROTOTYPE for ticket 194, throwaway. Aims at the dots of the drawings and compares the angle.
 // node prototypes/194/check.mjs <base url> <folder for pictures>
 import { chromium } from '@playwright/test'
-import { writeFileSync } from 'node:fs'
 const [base, out] = process.argv.slice(2)
 const drawings = [
   ['Half way, facing right', 37, 1, 0],

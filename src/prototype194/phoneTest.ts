@@ -1,4 +1,3 @@
-/* eslint-disable */
 // PROTOTYPE for ticket 194, throwaway. The phone test of ticket 195: a log that survives Android closing the app.
 import { useSyncExternalStore } from 'react'
 

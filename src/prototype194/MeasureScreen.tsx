@@ -1,4 +1,3 @@
-/* eslint-disable */
 // PROTOTYPE for ticket 194, throwaway.
 // How does the athlete draw the Pancake angle on a photo? Three variants, `?variant=`, on /pancake/measure.
 import { Camera, Check, ImagePlus, Images, Minus, Plus, RotateCcw } from 'lucide-react'

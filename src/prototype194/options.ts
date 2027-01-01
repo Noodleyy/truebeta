@@ -1,4 +1,3 @@
-/* eslint-disable */
 // PROTOTYPE for ticket 194, throwaway. What the bar at the top chooses, in memory and in the address.
 import { useSyncExternalStore } from 'react'
 import type { FloorMode } from './geometry.ts'

@@ -1,4 +1,3 @@
-/* eslint-disable */
 // PROTOTYPE for ticket 194, throwaway.
 
 /** In photo units: the photo is always 1000 wide, so points fit any size of the same photo. */
