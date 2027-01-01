@@ -100,3 +100,24 @@ export async function trainWeek(plan: TestPlan) {
   for (const routineId of plan.routineIds) sessions.push(await train(routineId))
   return sessions
 }
+
+export const renamePlan = (planId: string, name: string) => db.plans.update(planId, { name })
+
+export const archivePlan = (planId: string) => db.plans.update(planId, { archived: true })
+
+export const archiveRoutines = (routineIds: string[]) =>
+  db.routines.where('id').anyOf(routineIds).modify({ archived: true })
+
+/** A Routine that is in no Plan, with the content of another one. */
+export async function addOwnRoutine(name: string, likeId: string) {
+  const like = (await db.routines.get(likeId))!
+  await db.routines.add({ ...like, id: crypto.randomUUID(), name })
+}
+
+export const deletePlan = (planId: string) => db.plans.update(planId, { deletedAt: Date.now() })
+
+export const forgetPlanOfSession = (sessionId: string) =>
+  db.sessions
+    .where('id')
+    .equals(sessionId)
+    .modify((session) => delete session.planId)

@@ -81,3 +81,28 @@ export function withSetsOfWeek<T extends PlannedSets>(
   laterSets[week - 2] = sets
   return { ...prescription, laterSets }
 }
+
+/**
+ * The Prescription with one more or one less Set in one week of `weeks`, never below 1. No other week
+ * changes, also not one that is left out and followed week 1. A range of Sets moves as a whole.
+ */
+export function stepSetsOfWeek<T extends PlannedSets>(
+  prescription: T,
+  week: number,
+  weeks: number,
+  by: 1 | -1,
+): T {
+  const { min, max } = setsOfWeek(prescription, week, isDeloadWeek(week, weeks))
+  const step = Math.max(by, 1 - min)
+  if (step === 0) return prescription
+  const sets = { min: min + step, max: max + step }
+  if (week > 1) return withSetsOfWeek(prescription, week, sets)
+  // Written out first. The Deload week does not follow week 1, so it can stay left out.
+  const laterSets = Array.from({ length: weeks - 1 }, (_, index) => {
+    const later = index + 2
+    return (
+      prescription.laterSets?.[index] ?? (isDeloadWeek(later, weeks) ? null : prescription.sets)
+    )
+  })
+  return { ...prescription, sets, laterSets }
+}

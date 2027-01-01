@@ -1,13 +1,23 @@
 // What the athlete does with a Cycle. Only those choices are stored: the rest follows from the
 // Sessions (cycleRules.ts, ADR 0009).
 import { useLiveQuery } from 'dexie-react-hooks'
-import { runningCycle, type CycleRecords } from './cycleRules.ts'
+import {
+  homePlans,
+  isPlanThere,
+  planRoutines,
+  routineIdsOfPlans,
+  runningCycle,
+  type CycleRecords,
+  type CycleState,
+  type HomePlan,
+} from './cycleRules.ts'
 import { db } from './db.ts'
 import { isLive } from './live.ts'
-import type { Cycle } from './plans.ts'
+import type { Cycle, Plan } from './plans.ts'
 import { addRecord, updateRecord } from './records.ts'
 import type { Routine } from './routines.ts'
 import { startSession, type Session } from './sessions.ts'
+import { useTimeOfVisit } from './useTimeOfVisit.ts'
 
 const newWeekChoice = (week: number) => ({ id: crypto.randomUUID(), week, at: Date.now() })
 
@@ -38,6 +48,57 @@ export async function readCycleRecords(): Promise<CycleRecords> {
     cycles: await db.cycles.toArray(),
     sessions: await db.sessions.toArray(),
   }
+}
+
+export interface ShownPlan {
+  plan: Plan
+  /** Those it still has, in its order: not Archived and not deleted. */
+  routines: Routine[]
+  /** `undefined` without one. */
+  running: CycleState | undefined
+}
+
+/** `undefined` while loading, `null` when the Plan is not there or is Archived. */
+export function usePlan(id: string): ShownPlan | null | undefined {
+  return useLiveQuery(async () => {
+    const plan = await db.plans.get(id)
+    const records = await readCycleRecords()
+    if (!plan || plan.archived || !isPlanThere(plan, records.routines)) return null
+    return {
+      plan,
+      routines: planRoutines(plan, records.routines),
+      running: runningCycle(plan, records),
+    }
+  }, [id])
+}
+
+/**
+ * Every Plan, also an Archived or deleted one: its Sessions keep its name. `undefined` while
+ * loading.
+ */
+export function usePlansById(): Map<string, Plan> | undefined {
+  return useLiveQuery(async () => {
+    const all = await db.plans.toArray()
+    return new Map(all.map((plan) => [plan.id, plan]))
+  })
+}
+
+/**
+ * The Plans that Home shows, and which Routines are in a Plan. Worked out as of opening Home or
+ * coming back to the app. `undefined` while loading.
+ */
+export function useHomePlans(): { plans: HomePlan[]; inPlan: Set<string> } | undefined {
+  const records = useLiveQuery(async () => ({
+    plans: await db.plans.toArray(),
+    ...(await readCycleRecords()),
+  }))
+  const now = useTimeOfVisit()
+  return (
+    records && {
+      plans: homePlans(records.plans, records, now),
+      inPlan: routineIdsOfPlans(records.plans),
+    }
+  )
 }
 
 /** The live Plan that has the Routine. */

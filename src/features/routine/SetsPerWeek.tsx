@@ -1,15 +1,8 @@
 import { clsx } from 'clsx'
 import { Feather, Minus, Plus } from 'lucide-react'
-import { isDeloadWeek, setsOfWeek, withSetsOfWeek, type PlannedSets } from '../../data/plans.ts'
-import type { Range } from '../../data/routines.ts'
+import { isDeloadWeek, setsOfWeek, stepSetsOfWeek, type PlannedSets } from '../../data/plans.ts'
 import { describeRange } from '../../domain-ui/dose.ts'
 import { IconButton } from '../../ui/Button.tsx'
-
-/** One more or one fewer at both ends, never below 1. */
-const moved = ({ min, max }: Range, by: 1 | -1) => ({
-  min: Math.max(1, min + by),
-  max: Math.max(1, max + by),
-})
 
 /** The number of Sets of each week of a Plan, side by side. The last one is the Deload week. */
 export function SetsPerWeek({
@@ -31,7 +24,7 @@ export function SetsPerWeek({
           const week = at + 1
           const deload = isDeloadWeek(week, weeks)
           const sets = setsOfWeek(planned, week, deload)
-          const change = (by: 1 | -1) => onChange(withSetsOfWeek(planned, week, moved(sets, by)))
+          const change = (by: 1 | -1) => onChange(stepSetsOfWeek(planned, week, weeks, by))
           return (
             <div
               key={week}
@@ -63,9 +56,8 @@ export function SetsPerWeek({
                 name={`Fewer sets in week ${week}`}
                 Icon={Minus}
                 className="min-w-11!"
-                aria-disabled={sets.max === 1}
-                // At 1 it stays, and writes nothing.
-                onClick={() => sets.max > 1 && change(-1)}
+                aria-disabled={sets.min === 1}
+                onClick={() => change(-1)}
               />
             </div>
           )

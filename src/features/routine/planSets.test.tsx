@@ -125,6 +125,17 @@ describe('the editor of a Routine of a Plan', () => {
     expect((await stored(routineId)).at(-1)).not.toHaveProperty('laterSets')
   })
 
+  it('changes only week 1 on plus there, also for weeks that follow it', async () => {
+    const { plan } = await addPlan()
+    const { user } = await openEditor(plan.id)
+    await addNewExercise(user, 'Curl', 'Reps')
+    const sheet = await openSheet(user, 'Curl')
+
+    await user.click(sheet.getByRole('button', { name: 'More sets in week 1' }))
+
+    expect(weeks(sheet)).toEqual([4, 3, 3, 3, 3, 1])
+  })
+
   it('changes both ends of Sets that are a range', async () => {
     const { plan } = await addPlan()
     await storeOnPrescriptions({ sets: { min: 2, max: 3 } })

@@ -2,7 +2,8 @@ import { clsx } from 'clsx'
 import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { startFromRoutine } from '../../data/cycles.ts'
+import { startCycle, startFromRoutine, useHomePlans } from '../../data/cycles.ts'
+import { useExercises } from '../../data/exercises.ts'
 import { useExportFile } from '../../data/exportFile.ts'
 import { useRoutines, type Routine } from '../../data/routines.ts'
 import { startEmptySession, useSessions, type Session } from '../../data/sessions.ts'
@@ -13,11 +14,12 @@ import { HologramLink } from '../../ui/HologramLink.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
-import { Screen } from '../../domain-ui/Screen.tsx'
+import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
 import { ArchivedGroup } from '../../domain-ui/ArchivedGroup.tsx'
 import { HomeCard } from './HomeCard.tsx'
 import { AddedMessage } from './AddedMessage.tsx'
+import { PlanGroup } from './PlanGroup.tsx'
 import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
 import { sessionDate } from '../../domain-ui/describeSession.ts'
 import { useTodaysSession } from '../../domain-ui/useTodaysSession.ts'
@@ -31,7 +33,14 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const navigate = useNavigate()
   const routines = useRoutines()
   const sessions = useSessions()
-  const current = routines?.filter((routine) => !routine.archived) ?? []
+  const planned = useHomePlans()
+  const exercises = useExercises()
+  // Both waited for, so that no Routine of a Plan is first listed among the others, and no Plan
+  // comes in above them later.
+  const loaded = planned && exercises
+  const current =
+    (loaded && routines?.filter((each) => !each.archived && !planned.inPlan.has(each.id))) || []
+  const plans = loaded ? planned.plans : []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
   const { lastExport, saveExport } = useExportFile()
@@ -52,7 +61,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const start = (routine: Routine) => open(() => startFromRoutine(routine))
 
   // Unseen until what is above them is known, or they would move as they are tapped.
-  const hiddenWhileLoading = !(routines && sessions) && 'invisible'
+  const hiddenWhileLoading = !(routines && sessions && loaded) && 'invisible'
   // At the end of a phone's screen, and beside the Routines from 1024 px.
   const actions = (
     <>
@@ -98,8 +107,28 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       }
     >
       {error && <Alert>{error}</Alert>}
+      {plans.map((each) => (
+        <PlanGroup
+          key={each.plan.id}
+          {...each}
+          exercises={exercises!}
+          onStart={(routine) => void start(routine)}
+          onStartCycle={() =>
+            void save(async () => {
+              await startCycle(each.plan.id)
+            })
+          }
+        />
+      ))}
+      {plans.length > 0 && current.length > 0 && (
+        <Subheading className="text-lg font-bold">Other routines</Subheading>
+      )}
       {current.length > 0 && (
-        <ul data-motion-list aria-label="Routines" className="flex flex-col gap-3">
+        <ul
+          data-motion-list
+          aria-label={plans.length > 0 ? 'Other routines' : 'Routines'}
+          className="flex flex-col gap-3"
+        >
           {current.map((routine) => (
             <RoutineRow
               key={routine.id}
@@ -174,7 +203,10 @@ function Continue() {
       data-routine-colour={session.colour}
       className="flex items-center justify-between gap-2 p-2 pl-4"
     >
-      <span className="font-bold break-words">{session.name}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="font-bold break-words">{session.name}</span>
+        {session.plan && <span className="text-sm break-words">{session.plan}</span>}
+      </span>
       <IconLink
         to={paths.session(session.id)}
         name="Continue"
