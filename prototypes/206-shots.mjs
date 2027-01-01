@@ -35,7 +35,26 @@ const pick = async (page, name) => {
   await page.waitForTimeout(600)
   await page.getByRole('radio', { name }).first().check({ force: true })
 }
+/** Where the page is, after it has scrolled by itself. */
+const settled = async (page) => {
+  await page.waitForTimeout(1500)
+  return page.evaluate(() => Math.round(document.scrollingElement.scrollTop))
+}
 const flow = {
+  D: async (page, shot) => {
+    await shot('1-first', false)
+    await button(page, 'No')
+    const first = await settled(page)
+    await shot('2-second', false)
+    await button(page, 'Forward, not to the floor')
+    const second = await settled(page)
+    await shot('3-end', false)
+    await shot('4-all')
+    console.log('scrolled to', first, 'and', second)
+    if (!(first > 100 && second > first)) throw new Error('it did not scroll along')
+    await button(page, 'Save my plan')
+    await page.getByRole('heading', { level: 1, name: 'Pancake' }).waitFor()
+  },
   A: async (page, shot) => {
     await shot('1-empty')
     await pick(page, /^No$/)
@@ -100,5 +119,20 @@ await Promise.all([
   run('A-again', 'A', 'again', again),
   run('A-wide', 'A', 'new', flow.A, { ...wide, colorScheme: 'dark' }),
   run('C-wide', 'C', 'new', flow.C, wide),
+])
+const small = { viewport: { width: 360, height: 640 }, reducedMotion: 'reduce' }
+const measured = async (page, shot) => {
+  await button(page, 'Yes')
+  await settled(page)
+  await shot('1-filled-in', false)
+  await button(page, 'That’s right, go on')
+  await settled(page)
+  await shot('2-end', false)
+}
+await Promise.all([
+  run('D', 'D', 'new', flow.D),
+  run('D-wide', 'D', 'new', flow.D, { ...wide, colorScheme: 'dark' }),
+  run('D-small', 'D', 'new', flow.D, small),
+  run('D-measured', 'D', 'measured', measured),
 ])
 await browser.close()

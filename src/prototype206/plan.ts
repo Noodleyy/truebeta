@@ -151,6 +151,7 @@ export const already: Record<string, 'yours' | 'archived'> = {
 }
 
 export const variants = {
+  D: 'Scrolls along',
   A: 'One flowchart',
   B: 'Step by step',
   C: 'Questions, then the plan',
@@ -166,7 +167,7 @@ export type Situation = keyof typeof situations
 const asked = new URLSearchParams(location.search)
 const pick = <T extends string>(from: object, name: string, otherwise: T) =>
   Object.keys(from).includes(asked.get(name) ?? '') ? (asked.get(name) as T) : otherwise
-export const variant: Variant = pick<Variant>(variants, 'v', 'A')
+export const variant: Variant = pick<Variant>(variants, 'v', 'D')
 export const situation: Situation = pick<Situation>(situations, 's', 'new')
 export const link = (path: string, step?: number) =>
   `${path}?${new URLSearchParams({ v: variant, s: situation, ...(step && { step: `${step}` }) })}`

@@ -1,6 +1,6 @@
-// PROTOTYPE for ticket 206, throwaway. Three ways to make the plan, all with the flowchart that the
+// PROTOTYPE for ticket 206, throwaway. Four ways to make the plan, all with the flowchart that the
 // owner liked: A one flowchart that is the plan, B a part on each screen, C the questions and then
-// the list. `?v=` chooses, the bar at the top switches.
+// the list, D the flowchart that scrolls along. `?v=` chooses, the bar at the top switches.
 import { clsx } from 'clsx'
 import { ArrowRight, Check, ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -14,6 +14,7 @@ import { useDesktop } from '../ui/useDesktop.ts'
 import { Ask, Line, Outcome } from './Chart.tsx'
 import { CalfTest, Choices } from './ChoosePart.tsx'
 import { SavePart } from './Finish.tsx'
+import { Guided } from './Guided.tsx'
 import {
   choose,
   link,
@@ -27,12 +28,13 @@ import {
 import { questions } from './questions.ts'
 
 const title = 'Your pancake plan'
-const Hint = () => {
+export const Hint = () => {
   const { hint } = useMaking()
   return hint ? <p className="px-4 pt-2 text-sm text-muted">{hint}</p> : null
 }
 
 export function MakePlan() {
+  if (variant === 'D') return <Guided />
   return variant === 'A' ? <OneChart /> : variant === 'B' ? <StepByStep /> : <QuestionsFirst />
 }
 
@@ -64,7 +66,7 @@ function OneChart() {
     </Screen>
   )
 }
-function LoosenSwitch() {
+export function LoosenSwitch() {
   const { plan } = useMaking()
   const on = plan.loosen?.id !== 'none'
   return (
