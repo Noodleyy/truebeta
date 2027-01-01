@@ -50,3 +50,10 @@ export function describeOffer(
     back: `Back to ${describeWeight(from)}`,
   }
 }
+
+/** What comes next time, such as "Tuck → Advanced tuck" or "Time to make it harder". */
+export function describeNext({ to }: ProgressHint, on: DoneOn, { ladder }: Exercise) {
+  if (!to) return 'Time to make it harder'
+  if ('step' in to) return `${ladder?.find((step) => step.id === on.step)?.name} → ${to.step.name}`
+  return `${describeWeight(on.addedWeight ?? 0)} → ${describeWeight(to.addedWeight)}`
+}

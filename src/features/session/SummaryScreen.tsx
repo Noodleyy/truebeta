@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { usePlansById } from '../../data/cycles.ts'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
-import { useRoutinesById } from '../../data/routines.ts'
+import { useRoutinesById, type Routine } from '../../data/routines.ts'
 import {
   deleteSession,
   isFilled,
@@ -12,6 +12,7 @@ import {
   setSessionNote,
   setSessionStart,
   useSession,
+  useSessions,
   type LoggedSet,
   type Session,
   type SessionExercise,
@@ -39,6 +40,7 @@ import {
 } from '../../domain-ui/describeSession.ts'
 import { describeRpe } from './describeRpe.ts'
 import { FallingHolds } from './FallingHolds.tsx'
+import { NextTime } from './NextTime.tsx'
 import type { Finished, FromSummary } from './position.ts'
 import './stickyActions.css'
 import { Card } from '../../ui/Card.tsx'
@@ -49,6 +51,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const exercises = useExercises()
   const routines = useRoutinesById()
   const plans = usePlansById()
+  const sessions = useSessions()
   const finished = !!session && isKept(session)
   useEffect(() => {
     if (finished) rememberFinishedSession()
@@ -56,7 +59,7 @@ export function SummaryScreen({ id }: { id: string }) {
   // Its screen is on the way out: it must not send the athlete Home first.
   const [deleting, setDeleting] = useState(false)
   if (session === null) return deleting ? null : <Navigate to={paths.home()} replace />
-  if (!session || !exercises || !routines || !plans) return null
+  if (!session || !exercises || !routines || !plans || !sessions) return null
   return (
     <Summary
       key={session.id}
@@ -64,6 +67,8 @@ export function SummaryScreen({ id }: { id: string }) {
       exercises={exercises}
       name={sessionName(session, routines)}
       plan={sessionPlanLine(session, plans)}
+      sessions={sessions}
+      routine={sessionRoutine(session, routines)}
       colour={sessionRoutine(session, routines)?.colour}
       onDeleting={setDeleting}
     />
@@ -99,6 +104,8 @@ function Summary({
   exercises,
   name,
   plan,
+  sessions,
+  routine,
   colour,
   onDeleting,
 }: {
@@ -107,6 +114,9 @@ function Summary({
   name: string
   /** The Plan and week, if it has a Plan. */
   plan: string | undefined
+  /** All of them, and its Routine: for what comes next time. */
+  sessions: Session[]
+  routine: Routine | undefined
   colour: RoutineColour | undefined
   onDeleting: (deleting: boolean) => void
 }) {
@@ -224,6 +234,10 @@ function Summary({
           <Subheading className="text-muted">Not logged</Subheading>
           {list('Not logged', notLogged)}
         </>
+      )}
+      {/* Only right after finishing: from History it is not about the next time. */}
+      {finished && (
+        <NextTime session={session} sessions={sessions} exercises={exercises} routine={routine} />
       )}
       <TextArea
         label="Note"

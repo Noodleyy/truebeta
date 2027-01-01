@@ -25,6 +25,7 @@ import {
 } from '../../data/appearance.ts'
 import { useExportFile } from '../../data/exportFile.ts'
 import { formatDay } from '../../data/formatDay.ts'
+import { useProgressHintsSwitch } from '../../data/progressHintsSwitch.ts'
 import { useStorageProtection } from '../../data/storage.ts'
 import { useTimerSignals } from '../../data/timerSignals.ts'
 import { paths } from '../../domain-ui/routes.ts'
@@ -74,6 +75,7 @@ export function SettingsScreen({ installSetting }: { installSetting: ReactNode }
       </Card>
       <Appearance />
       <TimerSignals />
+      <ProgressHints />
       {!desktop && version}
     </Screen>
   )
@@ -138,6 +140,19 @@ function TimerSignals() {
       className={cardClass()}
       label="Timer signals"
       explanation="A sound when a rest or hold is over. Also vibrates in some browsers."
+      checked={on}
+      onChange={setOn}
+    />
+  )
+}
+
+function ProgressHints() {
+  const [on, setOn] = useProgressHintsSwitch()
+  return (
+    <Switch
+      className={cardClass()}
+      label="Progress hints"
+      explanation="Says when it is time to go up, or to go a bit easier. You always choose yourself."
       checked={on}
       onChange={setOn}
     />

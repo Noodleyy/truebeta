@@ -1,68 +1,9 @@
 import { screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { addStep, createExercise } from '../../data/exercises.ts'
-import { createRoutine } from '../../data/routines.ts'
-import { deleteSession, setSessionNote, startSession, type Session } from '../../data/sessions.ts'
+import { describe, expect, it } from 'vitest'
+import { deleteSession, setSessionNote } from '../../data/sessions.ts'
 import { renderApp } from '../../test/renderApp.tsx'
-import { storedSessions, storeSessions } from '../../test/storedSessions.ts'
-import { storedData } from '../../test/storedData.ts'
-
-const record = (id: string, time: number) => ({
-  id,
-  createdAt: time,
-  updatedAt: time,
-  deletedAt: null,
-})
-const day = (of: number) => new Date(2026, 2, of, 12).getTime()
-
-/**
- * "Pull day" with a Front lever row on Tuck and Advanced tuck, done twice with these reps, and a
- * Session of it started now, on 10 March.
- */
-async function aRow({
-  reps = [12, 11],
-  addedWeight,
-  choice,
-}: { reps?: number[]; addedWeight?: number; choice?: 'off' } = {}) {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(day(10))
-  const { id } = await createExercise({ name: 'Front lever row', measureType: 'reps' })
-  await addStep(id, 'Tuck')
-  await addStep(id, 'Advanced tuck')
-  const { exercises } = await storedData()
-  const tuck = exercises[0]!.ladder![0]!.id
-  const prescription = {
-    id: 'p',
-    exerciseId: id,
-    sets: { min: 2, max: 2 },
-    amount: { min: 8, max: 12 },
-  }
-  const routine = await createRoutine({
-    name: 'Pull day',
-    icon: 'power',
-    colour: 2,
-    prescriptions: [{ ...prescription, ...(choice && { progressHint: choice }) }],
-  })
-  const past = (of: number): Session => ({
-    ...record(`s${of}`, day(of)),
-    startedAt: day(of),
-    note: '',
-    routineId: routine.id,
-    prescriptions: [prescription],
-    exercises: [
-      {
-        id: `e${of}`,
-        exerciseId: id,
-        prescriptionId: 'p',
-        step: tuck,
-        ...(addedWeight !== undefined && { addedWeight }),
-        sets: reps.map((value) => ({ measureType: 'reps' as const, value })),
-      },
-    ],
-  })
-  await storeSessions([past(3), past(6)])
-  return startSession(routine)
-}
+import { storedSessions } from '../../test/storedSessions.ts'
+import { aRow } from '../../test/aRow.ts'
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name })
 const absent = (name: string | RegExp) => screen.queryByRole('button', { name })
