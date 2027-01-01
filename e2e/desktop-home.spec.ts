@@ -48,7 +48,8 @@ test('the week and the actions, with their words, stand in 20rem beside the Rout
   await expect(newRoutine.getByText('New routine')).toBeVisible()
   await expect(emptySession).toHaveText('Start empty session')
 
-  await page.getByRole('button', { name: 'Start Pull day' }).focus()
+  // The last in the column of the Routines.
+  await page.getByRole('link', { name: /^Front lever skill/ }).focus()
   await page.keyboard.press('Tab')
   await expect(newRoutine).toBeFocused()
   await page.keyboard.press('Tab')

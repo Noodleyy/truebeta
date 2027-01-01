@@ -74,7 +74,11 @@ const copyStep = ({ name }: ProgressionStep): ProgressionStep => ({ id: crypto.r
  * The ladder with each planned step that it lacks, by name: right after the nearest easier step of
  * the sender's that it has, otherwise right before the nearest harder one, otherwise at the end.
  */
-function withPlanned(own: ProgressionStep[], theirs: ProgressionStep[], planned: Set<string>) {
+export function withPlanned(
+  own: ProgressionStep[],
+  theirs: ProgressionStep[],
+  planned: Set<string>,
+) {
   const ladder = [...own]
   const added: string[] = []
   const placeOf = (steps: ProgressionStep[]) =>

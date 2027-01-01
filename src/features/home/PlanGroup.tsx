@@ -6,6 +6,7 @@ import type { HomePlan } from '../../data/cycleRules.ts'
 import type { Exercise } from '../../data/exercises.ts'
 import { setsOfWeek } from '../../data/plans.ts'
 import type { Routine } from '../../data/routines.ts'
+import { describeWeek } from '../../domain-ui/describeWeek.ts'
 import { describeDose } from '../../domain-ui/dose.ts'
 import { RoutineBadge } from '../../domain-ui/RoutineBadge.tsx'
 import { paths } from '../../domain-ui/routes.ts'
@@ -51,8 +52,7 @@ export function PlanGroup({
             <span className="break-words">{plan.name}</span>{' '}
             {running && (
               <span className="text-base font-normal text-muted">
-                Week {running.week} of {plan.weeks}
-                {running.deload && ' · Deload'}
+                {describeWeek(running.week, plan.weeks)}
               </span>
             )}
           </span>

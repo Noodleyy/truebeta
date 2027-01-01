@@ -3,6 +3,7 @@ import { clsx } from 'clsx'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { putAway, useUsedIds } from '../../data/archive.ts'
+import type { RoutinePlan } from '../../data/cycles.ts'
 import type { Exercise } from '../../data/exercises.ts'
 import {
   createRoutine,
@@ -11,6 +12,7 @@ import {
   type Routine,
 } from '../../data/routines.ts'
 import { move } from '../../data/move.ts'
+import { isDeloadWeek, setsOfWeek } from '../../data/plans.ts'
 import { defaultRoutineIcon, type RoutineColour, type RoutineIcon } from '../../data/routineLook.ts'
 import { plannedStepIds } from '../../data/ladder.ts'
 import { paths } from '../../domain-ui/routes.ts'
@@ -44,12 +46,15 @@ export function RoutineEditor({
   routine,
   initialColour,
   exercises,
+  plan,
   onLeaving,
 }: {
   routine?: Routine
   /** Its own, or the one the app picked for a new Routine. */
   initialColour: RoutineColour
   exercises: Exercise[]
+  /** Of a Routine of a Plan. */
+  plan?: RoutinePlan | undefined
   /** Called before the Routine is archived or deleted. */
   onLeaving?: () => void
 }) {
@@ -77,10 +82,17 @@ export function RoutineEditor({
   const exerciseOf = (id: string | undefined) =>
     exercises.find((each) => each.id === id) ?? (swappedIn?.id === id ? swappedIn : undefined)
 
+  // The week whose Sets the rows show.
+  const week = plan?.currentWeek ?? 1
+  const shown = (prescription: Prescription) =>
+    plan
+      ? { ...prescription, sets: setsOfWeek(prescription, week, isDeloadWeek(week, plan.weeks)) }
+      : prescription
+
   const rows = prescriptions.flatMap((prescription) => {
     const exercise = exerciseOf(prescription.exerciseId)
     if (!exercise) return []
-    const dose = describeDose(prescription, exercise)
+    const dose = describeDose(shown(prescription), exercise)
     return [{ id: prescription.id, name: exercise.name, dose }]
   })
   // From 1024 px the panel always shows something: unless chosen, the first Exercise.
@@ -163,7 +175,11 @@ export function RoutineEditor({
     const swapped = { ...prescription, exerciseId: to.id }
     delete swapped.addedWeight
     delete swapped.step
-    if (to.measureType !== from.measureType) swapped.amount = defaultAmountOf(to)
+    if (to.measureType !== from.measureType) {
+      swapped.amount = defaultAmountOf(to)
+      // A category is for one Measure type.
+      delete swapped.category
+    }
     setSwappedIn(to)
     change(swapped)
   }
@@ -279,6 +295,7 @@ export function RoutineEditor({
             // It starts from the Prescription and the Exercise it is given.
             key={`${openPrescription.id} ${openExercise.id}`}
             prescription={openPrescription}
+            plan={plan}
             fallbackFocus={addButton}
             exercise={openExercise}
             draftStepIds={new Set(plannedStepIds(prescriptions, openExercise.id))}
@@ -323,6 +340,7 @@ export function RoutineEditor({
             <ShareCard
               routine={routine}
               exercises={exercises}
+              ofPlan={plan !== undefined}
               unsaved={unsaved}
               // It stays in the editor.
               onSave={saveDraft}
@@ -336,6 +354,12 @@ export function RoutineEditor({
     >
       {/* Only while a new Routine is still empty. */}
       {!routine && prescriptions.length === 0 && <PasteShared />}
+      {plan && (
+        <p className="flex flex-col">
+          <span className="font-bold break-words">{plan.name}</span>
+          <span className="text-muted">Shown with the sets of week {week}</span>
+        </p>
+      )}
       <div className="flex items-end gap-2">
         <RoutineBadgeButton
           ref={lookButton}

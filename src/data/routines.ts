@@ -3,6 +3,7 @@ import { db } from './db.ts'
 import type { Exercise } from './exercises.ts'
 import { stepEnds } from './ladder.ts'
 import { isLive } from './live.ts'
+import { stepSetsOfWeek } from './plans.ts'
 import { addRecord, changeRecord, type StoredRecord } from './records.ts'
 import type { RoutineColour, RoutineIcon } from './routineLook.ts'
 
@@ -128,5 +129,20 @@ export async function updateRoutine(id: string, fields: RoutineFields): Promise<
   await changeRecord(db.routines, id, ({ prescriptions }) => ({
     ...fields,
     prescriptions: stampChoices(fields.prescriptions, prescriptions, exercises),
+  }))
+}
+
+/** One more or one less Set in one week, stored at once. See `stepSetsOfWeek`. */
+export function changeSetsOfWeek(
+  routineId: string,
+  prescriptionId: string,
+  week: number,
+  weeks: number,
+  by: 1 | -1,
+): Promise<void> {
+  return changeRecord(db.routines, routineId, ({ prescriptions }) => ({
+    prescriptions: prescriptions.map((each) =>
+      each.id === prescriptionId ? stepSetsOfWeek(each, week, weeks, by) : each,
+    ),
   }))
 }

@@ -19,7 +19,7 @@ export interface PlanExercise {
 }
 
 /** A place in the Routines that the athlete chooses one Exercise for. */
-interface Category {
+export interface Category {
   /** Stored in every Prescription it fills, and the same in every plan. */
   id: string
   name: string
