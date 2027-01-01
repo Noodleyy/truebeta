@@ -9,6 +9,7 @@ import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
 import { describeValues } from '../../domain-ui/measureTypes.ts'
 import { TrendLine } from './TrendLine.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { PancakeProgress } from '../../prototype202/HomeCards.tsx'
 
 export function ProgressScreen({
   markedId,
@@ -30,6 +31,8 @@ export function ProgressScreen({
   return (
     <Screen title="Progress">
       <PutAwayMessage />
+      {/* PROTOTYPE for ticket 202, on this branch only. */}
+      <PancakeProgress />
       {progress?.length === 0 && (
         <EmptyHint
           picture={

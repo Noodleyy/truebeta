@@ -14,8 +14,10 @@ import { AboutScreen } from '../features/settings/AboutScreen.tsx'
 import { SettingsScreen } from '../features/settings/SettingsScreen.tsx'
 import { StretchesScreen } from '../prototype208/StretchesScreen.tsx'
 import { MakePlan } from '../prototype206/MakePlan.tsx'
-import { PancakePage } from '../prototype206/PancakePage.tsx'
-import { PrototypeBar } from '../prototype206/PrototypeBar.tsx'
+import { MeasureForm } from '../prototype202/MeasureForm.tsx'
+import { CompareScreen, MeasurementScreen } from '../prototype202/MeasurementScreen.tsx'
+import { PancakePage } from '../prototype202/PancakePage.tsx'
+import { PrototypeBar } from '../prototype202/PrototypeBar.tsx'
 import { AppShell } from './AppShell.tsx'
 import { HistoryRoute } from './HistoryRoute.tsx'
 import { ProgressRoute } from './ProgressRoute.tsx'
@@ -56,8 +58,12 @@ function createAppRouter() {
         { path: paths.about(), element: <AboutScreen /> },
         { path: paths.shared(), element: <SharedScreen installSteps={<IosInstallSteps />} /> },
         { path: paths.builtInPlan(':id'), element: <BuiltInPlanScreen /> },
-        // PROTOTYPE for tickets 206 and 208, on this branch only.
+        // PROTOTYPE for tickets 202, 206 and 208, on this branch only.
         { path: '/pancake', element: <PancakePage /> },
+        { path: '/pancake/measure', element: <MeasureForm /> },
+        { path: '/pancake/measure/:id', element: <MeasureForm /> },
+        { path: '/pancake/measurements/:id', element: <MeasurementScreen /> },
+        { path: '/pancake/compare', element: <CompareScreen /> },
         { path: '/pancake/plan', element: <MakePlan /> },
         { path: '/pancake/stretches', element: <StretchesScreen /> },
         { path: '*', element: <Navigate to={paths.home()} replace /> },

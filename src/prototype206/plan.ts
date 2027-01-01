@@ -157,20 +157,9 @@ export const variants = {
   C: 'Questions, then the plan',
 } as const
 export type Variant = keyof typeof variants
-export const situations = {
-  new: 'First time',
-  measured: 'First time, measured',
-  again: 'Making it again',
-} as const
-export type Situation = keyof typeof situations
-
-const asked = new URLSearchParams(location.search)
-const pick = <T extends string>(from: object, name: string, otherwise: T) =>
-  Object.keys(from).includes(asked.get(name) ?? '') ? (asked.get(name) as T) : otherwise
-export const variant: Variant = pick<Variant>(variants, 'v', 'D')
-export const situation: Situation = pick<Situation>(situations, 's', 'new')
-export const link = (path: string, step?: number) =>
-  `${path}?${new URLSearchParams({ v: variant, s: situation, ...(step && { step: `${step}` }) })}`
+/** Ticket 202 uses only the version that was chosen. */
+export const variant = 'D' as Variant
+export const link = (path: string, step?: number) => (step ? `${path}?step=${step}` : path)
 
 /** What fills a part: the id of a stretch, or "none" when it is left out. */
 export interface Slot {
@@ -188,26 +177,11 @@ interface State {
   /** What the page says was just done, and how it was before. */
   done: { message: string; before: Plan | undefined } | undefined
 }
-const measured = situation !== 'new'
-const fresh = { answers: measured ? { pancake: 'head' } : {}, picks: {} }
-export const measurement = measured
-  ? 'Filled in from your measurement of 28 December. You can change it.'
-  : undefined
+/** The answer that the latest measurement gives, and what is said about it. */
+let filledIn: string | undefined
+export let measurement: string | undefined
 
-let state: State = {
-  ...fresh,
-  saved:
-    situation === 'again'
-      ? {
-          loosen: { id: 'none' },
-          legs: { id: 'tailor' },
-          main: { id: 'good-morning', step: 'On the floor' },
-          finish: { id: 'hang' },
-        }
-      : undefined,
-  extra: situation === 'again' ? ['Hollow body hold'] : [],
-  done: undefined,
-}
+let state: State = { answers: {}, picks: {}, saved: undefined, extra: [], done: undefined }
 const listeners = new Set<() => void>()
 const set = (change: Partial<State>) => {
   state = { ...state, ...change }
@@ -291,10 +265,9 @@ export function useMaking() {
 export function save(plan: Plan) {
   const before = state.saved
   set({
-    ...fresh,
-    answers: {},
+    answers: filledIn ? { pancake: filledIn } : {},
+    picks: {},
     saved: plan,
-    extra: [],
     done: before && { message: 'Your plan is replaced.', before },
   })
 }
@@ -309,3 +282,19 @@ export function swap(part: PartId, slot: Slot, before: Plan) {
 export const undo = () => set({ saved: state.done?.before, done: undefined })
 
 export const optionsFor = (part: PartId) => options.filter((each) => each.part === part)
+
+/** For ticket 202: a situation to start from. */
+export const reset = (saved: Plan | undefined, extra: string[]) =>
+  set({ answers: filledIn ? { pancake: filledIn } : {}, picks: {}, saved, extra, done: undefined })
+export const forget = () => set({ done: undefined })
+export const savedPlan = () => state.saved
+export function fillIn(answer: string | undefined, text: string | undefined) {
+  filledIn = answer
+  measurement = text
+  const answers = { ...state.answers }
+  delete answers.pancake
+  set({ answers: answer ? { ...answers, pancake: answer } : answers })
+}
+/** Both parts of a suggestion at once (ticket 201). */
+export const change = (slots: Plan, message: string) =>
+  set({ saved: { ...state.saved, ...slots }, done: { message, before: state.saved } })

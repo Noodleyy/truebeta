@@ -35,6 +35,7 @@ import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { WeekRow } from './WeekRow.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { PancakeHome } from '../../prototype202/HomeCards.tsx'
 
 export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const navigate = useNavigate()
@@ -146,6 +147,8 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
           }
         />
       ))}
+      {/* PROTOTYPE for ticket 202, on this branch only. */}
+      {loaded && <PancakeHome place="plans" />}
       {plans.length > 0 && current.length > 0 && (
         <Subheading className="text-lg font-bold">Other routines</Subheading>
       )}
@@ -168,6 +171,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       )}
       {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
       {loaded && plansToOffer && <TrainingPlans plans={plansToOffer} />}
+      {loaded && plansToOffer && <PancakeHome place="bottom" />}
       {(noRoutines || pickedBackup) && (
         <div className="flex flex-col items-center gap-2">
           <OpenBackup saveExport={saveExport} onPick={() => setPickedBackup(true)} />
