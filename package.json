@@ -38,7 +38,8 @@
   },
   "knip": {
     "ignore": [
-      "public/appearance.js"
+      "public/appearance.js",
+      "prototypes/**"
     ],
     "ignoreDependencies": [
       "@azure/static-web-apps-cli"
