@@ -1,8 +1,8 @@
-/* global process, console, document, Buffer, scrollTo, getComputedStyle */
+/* global process, console, document, Buffer, scrollTo, getComputedStyle, localStorage */
 // PROTOTYPE for ticket 194, throwaway. Aims at the dots of the drawings and compares the angle.
 // node prototypes/194/check.mjs <base url> <folder for pictures>
 import { chromium } from '@playwright/test'
-const [base, out, only] = process.argv.slice(2)
+const [base, out, only, palette = 'sunset', mode = 'light'] = process.argv.slice(2)
 const drawings = [
   ['Half way, facing right', 37, 1, 0],
   ['Leaning back, facing left', 101, -1, 0],
@@ -39,6 +39,12 @@ async function open(variant, floor, size) {
   })
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
+  await page.addInitScript(
+    (each) => {
+      for (const [k, v] of Object.entries(each)) localStorage.setItem(k, v)
+    },
+    { palette, mode },
+  )
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
   page.on('pageerror', (e) => problems.push(String(e)))
   await page.goto(`${base}/pancake/measure?variant=${variant}&floor=${floor}`)
@@ -152,7 +158,7 @@ async function measure(page, variant, floor, [name, angle, facing, slant], shot)
       .locator('path')
       .evaluateAll((all) => [...new Set(all.map((e) => getComputedStyle(e).stroke))])
     console.log(shot, 'colours', seen.join(' | '))
-    await stage.screenshot({ path: `${out}/${shot}-lines.png` })
+    await stage.screenshot({ path: `${out}/${palette}-${shot}-lines.png` })
   }
   const got = await page.getByLabel('Angle in degrees').inputValue()
   return Number(got)

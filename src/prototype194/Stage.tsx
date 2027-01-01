@@ -356,7 +356,8 @@ export function StageA(props: StageProps) {
         })}
         {lensView && s && (
           <div
-            className={`pointer-events-none absolute top-2 overflow-hidden rounded-full border-4 border-accent bg-fill ${s.x > width / 2 ? 'left-2' : 'right-2'}`}
+            className={`pointer-events-none absolute top-2 overflow-hidden rounded-full border-4 border-(--ink) bg-fill outline-2 outline-(--edge) ${s.x > width / 2 ? 'left-2' : 'right-2'}`}
+            style={inkOf(inks, closeUp!)}
           >
             <PhotoSvg url={url} ratio={ratio} view={lensView}>
               <g style={inkOf(inks, closeUp!)}>
@@ -437,8 +438,8 @@ export function StageB(props: StageProps) {
                 key={name}
                 type="button"
                 aria-label={where(name, point, ratio)}
-                className={`absolute grid size-12 -translate-1/2 cursor-grab touch-none place-items-center rounded-full border-2 border-on-accent bg-accent text-xs font-bold text-on-accent active:cursor-grabbing ${selected === name ? '' : 'opacity-80'}`}
-                style={{ left: grip.x, top: grip.y }}
+                className={`absolute grid size-12 -translate-1/2 cursor-grab touch-none place-items-center rounded-full border-3 border-(--edge) bg-(--ink) text-xs font-bold text-(--edge) active:cursor-grabbing ${selected === name ? 'outline-2 outline-(--ink)' : ''}`}
+                style={{ ...inkOf(inks, name), left: grip.x, top: grip.y }}
                 onFocus={() => onSelect(name)}
                 onPointerDown={(event) => {
                   const p = local(event)
@@ -788,8 +789,8 @@ export function StageD(props: StageProps) {
             key={name}
             type="button"
             aria-label={where(name, points[name]!, ratio)}
-            className={`absolute grid size-12 -translate-1/2 cursor-grab touch-none place-items-center rounded-full border-2 border-on-accent bg-accent text-xs font-bold text-on-accent active:cursor-grabbing ${selected === name ? '' : 'opacity-80'}`}
-            style={{ left: grip.x, top: grip.y }}
+            className={`absolute grid size-12 -translate-1/2 cursor-grab touch-none place-items-center rounded-full border-3 border-(--edge) bg-(--ink) text-xs font-bold text-(--edge) active:cursor-grabbing ${selected === name ? 'outline-2 outline-(--ink)' : ''}`}
+            style={{ ...inkOf(inks, name), left: grip.x, top: grip.y }}
             onFocus={() => onSelect(name)}
             onPointerDown={(event) => {
               const p = local(event)

@@ -2,6 +2,7 @@
 // PROTOTYPE for ticket 194, throwaway. Reads the photo under a line and picks the colour that stands out most.
 import { useRef } from 'react'
 import { WIDTH, type FloorMode, type Point, type Points } from './geometry.ts'
+import { usePalette } from '../data/appearance.ts'
 import { useOptions } from './options.ts'
 
 export interface Ink {
@@ -30,23 +31,48 @@ function toLab(red: number, green: number, blue: number): Lab {
     0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
   ]
 }
-const fromHex = (hex: string) =>
-  toLab(...([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as Lab))
+interface Choice extends Ink {
+  lab: Lab
+  hue: string
+}
+const white: Ink = { core: '#ffffff', edge: '#000000' }
 
-const dark = '#000000'
-const light = '#ffffff'
-const white: Ink = { core: '#ffffff', edge: dark }
-const inks = (
-  [
-    ['#ffe500', dark],
-    ['#00e5ff', dark],
-    ['#ff4fd8', dark],
-    ['#6dff3d', dark],
-    ['#ff8a00', dark],
-    ['#d1004b', light],
-    ['#3a1cff', light],
-  ] as const
-).map(([core, edge]) => ({ core, edge, lab: fromHex(core) }))
+/** The colours of the chosen Palette: of each the bright one, as in dark mode, and the deep one, as in light mode. */
+const known = new Map<string, { body: Choice[]; floor: Choice[] }>()
+function appColours(palette: string) {
+  const before = known.get(palette)
+  if (before) return before
+  // The page gets its Palette only after this render. The mode goes back before anything is painted:
+  // the build replaces `light-dark()`, so `color-scheme` on the probe alone does not switch it.
+  const page = document.documentElement.dataset
+  const mode = page.mode
+  page.palette = palette
+  const probe = document.createElement('span')
+  document.body.append(probe)
+  const read = (token: string, scheme: 'light' | 'dark') => {
+    page.mode = scheme
+    probe.style.color = `var(--color-${token})`
+    return getComputedStyle(probe).color
+  }
+  const choice = (hue: string, core: string, edge: string): Choice => {
+    const [r, g, b] = core.match(/[\d.]+/g)!.map(Number) as Lab
+    return { hue, core, edge, lab: toLab(r, g, b) }
+  }
+  const plum = read('text', 'light')
+  const paper = read('surface', 'light')
+  const found = {
+    body: ['trio-1', 'trio-2', 'trio-3'].flatMap((hue) => [
+      choice(hue, read(`${hue}-fill`, 'dark'), plum),
+      choice(hue, read(`${hue}-line`, 'light'), paper),
+    ]),
+    floor: [choice('quiet', paper, plum), choice('quiet', plum, paper)],
+  }
+  probe.remove()
+  if (mode) page.mode = mode
+  else delete page.mode
+  known.set(palette, found)
+  return found
+}
 
 export function readPixels(source: ImageBitmap | HTMLCanvasElement): Pixels {
   const width = 160
@@ -93,18 +119,16 @@ function score(lab: Lab, colours: Lab[]) {
   return all[Math.floor(all.length / 10)] ?? 0
 }
 
-function pick(colours: Lab[], now: Ink | undefined, taken?: Ink): Ink {
-  const takenLab = inks.find((each) => each.core === taken?.core)?.lab
-  const scored = inks
-    // The two lines have to differ from each other too.
-    .filter((each) => !takenLab || difference(each.lab, takenLab) > 0.28)
+function pick(choices: Choice[], colours: Lab[], now: Ink | undefined): Ink {
+  const scored = choices
     .map((each) => ({ each, value: score(each.lab, colours) }))
     .sort((a, b) => b.value - a.value)
-  const best = scored[0]
-  if (!best) return white
+  const best = scored[0]!
   const current = scored.find(({ each }) => each.core === now?.core)
-  // It stays until another is clearly better, or it would flicker during a drag.
-  return current && current.value * 1.25 > best.value ? current.each : best.each
+  if (!current) return best.each
+  // It stays until another is clearly better, or it would flicker during a drag. Another hue has to be better still.
+  const lead = best.each.hue === current.each.hue ? 1.25 : 1.6
+  return current.value * lead > best.value ? current.each : best.each
 }
 
 export interface Inks {
@@ -114,6 +138,7 @@ export interface Inks {
 export function useInks(pixels: Pixels, points: Points, floor: FloorMode, slant: number): Inks {
   'use no memo'
   const { ink } = useOptions()
+  const palette = usePalette()
   const last = useRef<Inks>(undefined)
   if (ink === 'white') return { body: white, floor: white }
   const { hip, shoulder, floorLeft, floorRight } = points
@@ -134,10 +159,10 @@ export function useInks(pixels: Pixels, points: Points, floor: FloorMode, slant:
     : []
   const placed = floor === 'line' && floorLeft && floorRight
   const ground = [...across, ...(placed ? under(pixels, floorLeft, floorRight) : [])]
-  const first = pick(body, last.current?.body)
+  const app = appColours(palette)
   last.current = {
-    body: first,
-    floor: pick(ground.length ? ground : body, last.current?.floor, first),
+    body: pick(app.body, body, last.current?.body),
+    floor: pick(app.floor, ground.length ? ground : body, last.current?.floor),
   }
   return last.current
 }

@@ -1,5 +1,6 @@
 /* eslint-disable */
 // PROTOTYPE for ticket 194, throwaway. Not part of the design.
+import { chooseMode, choosePalette, useMode, usePalette } from '../data/appearance.ts'
 import { useRef, useState, type ReactNode } from 'react'
 import { floors, readingsText, setOptions, useOptions, variants, type Variant } from './options.ts'
 import {
@@ -51,6 +52,8 @@ export function PrototypeBar() {
   'use no memo'
   const options = useOptions()
   const lines = useLog()
+  const palette = usePalette()
+  const mode = useMode()
   const answers = useAnswers()
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState('')
@@ -107,11 +110,30 @@ export function PrototypeBar() {
           <Choices
             name="The colour of the lines"
             choices={[
-              ['photo', 'Fits the photo'],
+              ['photo', 'App colours, by the photo'],
               ['white', 'White'],
             ]}
             value={options.ink}
             onChange={(ink) => setOptions({ ink: ink as 'photo' | 'white' })}
+          />
+          <Choices
+            name="Palette"
+            choices={[
+              ['sunset', 'Sunset'],
+              ['pastel', 'Pastel'],
+            ]}
+            value={palette}
+            onChange={(each) => choosePalette(each as 'sunset' | 'pastel')}
+          />
+          <Choices
+            name="Mode"
+            choices={[
+              ['system', 'System'],
+              ['light', 'Light'],
+              ['dark', 'Dark'],
+            ]}
+            value={mode}
+            onChange={(each) => chooseMode(each as 'system' | 'light' | 'dark')}
           />
           <Choices
             name="The number"
