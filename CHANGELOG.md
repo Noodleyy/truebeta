@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.7.0](https://github.com/Noodleyy/truebeta/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+
+### Features
+
+* a Progress hint while logging ([#178](https://github.com/Noodleyy/truebeta/issues/178)) ([8714ebc](https://github.com/Noodleyy/truebeta/commit/8714ebcee9041b2061c26b0a56010e4b942c4f1d))
+* advise what to do after a finished Cycle ([#184](https://github.com/Noodleyy/truebeta/issues/184)) ([58ef940](https://github.com/Noodleyy/truebeta/commit/58ef940e2afa9ddde3cf51c056a1f3b27d808189))
+* archive and delete a Plan ([#182](https://github.com/Noodleyy/truebeta/issues/182)) ([907e534](https://github.com/Noodleyy/truebeta/commit/907e53445cca14da87e7dd4bee1df572c0c1f3b8))
+* ask how to go on after a break ([#180](https://github.com/Noodleyy/truebeta/issues/180)) ([02b9b3c](https://github.com/Noodleyy/truebeta/commit/02b9b3ca321dc99356973b96773fee6e5e912a01))
+* earlier Cycles and what changed in each ([#181](https://github.com/Noodleyy/truebeta/issues/181)) ([cad9231](https://github.com/Noodleyy/truebeta/commit/cad92313711bfa09f78480010c01fcf2f3dffe67))
+* find a Built-in plan on Home and add it ([#179](https://github.com/Noodleyy/truebeta/issues/179)) ([8752bdb](https://github.com/Noodleyy/truebeta/commit/8752bdb7d7284905b73565301fb53a7a34207d02))
+* follow a Plan on Home ([#173](https://github.com/Noodleyy/truebeta/issues/173)) ([6341e2a](https://github.com/Noodleyy/truebeta/commit/6341e2a411d414530c22dd21b81460fe4b7fa100))
+* go lighter in the Deload week, and go on with hypertrophy after skill ([#183](https://github.com/Noodleyy/truebeta/issues/183)) ([97b6ae0](https://github.com/Noodleyy/truebeta/commit/97b6ae027ecf5e47b5ba08ee8615b7f560691921))
+* last time per range, with a step or weight just chosen first ([#171](https://github.com/Noodleyy/truebeta/issues/171)) ([4af2098](https://github.com/Noodleyy/truebeta/commit/4af20988c745c7b30f01baf93b570470d0628ff7))
+* name the Plan and the week of a Session ([#177](https://github.com/Noodleyy/truebeta/issues/177)) ([9c7797f](https://github.com/Noodleyy/truebeta/commit/9c7797fc38eca1d0a2c8ce270c4cb2f850fb4286))
+* set the Progress hint, and show it on the summary ([#185](https://github.com/Noodleyy/truebeta/issues/185)) ([6282454](https://github.com/Noodleyy/truebeta/commit/6282454dbd5dba37f08a8127066f2d0fce86d9be))
+* Sets per week in the Routine editor ([#175](https://github.com/Noodleyy/truebeta/issues/175)) ([860dbb9](https://github.com/Noodleyy/truebeta/commit/860dbb9612adec1d9bc302706105faa569e3b46e))
+* show Deload weeks and one range at a time in Progress ([#172](https://github.com/Noodleyy/truebeta/issues/172)) ([2e3b915](https://github.com/Noodleyy/truebeta/commit/2e3b915ac2d37f33700b76f3388eb60041ed4dee))
+* store Plans and Cycles, with Export file version 4 ([#166](https://github.com/Noodleyy/truebeta/issues/166)) ([810cd6a](https://github.com/Noodleyy/truebeta/commit/810cd6a460d9af40c20c05203bcbe11d0cdce31d))
+* swap an Exercise in the Routine editor ([#168](https://github.com/Noodleyy/truebeta/issues/168)) ([e89a71c](https://github.com/Noodleyy/truebeta/commit/e89a71c3dff4c1b152a771e997090671730ca98b))
+* the page of a Plan, week by week ([#174](https://github.com/Noodleyy/truebeta/issues/174)) ([bdd65ab](https://github.com/Noodleyy/truebeta/commit/bdd65ab8ffa118d1209ab435ecf1e5bcd0625114))
+* the two Built-in plans, and adding one as a Plan of the athlete's own ([#170](https://github.com/Noodleyy/truebeta/issues/170)) ([8dbfdba](https://github.com/Noodleyy/truebeta/commit/8dbfdbac07e4e3a072da8283da78decde5cd759c))
+* work out the week of a Cycle and what is up next ([#169](https://github.com/Noodleyy/truebeta/issues/169)) ([bf348db](https://github.com/Noodleyy/truebeta/commit/bf348db00222474eb4988cec7f9c4df8f005fa3e))
+
+
+### Bug Fixes
+
+* import rangeOf from lastTime in progress ([#176](https://github.com/Noodleyy/truebeta/issues/176)) ([70014b9](https://github.com/Noodleyy/truebeta/commit/70014b9fbf687aad9e5e16beceb7c4729a5b183a))
+* keep the check button steady between Exercises and the summary's buttons in view ([#167](https://github.com/Noodleyy/truebeta/issues/167)) ([db4a64b](https://github.com/Noodleyy/truebeta/commit/db4a64bb2a69fda8c042ff2a63e52c9604228869))
+
 ## [0.6.0](https://github.com/Noodleyy/truebeta/compare/v0.5.0...v0.6.0) (2026-12-31)
 
 
