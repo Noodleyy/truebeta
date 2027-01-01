@@ -1,5 +1,5 @@
 import { expect, goOnWithoutInstalling, test } from './fixtures.ts'
-import { besideListLevel } from './layout.ts'
+import { besideListLevel, isDesktop } from './layout.ts'
 
 const made = Date.UTC(2026, 11, 1, 12)
 const stamps = { createdAt: made, updatedAt: made, deletedAt: null }
@@ -139,6 +139,9 @@ test('the advice on the summary of the last Session, until Not now', async ({
 
   await page.goto('/sessions/second-4/summary')
   await expect(advice).toBeVisible()
+  if (!isDesktop(page))
+    await expect(page.getByRole('link', { name: 'Done' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: /^Go on with/ })).toBeHidden()
   await expectScreen('Skill 1', besideListLevel(page))
   await advice.getByRole('button', { name: 'Not now' }).click()
   await expect(advice).toBeHidden()

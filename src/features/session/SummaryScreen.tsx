@@ -1,9 +1,16 @@
-import { Check, Pencil, Trash2 } from 'lucide-react'
+import { Check, Pencil, Play, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { useAdvice, usePlansById, type ShownAdvice } from '../../data/cycles.ts'
+import {
+  startFromRoutine,
+  useAdvice,
+  useGoOnWith,
+  usePlansById,
+  type ShownAdvice,
+} from '../../data/cycles.ts'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById, type Routine } from '../../data/routines.ts'
+import { useTimeOfVisit } from '../../data/useTimeOfVisit.ts'
 import {
   deleteSession,
   isFilled,
@@ -21,7 +28,7 @@ import { rememberFinishedSession } from '../../data/install.ts'
 import { AdviceCard } from '../../domain-ui/AdviceCard.tsx'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
-import { IconButton } from '../../ui/Button.tsx'
+import { Button, IconButton } from '../../ui/Button.tsx'
 import { IconLink } from '../../ui/IconLink.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 import { Screen, Subheading, useBesideList } from '../../domain-ui/Screen.tsx'
@@ -51,6 +58,8 @@ export function SummaryScreen({ id }: { id: string }) {
   const exercises = useExercises()
   const routines = useRoutinesById()
   const plans = usePlansById()
+  const now = useTimeOfVisit()
+  const goOn = useGoOnWith(session, now)
   const sessions = useSessions()
   const advice = useAdvice()
   const finished = !!session && isKept(session)
@@ -61,6 +70,8 @@ export function SummaryScreen({ id }: { id: string }) {
   const [deleting, setDeleting] = useState(false)
   if (session === null) return deleting ? null : <Navigate to={paths.home()} replace />
   if (!session || !exercises || !routines || !plans || !sessions || !advice) return null
+  // Also waited for, so that the buttons at the end do not grow as they are tapped.
+  if (goOn === undefined) return null
   return (
     <Summary
       key={session.id}
@@ -72,6 +83,7 @@ export function SummaryScreen({ id }: { id: string }) {
       routine={sessionRoutine(session, routines)}
       advice={advice.filter((each) => each.lastSessionId === session.id)}
       onDeleting={setDeleting}
+      goOn={goOn}
     />
   )
 }
@@ -109,6 +121,7 @@ function Summary({
   routine,
   advice,
   onDeleting,
+  goOn,
 }: {
   session: Session
   exercises: Exercise[]
@@ -121,6 +134,8 @@ function Summary({
   /** That of the Cycle whose last Session this is. */
   advice: ShownAdvice[]
   onDeleting: (deleting: boolean) => void
+  /** The Routine to go on with today, or `null`. */
+  goOn: Routine | null
 }) {
   const navigate = useNavigate()
   const deletion = useSave()
@@ -129,6 +144,7 @@ function Summary({
   const [start, setStart] = useState(toDateTimeField(session.startedAt))
   const { error, saveEach } = useSave()
   const finished = useJustFinished(session.id)
+  const going = useSave()
   const besideList = useBesideList()
   // Where the focus goes when the advice goes without leaving the summary.
   const actions = useRef<HTMLDivElement>(null)
@@ -147,6 +163,14 @@ function Summary({
         replace: true,
         state: deletedState({ id: session.id, name }),
       })
+    })
+
+  // Only right after finishing: from History it is not about what comes next today.
+  const next = finished ? goOn : null
+  const goOnTo = (routine: Routine) =>
+    going.save(async () => {
+      const started = await startFromRoutine(routine)
+      await navigate(paths.session(started.id))
     })
 
   const logged = session.exercises.filter(isFilled)
@@ -264,21 +288,35 @@ function Summary({
         }}
       />
       {error && <Alert>{error}</Alert>}
+      {going.error && <Alert>{going.error}</Alert>}
       {/* Below 1024 px in view above the tab bar, however long the summary is. */}
       <div
         ref={actions}
-        data-sticky-actions
+        data-sticky-actions={next ? 'two-rows' : ''}
         // At the bottom also of a short one. The margin takes back the padding of the screen.
-        className="sticky bottom-(--tab-bar-height) z-10 mt-auto -mb-4 flex justify-center gap-4 bg-surface py-2 lg:static lg:z-auto lg:mt-0 lg:mb-0 lg:bg-transparent lg:py-0"
+        className="sticky bottom-(--tab-bar-height) z-10 mt-auto -mb-4 flex flex-col gap-2 bg-surface py-2 lg:static lg:z-auto lg:mt-0 lg:mb-0 lg:bg-transparent lg:py-0"
       >
-        <IconLink
-          to={paths.session(session.id)}
-          state={fromSummary()}
-          name="Edit session"
-          Icon={Pencil}
-          variant="secondary"
-        />
-        {!besideList && <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />}
+        {next && (
+          <Button
+            name={`Go on with ${next.name}`}
+            Icon={Play}
+            shape="wide"
+            className="px-4 py-2"
+            onClick={() => void goOnTo(next)}
+          >
+            <span className="min-w-0 break-words">Go on with {next.name}</span>
+          </Button>
+        )}
+        <div className="flex justify-center gap-4">
+          <IconLink
+            to={paths.session(session.id)}
+            state={fromSummary()}
+            name="Edit session"
+            Icon={Pencil}
+            variant="secondary"
+          />
+          {!besideList && <IconLink to={paths.home()} name="Done" Icon={Check} variant="routine" />}
+        </div>
       </div>
     </Screen>
   )

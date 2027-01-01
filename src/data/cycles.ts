@@ -10,6 +10,7 @@ import {
 } from './cycleChanges.ts'
 import {
   archivedPlans,
+  goOnWith,
   homePlans,
   isPlanThere,
   planRoutines,
@@ -193,6 +194,19 @@ export function useRoutinePlan(routineId: string): RoutinePlan | null | undefine
     const { name, weeks } = plan
     return { name, weeks, ...(running && { currentWeek: running.week }) }
   }, [routineId])
+}
+
+/**
+ * The Routine to go on with after this Session, worked out as of `now`. `null` when there is none,
+ * `undefined` while loading.
+ */
+export function useGoOnWith(session: Session | null | undefined, now: number) {
+  return useLiveQuery(async () => {
+    if (!session) return undefined
+    const plan = session.planId === undefined ? undefined : await db.plans.get(session.planId)
+    if (!plan || !isLive(plan)) return null
+    return goOnWith(session, plan, await readCycleRecords(), now) ?? null
+  }, [session, now])
 }
 
 /**
