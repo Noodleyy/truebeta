@@ -1,6 +1,7 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { usePlansById } from '../../data/cycles.ts'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -32,6 +33,7 @@ import { deletedState } from '../../domain-ui/useDeletedSession.ts'
 import {
   describeAddedWeight,
   sessionName,
+  sessionPlanLine,
   sessionRoutine,
   toDateTimeField,
 } from '../../domain-ui/describeSession.ts'
@@ -46,6 +48,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const session = useSession(id)
   const exercises = useExercises()
   const routines = useRoutinesById()
+  const plans = usePlansById()
   const finished = !!session && isKept(session)
   useEffect(() => {
     if (finished) rememberFinishedSession()
@@ -53,13 +56,14 @@ export function SummaryScreen({ id }: { id: string }) {
   // Its screen is on the way out: it must not send the athlete Home first.
   const [deleting, setDeleting] = useState(false)
   if (session === null) return deleting ? null : <Navigate to={paths.home()} replace />
-  if (!session || !exercises || !routines) return null
+  if (!session || !exercises || !routines || !plans) return null
   return (
     <Summary
       key={session.id}
       session={session}
       exercises={exercises}
       name={sessionName(session, routines)}
+      plan={sessionPlanLine(session, plans)}
       colour={sessionRoutine(session, routines)?.colour}
       onDeleting={setDeleting}
     />
@@ -94,12 +98,15 @@ function Summary({
   session,
   exercises,
   name,
+  plan,
   colour,
   onDeleting,
 }: {
   session: Session
   exercises: Exercise[]
   name: string
+  /** The Plan and week, if it has a Plan. */
+  plan: string | undefined
   colour: RoutineColour | undefined
   onDeleting: (deleting: boolean) => void
 }) {
@@ -191,6 +198,8 @@ function Summary({
         )
       }
     >
+      {/* Close below the name that it belongs to. */}
+      {plan && <p className="-mt-3 text-sm break-words text-muted">{plan}</p>}
       {finished && session.exercises.some((each) => loggedSets(each).length > 0) && (
         <FallingHolds />
       )}

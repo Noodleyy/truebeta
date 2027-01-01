@@ -73,6 +73,17 @@ export function usePlan(id: string): ShownPlan | null | undefined {
 }
 
 /**
+ * Every Plan, also an Archived or deleted one: its Sessions keep its name. `undefined` while
+ * loading.
+ */
+export function usePlansById(): Map<string, Plan> | undefined {
+  return useLiveQuery(async () => {
+    const all = await db.plans.toArray()
+    return new Map(all.map((plan) => [plan.id, plan]))
+  })
+}
+
+/**
  * The Plans that Home shows, and which Routines are in a Plan. Worked out as of opening Home or
  * coming back to the app. `undefined` while loading.
  */
