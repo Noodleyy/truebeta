@@ -2,11 +2,14 @@
 // Sessions (cycleRules.ts, ADR 0009).
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
+  homePlans,
   isPlanThere,
   planRoutines,
+  routineIdsOfPlans,
   runningCycle,
   type CycleRecords,
   type CycleState,
+  type HomePlan,
 } from './cycleRules.ts'
 import { db } from './db.ts'
 import { isLive } from './live.ts'
@@ -14,6 +17,7 @@ import type { Cycle, Plan } from './plans.ts'
 import { addRecord, updateRecord } from './records.ts'
 import type { Routine } from './routines.ts'
 import { startSession, type Session } from './sessions.ts'
+import { useTimeOfVisit } from './useTimeOfVisit.ts'
 
 const newWeekChoice = (week: number) => ({ id: crypto.randomUUID(), week, at: Date.now() })
 
@@ -66,6 +70,24 @@ export function usePlan(id: string): ShownPlan | null | undefined {
       running: runningCycle(plan, records),
     }
   }, [id])
+}
+
+/**
+ * The Plans that Home shows, and which Routines are in a Plan. Worked out as of opening Home or
+ * coming back to the app. `undefined` while loading.
+ */
+export function useHomePlans(): { plans: HomePlan[]; inPlan: Set<string> } | undefined {
+  const records = useLiveQuery(async () => ({
+    plans: await db.plans.toArray(),
+    ...(await readCycleRecords()),
+  }))
+  const now = useTimeOfVisit()
+  return (
+    records && {
+      plans: homePlans(records.plans, records, now),
+      inPlan: routineIdsOfPlans(records.plans),
+    }
+  )
 }
 
 /**
