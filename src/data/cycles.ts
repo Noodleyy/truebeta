@@ -1,12 +1,16 @@
 // What the athlete does with a Cycle. Only those choices are stored: the rest follows from the
 // Sessions (cycleRules.ts, ADR 0009).
 import { useLiveQuery } from 'dexie-react-hooks'
+import { earlierCycles, type EarlierCycle } from './cycleChanges.ts'
 import {
   goOnWith,
   homePlans,
+  isPlanThere,
+  planRoutines,
   routineIdsOfPlans,
   runningCycle,
   type CycleRecords,
+  type CycleState,
   type HomePlan,
 } from './cycleRules.ts'
 import { db } from './db.ts'
@@ -46,6 +50,31 @@ export async function readCycleRecords(): Promise<CycleRecords> {
     cycles: await db.cycles.toArray(),
     sessions: await db.sessions.toArray(),
   }
+}
+
+export interface ShownPlan {
+  plan: Plan
+  /** Those it still has, in its order: not Archived and not deleted. */
+  routines: Routine[]
+  /** `undefined` without one. */
+  running: CycleState | undefined
+  /** The Cycles before it that have a logged Set, the one started last first. */
+  earlier: EarlierCycle[]
+}
+
+/** `undefined` while loading, `null` when the Plan is not there or is Archived. */
+export function usePlan(id: string): ShownPlan | null | undefined {
+  return useLiveQuery(async () => {
+    const plan = await db.plans.get(id)
+    const records = await readCycleRecords()
+    if (!plan || plan.archived || !isPlanThere(plan, records.routines)) return null
+    return {
+      plan,
+      routines: planRoutines(plan, records.routines),
+      running: runningCycle(plan, records),
+      earlier: earlierCycles(plan, records, await db.exercises.toArray()),
+    }
+  }, [id])
 }
 
 /**

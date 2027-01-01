@@ -96,7 +96,7 @@ function resultsOf(performed: Performed[], exercise: Exercise): ProgressResults[
   return [{ results, latest, best }]
 }
 
-const rangeKey = ({ min, max }: Range) => `${min}-${max}`
+export const rangeKey = ({ min, max }: Range) => `${min}-${max}`
 
 /** The ranges that a Set was logged with, the last trained one first. */
 function rangesIn(performed: Performed[], { measureType }: Exercise): Range[] {

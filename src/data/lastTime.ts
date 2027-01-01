@@ -70,6 +70,24 @@ export function earlierSessions(
   return sessionsWith(sessions, asked, before).filter(({ session }) => !session.deload)
 }
 
+/**
+ * The step of the last time this Exercise was done with this range, otherwise with any. Without the
+ * Sessions of a Deload week, unless there is nothing else.
+ */
+export function lastStepOf(
+  sessions: Session[],
+  exerciseId: string,
+  range: Range,
+): string | undefined {
+  const withRange = (asked: Range | undefined) => {
+    const [latest] = withoutDeload(
+      sessionsWith(sessions, (session, each) => isOf(session, each, exerciseId, asked), Infinity),
+    )
+    return latest?.findLast(isDone)?.step
+  }
+  return withRange(range) ?? withRange(undefined)
+}
+
 /** The one at the same turn if it was done, otherwise the last one that was. */
 function paired(
   exercises: SessionExercise[],

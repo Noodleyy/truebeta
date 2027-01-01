@@ -6,7 +6,7 @@ import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { suggest } from '../../data/lastTime.ts'
 import { restAfter, startedBy, takeRestTimerOf, useRestTimer } from '../../data/restTimer.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
-import { useRoutinesById } from '../../data/routines.ts'
+import { useRoutinesById, type Routine } from '../../data/routines.ts'
 import {
   addEmptySet,
   logSet,
@@ -33,6 +33,7 @@ import { HoldTimer } from './HoldTimer.tsx'
 import './logMotion.css'
 import './stickyActions.css'
 import { PlannedDose } from './PlannedDose.tsx'
+import { HintLine } from './ProgressHint.tsx'
 import { RestTimerRing } from './RestTimerRing.tsx'
 import { finishedState, nextEmpty, type Position } from './position.ts'
 import { isTakenBack, RemovedMessage, type Removed } from './RemovedMessage.tsx'
@@ -43,6 +44,7 @@ import { stepped } from './stepped.ts'
 import { useFromSummary } from './useFromSummary.ts'
 import { useHoldTimer } from './useHoldTimer.ts'
 import { useLogPosition } from './useLogPosition.ts'
+import { useProgressHint } from './useProgressHint.ts'
 import { useSessionId } from './useSessionId.ts'
 import { ValueEntry } from './ValueEntry.tsx'
 
@@ -60,7 +62,8 @@ function SessionScreen({ id }: { id: string }) {
   const [removed, setRemoved] = useState<Removed>()
   if (session === null) return <Navigate to={paths.home()} replace />
   if (!session || !exercises || !routines) return null
-  const colour = sessionRoutine(session, routines)?.colour
+  const routine = sessionRoutine(session, routines)
+  const colour = routine?.colour
   if (session.exercises.length === 0) {
     return (
       <ChooseFirst
@@ -76,6 +79,7 @@ function SessionScreen({ id }: { id: string }) {
   return (
     <SessionLogger
       session={session}
+      routine={routine}
       colour={colour}
       exercises={exercises}
       removed={removed}
@@ -90,12 +94,14 @@ const toValue = (text: string) => (/^[1-9]\d*$/.test(text.trim()) ? Number(text)
 /** One Exercise fills the screen (docs/screens.md). */
 function SessionLogger({
   session,
+  routine,
   colour,
   exercises,
   removed,
   onRemoved,
 }: {
   session: Session
+  routine: Routine | undefined
   colour: RoutineColour | undefined
   exercises: Exercise[]
   removed: Removed | undefined
@@ -158,6 +164,23 @@ function SessionLogger({
         onRemoved(undefined)
     },
   })
+  // Without one yet, the ladder was made after the Session started: it starts at the first step.
+  const step = current.step ?? exercise?.ladder?.[0]?.id
+  const on = { step, addedWeight: current.addedWeight }
+  const progress = useProgressHint({
+    session,
+    current,
+    exercise,
+    prescription,
+    routine,
+    on,
+    correcting: !!from?.fromSummary,
+    save,
+    onChanged: () => {
+      setDraft(undefined)
+      logButton.current?.focus()
+    },
+  })
   if (!exercise || !lastByExercise) return null
 
   const header = {
@@ -173,9 +196,6 @@ function SessionLogger({
   const logged = current.sets[position.set]
   const measureType = logged?.measureType ?? exercise.measureType
   const label = measureTypes[measureType].label
-  // Without one yet, the ladder was made after the Session started: it starts at the first step.
-  const step = current.step ?? exercise.ladder?.[0]?.id
-  const on = { step, addedWeight: current.addedWeight }
   const { value: suggested, hint } = suggest(last, on, {
     index: position.set,
     measureType,
@@ -183,7 +203,8 @@ function SessionLogger({
     deload: session.deload,
   })
   // Only a suggestion: it is not data until it is confirmed.
-  const suggestion = logged?.value ?? suggested ?? measureTypes[measureType].defaultAmount
+  const suggestion =
+    logged?.value ?? progress.startAt ?? suggested ?? measureTypes[measureType].defaultAmount
   const place = `${current.id}:${position.set}`
   const text = draft?.place === place ? draft.text : String(suggestion)
   const value = toValue(text)
@@ -339,7 +360,10 @@ function SessionLogger({
         step={step}
         resting={resting}
         checkButton={logButton}
+        hint={progress}
+        compact={makeRoom}
       />
+      <HintLine hint={progress} resting={resting} compact={makeRoom} />
 
       <form
         id={formId}
