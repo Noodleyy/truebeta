@@ -13,7 +13,7 @@ export function ArchivedGroup({
   kind,
   items,
   markedId,
-  plans = [],
+  planRows = [],
 }: {
   kind: Kind
   /** With `to` when there is something left to look at. */
@@ -21,19 +21,19 @@ export function ArchivedGroup({
   /** The one that stands beside the list. */
   markedId?: string | undefined
   /** Rows for the Archived Plans, above the others. */
-  plans?: ReactNode[]
+  planRows?: ReactNode[]
 }) {
   const { restore } = usePutAway()
   const { error, save } = useSave()
-  if (items.length === 0 && plans.length === 0) return null
+  if (items.length === 0 && planRows.length === 0) return null
   return (
     <Disclosure summary="Archived">
       <ul
         data-motion-list
-        aria-label={plans.length > 0 ? `Archived plans and ${kind}s` : `Archived ${kind}s`}
+        aria-label={planRows.length > 0 ? `Archived plans and ${kind}s` : `Archived ${kind}s`}
         className="divide-y divide-edge border-t border-edge"
       >
-        {plans}
+        {planRows}
         {items.map(({ id, name, to }) => (
           <li key={id} className="flex items-center gap-2 pr-2">
             {to === undefined ? (

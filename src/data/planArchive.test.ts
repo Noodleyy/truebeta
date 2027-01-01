@@ -63,6 +63,18 @@ describe('archiving a Plan', () => {
     expect((await db.routines.get(plan.routineIds[1]!))!.archived).toBe(true)
   })
 
+  it('has no running Cycle, also when a Merge brought one, and comes back without', async () => {
+    const { plan } = await running()
+    await archivePlan(plan.id)
+    // As a Merge would bring it in: started on a device that had not archived the Plan.
+    setClock(at(6))
+    await startCycle(plan.id)
+
+    expect(await currentWeek(plan.id)).toBeUndefined()
+    await bringBackPlan(plan.id)
+    expect(await currentWeek(plan.id)).toBeUndefined()
+  })
+
   it('is undone with the Cycle running again', async () => {
     const { plan } = await running()
 

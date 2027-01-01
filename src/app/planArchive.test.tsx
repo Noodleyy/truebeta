@@ -40,9 +40,9 @@ describe('archiving a Plan', () => {
   it('makes one item of it in the Archived group, and says so', async () => {
     const { user } = await archive()
 
-    expect(screen.getByText('Test plan archived')).toBeTruthy()
-    expect(planHeading()).toBeNull()
-    expect(screen.queryByRole('link', { name: /Routine 1/ })).toBeNull()
+    expect(await screen.findByText('Test plan archived')).toBeTruthy()
+    await waitFor(() => expect(planHeading()).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Routine 1/ })).toBeNull())
     const group = await archivedGroup(user)
     expect(group.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Test plan Plan with 4 routines',
@@ -55,7 +55,7 @@ describe('archiving a Plan', () => {
     await click(user, 'Undo')
 
     await week()
-    expect(screen.queryByText('Archived')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Archived')).toBeNull())
     await noUndo()
   })
 
@@ -66,7 +66,7 @@ describe('archiving a Plan', () => {
     await click(user, 'Bring back Test plan')
 
     expect(await screen.findByRole('button', { name: 'Start cycle' })).toBeTruthy()
-    expect(planHeading()).not.toBeNull()
+    await waitFor(() => expect(planHeading()).not.toBeNull())
     await noUndo()
   })
 
@@ -99,9 +99,11 @@ describe('deleting an Archived Plan', () => {
 
     expect(await screen.findByText('Test plan deleted')).toBeTruthy()
     await waitFor(() => expect(screen.queryByText('Archived')).toBeNull())
-    expect(planHeading()).toBeNull()
-    expect(screen.queryByRole('link', { name: /Routine 1/ })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(planHeading()).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Routine 1/ })).toBeNull())
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo' })),
+    )
   })
 
   it('is undone into the Archived group', async () => {
@@ -151,7 +153,7 @@ describe('one Routine of a Plan', () => {
 
     await screen.findByText(`Routine 2 ${how}`)
     await week()
-    expect(await inPlan()).toBeNull()
+    await waitFor(async () => expect(await inPlan()).toBeNull())
 
     await click(user, 'Undo')
 

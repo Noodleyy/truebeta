@@ -50,8 +50,9 @@ export function archivePlan(id: string): Promise<PlanPutAway> {
 /** From the Archived group: without a running Cycle, also one that a Merge brought in since. */
 export function bringBackPlan(id: string): Promise<void> {
   return change(async () => {
-    await stopRunning(await planOf(id))
     await updateRecord(db.plans, id, { archived: false })
+    // Only now does a Cycle that a Merge brought in count as running.
+    await stopRunning(await planOf(id))
   })
 }
 

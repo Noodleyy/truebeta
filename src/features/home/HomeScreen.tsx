@@ -3,6 +3,7 @@ import { CirclePlay, Lock, Play, Plus, Settings, StepForward } from 'lucide-reac
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { startCycle, startFromRoutine, useHomePlans } from '../../data/cycles.ts'
+import { routineIdsOfPlans } from '../../data/cycleRules.ts'
 import { useExercises } from '../../data/exercises.ts'
 import { useExportFile } from '../../data/exportFile.ts'
 import { useRoutines, type Routine } from '../../data/routines.ts'
@@ -44,9 +45,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const plans = loaded ? planned.plans : []
   const archivedPlans = planned?.archived ?? []
   // One that goes with an Archived Plan is not an item of its own.
-  const inArchivedPlan = new Set(
-    archivedPlans.flatMap(({ plan }) => plan.routines.map(({ routineId }) => routineId)),
-  )
+  const inArchivedPlan = routineIdsOfPlans(archivedPlans.map(({ plan }) => plan))
   const archived =
     (planned && routines?.filter((each) => each.archived && !inArchivedPlan.has(each.id))) || []
   const { error, save } = useSave()
@@ -162,7 +161,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       <ArchivedGroup
         kind="routine"
         items={archived}
-        plans={archivedPlans.map((each) => (
+        planRows={archivedPlans.map((each) => (
           <ArchivedPlanRow key={each.plan.id} {...each} />
         ))}
       />

@@ -87,9 +87,12 @@ export function planCycles(plan: Plan, records: CycleRecords): CycleState[] {
     })
 }
 
-/** `undefined` without one, also for a Plan that is not there. */
+/**
+ * `undefined` without one, also for a Plan that is not there, and for an Archived one: another
+ * device may have gone on with its Cycle without knowing.
+ */
 export function runningCycle(plan: Plan, records: CycleRecords): CycleState | undefined {
-  if (!isPlanThere(plan, records.routines)) return undefined
+  if (plan.archived || !isPlanThere(plan, records.routines)) return undefined
   const [latest] = planCycles(plan, records)
   return latest?.ended ? undefined : latest
 }
