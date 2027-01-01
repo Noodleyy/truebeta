@@ -6,6 +6,7 @@ import { prepareTimerSignalsOnTap } from '../data/timerSignals.ts'
 import { paths } from '../domain-ui/routes.ts'
 import { HomeScreen } from '../features/home/HomeScreen.tsx'
 import { BuiltInPlanScreen } from '../features/plans/BuiltInPlanScreen.tsx'
+import { PlanScreen } from '../features/plans/PlanScreen.tsx'
 import { EditRoutineScreen, NewRoutineScreen } from '../features/routine/RoutineScreen.tsx'
 import { LogScreen } from '../features/session/LogScreen.tsx'
 import { SharedScreen } from '../features/shared/SharedScreen.tsx'
@@ -45,6 +46,7 @@ function createAppRouter() {
         },
         { path: paths.newRoutine(), element: <NewRoutineScreen /> },
         { path: paths.routine(':id'), element: <EditRoutineScreen /> },
+        { path: paths.plan(':id'), element: <PlanScreen /> },
         { path: paths.session(':id'), element: <LogScreen /> },
         { path: paths.settings(), element: <SettingsScreen installSetting={<InstallSetting />} /> },
         { path: paths.about(), element: <AboutScreen /> },

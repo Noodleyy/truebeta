@@ -163,7 +163,7 @@ describe('The page of a Built-in plan', () => {
     await added('Front lever hypertrophy')
     first.unmount()
 
-    renderApp(hypertrophy)
+    const { user } = renderApp(hypertrophy)
 
     await screen.findByText('You already have this plan.')
     expect(screen.getByText(/^You are in week 1 of 6\./)).toBeDefined()
@@ -172,6 +172,8 @@ describe('The page of a Built-in plan', () => {
       `/plans/${plans[0]!.id}`,
     )
     expect(screen.queryByRole('button', { name: 'Add plan' })).toBeNull()
+    await user.click(screen.getByRole('link', { name: 'Go to your plan' }))
+    await screen.findByRole('list', { name: 'Weeks of the plan' })
   })
 
   it('starts a new cycle or adds it a second time without a running one', async () => {

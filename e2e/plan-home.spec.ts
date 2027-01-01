@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { besideListLevel, mainNav, sessionRow } from './layout.ts'
 
 // The Plans on Home, from a prepared Export file. The mobile projects have the phone layout, Firefox
 // desktop the desktop one (docs/testing.md).
@@ -156,4 +157,24 @@ test('what is left needs rest', async ({ page, expectScreen }) => {
 
   await expect(page.getByText('Up next, rest first')).toBeVisible()
   await expectScreen('Home')
+})
+
+test('a Session is named with its Plan and week', async ({ page, expectScreen }) => {
+  await homeWith(
+    page,
+    [plan('hyper', 'Front lever hypertrophy', 2)],
+    [{ ...session('hyper', 0, 2), startedAt: at(5) }],
+  )
+  // On Home in Continue, or in the sidebar.
+  const today = page.getByRole('link', { name: 'Continue' })
+  await expect(today.locator('..').getByText('Front lever hypertrophy')).toBeVisible()
+  await expectScreen('Home')
+
+  await mainNav(page).getByRole('link', { name: 'History' }).click()
+  const row = sessionRow(page, 'Front lever hypertrophy · Week 2')
+  await expectScreen('History')
+
+  await row.click()
+  await expect(page.getByRole('paragraph').filter({ hasText: '· Week 2' })).toBeVisible()
+  await expectScreen('Skill 1', besideListLevel(page))
 })

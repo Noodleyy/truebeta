@@ -49,6 +49,8 @@ test('a plan is found on Home, filled in and added', async ({
   await page.goto('/plans/built-in/front-lever-hypertrophy')
   await expect(page.getByRole('link', { name: 'Go to your plan' })).toBeVisible()
   await expectScreen(name)
+  await page.getByRole('link', { name: 'Go to your plan' }).click()
+  await expect(page.getByRole('list', { name: 'Weeks of the plan' })).toBeVisible()
 })
 
 test('a plan that the athlete has without a running Cycle', async ({ page, expectScreen }) => {

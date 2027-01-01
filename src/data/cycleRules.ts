@@ -14,7 +14,7 @@ export interface CycleRecords {
 }
 
 /** The Routines that the Plan still has, in its order: not Archived and not deleted. */
-function planRoutines(plan: Plan, routines: Routine[]): Routine[] {
+export function planRoutines(plan: Plan, routines: Routine[]): Routine[] {
   const byId = new Map(routines.map((routine) => [routine.id, routine]))
   return plan.routines.flatMap(({ routineId }) => {
     const routine = byId.get(routineId)

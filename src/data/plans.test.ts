@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { setsOfWeek, withSetsOfWeek } from './plans.ts'
+import { setsOfWeek, stepSetsOfWeek, withSetsOfWeek } from './plans.ts'
 import type { Prescription } from './routines.ts'
 
 const prescription = (fields: Partial<Prescription> = {}): Prescription => ({
@@ -62,5 +62,15 @@ describe('changing the Sets of a week', () => {
     const changed = withSetsOfWeek(prescription({ laterSets: [four, one] }), 2, one)
 
     expect(changed.laterSets).toEqual([one, one])
+  })
+})
+
+describe('stepping the Sets of a week', () => {
+  it('moves a range as a whole, and stops at 1', () => {
+    const fewer = stepSetsOfWeek(prescription(), 3, 6, -1)
+
+    expect(setsOfWeek(fewer, 3, false)).toEqual({ min: 1, max: 2 })
+    expect(stepSetsOfWeek(fewer, 3, 6, -1)).toBe(fewer)
+    expect(setsOfWeek(fewer, 2, false)).toEqual({ min: 2, max: 3 })
   })
 })
