@@ -56,8 +56,14 @@ export interface Cycle extends StoredRecord {
   adviceAnswered?: boolean
 }
 
+/** The parts of a Prescription that say how many Sets it has. */
+export type PlannedSets = Pick<Prescription, 'sets' | 'laterSets'>
+
+/** The last week of a Plan is its Deload week. */
+export const isDeloadWeek = (week: number, weeks: number) => week === weeks
+
 /** Left out means as in week 1, and 1 in the Deload week. */
-export function setsOfWeek(prescription: Prescription, week: number, deload: boolean): Range {
+export function setsOfWeek(prescription: PlannedSets, week: number, deload: boolean): Range {
   if (week === 1) return prescription.sets
   return prescription.laterSets?.[week - 2] ?? (deload ? { min: 1, max: 1 } : prescription.sets)
 }
@@ -66,11 +72,11 @@ export function setsOfWeek(prescription: Prescription, week: number, deload: boo
  * The Prescription with other Sets in one week. A change of week 1 also reaches the later weeks that
  * are left out, and the weeks before a later week that is changed stay left out.
  */
-export function withSetsOfWeek(
-  prescription: Prescription,
+export function withSetsOfWeek<T extends PlannedSets>(
+  prescription: T,
   week: number,
   sets: Range,
-): Prescription {
+): T {
   if (week === 1) return { ...prescription, sets }
   const laterSets = [...(prescription.laterSets ?? [])]
   while (laterSets.length < week - 2) laterSets.push(null)
@@ -82,13 +88,13 @@ export function withSetsOfWeek(
  * The Prescription with one more or one less Set in one week of `weeks`, never below 1. No other week
  * changes, also not one that is left out and followed week 1. A range of Sets moves as a whole.
  */
-export function stepSetsOfWeek(
-  prescription: Prescription,
+export function stepSetsOfWeek<T extends PlannedSets>(
+  prescription: T,
   week: number,
   weeks: number,
   by: 1 | -1,
-): Prescription {
-  const { min, max } = setsOfWeek(prescription, week, week === weeks)
+): T {
+  const { min, max } = setsOfWeek(prescription, week, isDeloadWeek(week, weeks))
   const step = Math.max(by, 1 - min)
   if (step === 0) return prescription
   const sets = { min: min + step, max: max + step }
@@ -96,7 +102,9 @@ export function stepSetsOfWeek(
   // Written out first. The Deload week does not follow week 1, so it can stay left out.
   const laterSets = Array.from({ length: weeks - 1 }, (_, index) => {
     const later = index + 2
-    return prescription.laterSets?.[index] ?? (later === weeks ? null : prescription.sets)
+    return (
+      prescription.laterSets?.[index] ?? (isDeloadWeek(later, weeks) ? null : prescription.sets)
+    )
   })
   return { ...prescription, sets, laterSets }
 }

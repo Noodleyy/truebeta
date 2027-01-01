@@ -24,6 +24,10 @@
     view-transition-name: log-extras;
   }
 
+  [data-log='hint'] {
+    view-transition-name: log-hint;
+  }
+
   [data-log='value'] {
     view-transition-name: log-value;
   }

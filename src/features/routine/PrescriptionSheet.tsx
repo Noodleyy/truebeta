@@ -14,6 +14,8 @@ import {
   type Exercise,
   type ProgressionStep,
 } from '../../data/exercises.ts'
+import type { RoutinePlan } from '../../data/cycles.ts'
+import type { PlannedSets } from '../../data/plans.ts'
 import { stepEnds } from '../../data/ladder.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -30,6 +32,7 @@ import { AddExerciseSheet } from '../../domain-ui/AddExerciseSheet.tsx'
 import { LadderSheet } from './LadderSheet.tsx'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { readRange, toRangeText, type RangeText } from './optionalRange.ts'
+import { SetsPerWeek } from './SetsPerWeek.tsx'
 
 const isValid = ({ min, max }: Range) => min <= max
 const reversed = (what: string) => `The ${what} range ends below its start.`
@@ -38,6 +41,7 @@ const describeProblem = (what: string, problem: 'not a number' | 'reversed') =>
 
 export function PrescriptionSheet({
   prescription,
+  plan,
   exercise,
   draftStepIds,
   onDone,
@@ -52,6 +56,8 @@ export function PrescriptionSheet({
   fallbackFocus,
 }: {
   prescription: Prescription
+  /** Of a Routine of a Plan, which has Sets for each week. */
+  plan?: RoutinePlan | undefined
   exercise: Exercise
   /** Step ids that the rest of the unsaved Routine holds for this Exercise. */
   draftStepIds: Set<string>
@@ -73,7 +79,9 @@ export function PrescriptionSheet({
 }) {
   const inPanel = useContext(InPanel)
   const [editingLadder, setEditingLadder] = useState(false)
-  const [sets, setSets] = useState(prescription.sets)
+  // Both parts of the Sets: of week 1, and of the later weeks of a Plan.
+  const [{ sets, laterSets }, setPlannedSets] = useState<PlannedSets>(prescription)
+  const setSets = (next: Range) => setPlannedSets((current) => ({ ...current, sets: next }))
   const [amount, setAmount] = useState(prescription.amount)
   const [name, setName] = useState(exercise.name)
   const unit = measureTypes[exercise.measureType].label.toLowerCase()
@@ -118,6 +126,7 @@ export function PrescriptionSheet({
 
   const changedPrescription = () => {
     const changed: Prescription = { ...prescription, sets, amount }
+    if (laterSets) changed.laterSets = laterSets
     // Left out rather than stored as empty. What is hidden and cannot be stored counts as not typed,
     // so the planned Added weight stays.
     if (!addedWeight.problem) delete changed.addedWeight
@@ -157,7 +166,18 @@ export function PrescriptionSheet({
   const apply = useEffectEvent(() => onChange(changedPrescription()))
   useEffect(() => {
     if (inPanel && !problem) apply()
-  }, [inPanel, problem, sets, amount, addedWeightText, restText, tempoText, stepFrom, stepTo])
+  }, [
+    inPanel,
+    problem,
+    sets,
+    laterSets,
+    amount,
+    addedWeightText,
+    restText,
+    tempoText,
+    stepFrom,
+    stepTo,
+  ])
 
   const invalid = problem !== undefined || !newName
   const report = useEffectEvent(onInvalid)
@@ -203,7 +223,16 @@ export function PrescriptionSheet({
         />
       )}
 
-      <RangeSteppers label="sets" range={sets} onChange={setSets} />
+      {plan ? (
+        <SetsPerWeek
+          planned={{ sets, ...(laterSets && { laterSets }) }}
+          weeks={plan.weeks}
+          currentWeek={plan.currentWeek}
+          onChange={setPlannedSets}
+        />
+      ) : (
+        <RangeSteppers label="sets" range={sets} onChange={setSets} />
+      )}
       <RangeSteppers label={unit} range={amount} onChange={setAmount} />
       {ladder.length > 0 && (
         <RangeFieldset

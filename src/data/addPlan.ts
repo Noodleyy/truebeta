@@ -11,6 +11,7 @@ import {
   type Stored,
 } from './addShared.ts'
 import type { BuiltInPlan, PlanExercise } from './builtInPlans.ts'
+import { answerAdviceWhere } from './cycles.ts'
 import { db } from './db.ts'
 import type { Exercise } from './exercises.ts'
 import { isLive } from './live.ts'
@@ -143,6 +144,8 @@ export function addBuiltInPlan(
   return write(() =>
     db.transaction('rw', tables, async () => {
       const now = Date.now()
+      // Adding the advised plan answers the advice, whether it starts or not.
+      await answerAdviceWhere((advice) => advice.other.id === builtIn.id)
       const stored = await readStored()
       const samePlans = (await db.plans.toArray()).filter((each) => each.builtIn === builtIn.id)
       const name = freeName(builtIn.name, samePlans)

@@ -10,13 +10,21 @@ import {
   train,
   trainWeek,
 } from '../test/cycles.ts'
-import { planCycles } from './cycleRules.ts'
-import { goToWeek, readCycleRecords, startCycle, stopCycle } from './cycles.ts'
+import { pendingAdvice } from './advice.ts'
+import { builtInPlans } from './builtInPlans.ts'
+import { homePlans, planCycles } from './cycleRules.ts'
+import { finishCycle, goToWeek, readCycleRecords, startCycle, stopCycle } from './cycles.ts'
 import { db } from './db.ts'
 import { exportFileMarker } from './exportFormat.ts'
 import { mergeImportFile, readImportFile, replaceWithImportFile } from './importFile.ts'
 import { isLive } from './live.ts'
-import { archivePlan, bringBackPlan, deletePlan, undoPlanPutAway } from './planArchive.ts'
+import {
+  archivePlan,
+  bringBackPlan,
+  deletePlan,
+  undoPlanPutAway,
+  type PlanPutAway,
+} from './planArchive.ts'
 import type { Plan } from './plans.ts'
 import { updateRoutine } from './routines.ts'
 
@@ -248,5 +256,55 @@ describe('a Merge of a deleted Plan', () => {
       expect(routines).toEqual([])
       expect(sessions).toHaveLength(1)
     }
+  })
+})
+
+describe('what Home asks about a Plan that is archived', () => {
+  const asked = async () => {
+    const plans = await db.plans.toArray()
+    const records = await readCycleRecords()
+    return {
+      afterBreak: homePlans(plans, records, Date.now()).filter((each) => each.daysAway),
+      advice: pendingAdvice(plans, records),
+    }
+  }
+
+  it('is no question after a break, until Undo', async () => {
+    const { plan } = await running()
+    setClock(at(28))
+    expect((await asked()).afterBreak).toHaveLength(1)
+
+    const putAway = await archivePlan(plan.id)
+    expect((await asked()).afterBreak).toEqual([])
+
+    await undoPlanPutAway(putAway)
+    expect((await asked()).afterBreak).toHaveLength(1)
+  })
+
+  it('is no question after a break once it is brought back, without a running Cycle', async () => {
+    const { plan } = await running()
+    setClock(at(28))
+    await archivePlan(plan.id)
+
+    await bringBackPlan(plan.id)
+
+    expect((await asked()).afterBreak).toEqual([])
+  })
+
+  it.each([
+    ['Undo', undoPlanPutAway],
+    ['bringing it back', (putAway: PlanPutAway) => bringBackPlan(putAway.id)],
+  ])('is no advice, and again after %s', async (_, comeBack) => {
+    setClock(at(4))
+    const plan = await hypertrophy()
+    await db.plans.update(plan.id, { builtIn: builtInPlans[0]!.id })
+    await finishCycle((await startCycle(plan.id)).id)
+    expect((await asked()).advice).toHaveLength(1)
+
+    const putAway = await archivePlan(plan.id)
+    expect((await asked()).advice).toEqual([])
+
+    await comeBack(putAway)
+    expect((await asked()).advice).toHaveLength(1)
   })
 })

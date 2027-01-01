@@ -1,7 +1,7 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { usePlansById } from '../../data/cycles.ts'
+import { useAdvice, usePlansById, type ShownAdvice } from '../../data/cycles.ts'
 import { useExercises, type Exercise } from '../../data/exercises.ts'
 import { useRoutinesById } from '../../data/routines.ts'
 import {
@@ -18,6 +18,7 @@ import {
 } from '../../data/sessions.ts'
 import type { RoutineColour } from '../../data/routineLook.ts'
 import { rememberFinishedSession } from '../../data/install.ts'
+import { AdviceCard } from '../../domain-ui/AdviceCard.tsx'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -49,6 +50,7 @@ export function SummaryScreen({ id }: { id: string }) {
   const exercises = useExercises()
   const routines = useRoutinesById()
   const plans = usePlansById()
+  const advice = useAdvice()
   const finished = !!session && isKept(session)
   useEffect(() => {
     if (finished) rememberFinishedSession()
@@ -56,7 +58,7 @@ export function SummaryScreen({ id }: { id: string }) {
   // Its screen is on the way out: it must not send the athlete Home first.
   const [deleting, setDeleting] = useState(false)
   if (session === null) return deleting ? null : <Navigate to={paths.home()} replace />
-  if (!session || !exercises || !routines || !plans) return null
+  if (!session || !exercises || !routines || !plans || !advice) return null
   return (
     <Summary
       key={session.id}
@@ -65,6 +67,7 @@ export function SummaryScreen({ id }: { id: string }) {
       name={sessionName(session, routines)}
       plan={sessionPlanLine(session, plans)}
       colour={sessionRoutine(session, routines)?.colour}
+      advice={advice.filter((each) => each.lastSessionId === session.id)}
       onDeleting={setDeleting}
     />
   )
@@ -100,6 +103,7 @@ function Summary({
   name,
   plan,
   colour,
+  advice,
   onDeleting,
 }: {
   session: Session
@@ -108,6 +112,8 @@ function Summary({
   /** The Plan and week, if it has a Plan. */
   plan: string | undefined
   colour: RoutineColour | undefined
+  /** That of the Cycle whose last Session this is. */
+  advice: ShownAdvice[]
   onDeleting: (deleting: boolean) => void
 }) {
   const navigate = useNavigate()
@@ -118,6 +124,8 @@ function Summary({
   const { error, saveEach } = useSave()
   const finished = useJustFinished(session.id)
   const besideList = useBesideList()
+  // Where the focus goes when the advice goes without leaving the summary.
+  const actions = useRef<HTMLDivElement>(null)
 
   // Without a question first: History offers to undo it.
   const remove = () =>
@@ -204,6 +212,17 @@ function Summary({
         <FallingHolds />
       )}
       {deletion.error && <Alert>{deletion.error}</Alert>}
+      {advice.map((each) => (
+        <AdviceCard
+          key={each.cycleId}
+          advice={each}
+          onAnswered={(_, started) => {
+            // Home shows the Cycle that started.
+            if (started) void navigate(paths.home())
+            else actions.current?.querySelector<HTMLElement>('a:last-child')?.focus()
+          }}
+        />
+      ))}
       <TextField
         label="Date and time"
         type="datetime-local"
@@ -237,6 +256,7 @@ function Summary({
       {error && <Alert>{error}</Alert>}
       {/* Below 1024 px in view above the tab bar, however long the summary is. */}
       <div
+        ref={actions}
         data-sticky-actions
         // At the bottom also of a short one. The margin takes back the padding of the screen.
         className="sticky bottom-(--tab-bar-height) z-10 mt-auto -mb-4 flex justify-center gap-4 bg-surface py-2 lg:static lg:z-auto lg:mt-0 lg:mb-0 lg:bg-transparent lg:py-0"

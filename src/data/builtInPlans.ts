@@ -53,10 +53,12 @@ interface Advice {
   /** After one Cycle: another one. */
   afterOne: string
   /**
-   * From two Cycles in a row: change to the other plan, or show what changed and ask whether the
-   * athlete is getting better.
+   * From two Cycles in a row: change to the other plan, with `again` to stay, or show what changed
+   * in the Routines of the kind `about` and ask whether the athlete is getting better.
    */
-  afterMore: { change: (count: number) => string } | { ask: string }
+  afterMore:
+    | { change: (count: number) => string; again: string }
+    | { ask: string; about: RoutineKind; yes: string; no: string }
 }
 
 export interface BuiltInPlan {
@@ -263,6 +265,7 @@ const hypertrophyPlan: BuiltInPlan = {
     afterMore: {
       change: (count) =>
         `That makes ${count} in a row. Now use your new strength: go on with Front lever skill, 5 weeks.`,
+      again: 'Another hypertrophy cycle instead',
     },
   },
 }
@@ -325,7 +328,12 @@ const skillPlan: BuiltInPlan = {
   advice: {
     other: 'front-lever-hypertrophy',
     afterOne: '5 weeks done. Skill takes time, so do it once more.',
-    afterMore: { ask: 'Are you getting better?' },
+    afterMore: {
+      ask: 'Are you getting better?',
+      about: 'skill',
+      yes: 'Yes, another skill cycle',
+      no: 'No, back to hypertrophy',
+    },
   },
 }
 
