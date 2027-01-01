@@ -25,7 +25,8 @@ import { Screen, Subheading } from '../../domain-ui/Screen.tsx'
 import { buttonClass } from '../../ui/buttonClass.ts'
 import { Card } from '../../ui/Card.tsx'
 import { useSave } from '../../ui/useSave.ts'
-import { AddBar } from './AddBar.tsx'
+import { AddBar } from '../../ui/AddBar.tsx'
+import { Tag } from '../../ui/Tag.tsx'
 import { Elsewhere } from './Elsewhere.tsx'
 import { InstallSheet } from './InstallSheet.tsx'
 import { UpdateForLink } from './UpdateForLink.tsx'
@@ -154,7 +155,12 @@ function Shared({ routine, installSteps }: { routine: SharedRoutine; installStep
       </Card>
       {/* The sheet has this. */}
       {adding.withoutData && !isInstalled() && !asking && <Elsewhere />}
-      <AddBar error={error} onAdd={asking ? () => setSheetOpen(true) : () => add()} />
+      <AddBar
+        name="Add to my routines"
+        variant="routine"
+        error={error}
+        onAdd={asking ? () => setSheetOpen(true) : () => add()}
+      />
       {sheetOpen && (
         <InstallSheet
           steps={installSteps}
@@ -208,7 +214,7 @@ function Row({ prescription, exercise, change, first, tagged }: RowProps) {
     <li className="flex flex-col px-4 py-3 break-words">
       <span className="flex items-start justify-between gap-2">
         <span className="min-w-0 font-bold">{exercise.name}</span>
-        {tagged && <Tag own={change.own} />}
+        {tagged && <Tag filled={change.own}>{change.own ? 'Yours' : 'New'}</Tag>}
       </span>
       <span className="text-muted">{describeDose(prescription, exercise)}</span>
       {more && <span className="text-muted">{more}</span>}
@@ -224,18 +230,5 @@ function Row({ prescription, exercise, change, first, tagged }: RowProps) {
           </span>
         ))}
     </li>
-  )
-}
-
-function Tag({ own }: { own: boolean }) {
-  return (
-    <span
-      className={clsx(
-        'shrink-0 rounded-hold-wide px-2 py-0.5 text-sm font-bold',
-        own ? 'bg-fill' : 'border border-edge',
-      )}
-    >
-      {own ? 'Yours' : 'New'}
-    </span>
   )
 }

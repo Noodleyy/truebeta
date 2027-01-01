@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { startFromRoutine } from '../../data/cycles.ts'
 import { useExportFile } from '../../data/exportFile.ts'
+import { usePlansToOffer } from '../../data/offeredPlans.ts'
 import { useRoutines, type Routine } from '../../data/routines.ts'
 import { startEmptySession, useSessions, type Session } from '../../data/sessions.ts'
 import { paths } from '../../domain-ui/routes.ts'
@@ -17,6 +18,7 @@ import { Screen } from '../../domain-ui/Screen.tsx'
 import { useApplyUpdate } from '../../ui/useApplyUpdate.ts'
 import { ArchivedGroup } from '../../domain-ui/ArchivedGroup.tsx'
 import { HomeCard } from './HomeCard.tsx'
+import { TrainingPlans } from './TrainingPlans.tsx'
 import { AddedMessage } from './AddedMessage.tsx'
 import { PutAwayMessage } from '../../domain-ui/PutAwayMessage.tsx'
 import { sessionDate } from '../../domain-ui/describeSession.ts'
@@ -31,6 +33,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const navigate = useNavigate()
   const routines = useRoutines()
   const sessions = useSessions()
+  const offered = usePlansToOffer()
   const current = routines?.filter((routine) => !routine.archived) ?? []
   const archived = routines?.filter((routine) => routine.archived) ?? []
   const { error, save } = useSave()
@@ -52,7 +55,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const start = (routine: Routine) => open(() => startFromRoutine(routine))
 
   // Unseen until what is above them is known, or they would move as they are tapped.
-  const hiddenWhileLoading = !(routines && sessions) && 'invisible'
+  const hiddenWhileLoading = !(routines && sessions && offered) && 'invisible'
   // At the end of a phone's screen, and beside the Routines from 1024 px.
   const actions = (
     <>
@@ -112,6 +115,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         </ul>
       )}
       {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
+      {offered && <TrainingPlans plans={offered} />}
       {(noRoutines || pickedBackup) && (
         <div className="flex flex-col items-center gap-2">
           <OpenBackup saveExport={saveExport} onPick={() => setPickedBackup(true)} />
