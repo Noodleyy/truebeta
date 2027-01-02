@@ -43,11 +43,18 @@ test.beforeEach(async ({ page }) => {
 const drawn = (page: Page) => page.evaluate(() => window.figure.drawn)
 const pictureOf = (page: Page) => page.getByRole('dialog').getByRole('img', { name: /^A figure/ })
 
-/** Waits until more is drawn: the figure moves, or was asked to. */
-async function draws(page: Page) {
+/**
+ * Waits until more is drawn: the figure moves, or was asked to. What asks for it is given along, as a
+ * single picture can be drawn before a count that is taken afterwards.
+ */
+async function draws(page: Page, asking?: () => Promise<void>) {
   const before = await drawn(page)
+  await asking?.()
   await expect.poll(() => drawn(page)).toBeGreaterThan(before)
 }
+/** Headless Firefox and WebKit have no WebGL in CI, so there the app rightly shows the text alone. */
+const needsWebGL = (browserName: string) =>
+  test.skip(browserName !== 'chromium', 'only Chromium can draw the figure in a headless browser')
 /** Waits until a while goes by in which nothing is drawn. */
 async function standsStill(page: Page) {
   await expect
@@ -69,7 +76,12 @@ async function openExplanation(page: Page) {
   await expect.poll(() => drawn(page)).toBeGreaterThan(before)
 }
 
-test('the figure moves, goes to a step, plays on and turns', async ({ page, expectSheet }) => {
+test('the figure moves, goes to a step, plays on and turns', async ({
+  page,
+  browserName,
+  expectSheet,
+}) => {
+  needsWebGL(browserName)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await logStretch(page, 'pancake-good-morning')
   await openExplanation(page)
@@ -85,12 +97,10 @@ test('the figure moves, goes to a step, plays on and turns', async ({ page, expe
   await standsStill(page)
   await expectSheet('Pancake good morning')
 
-  await sheet.getByRole('button', { name: 'The goal: a flat back' }).click()
-  await draws(page)
+  await draws(page, () => sheet.getByRole('button', { name: 'The goal: a flat back' }).click())
   await standsStill(page)
 
-  await sheet.getByRole('button', { name: 'Turn the figure' }).click()
-  await draws(page)
+  await draws(page, () => sheet.getByRole('button', { name: 'Turn the figure' }).click())
   await standsStill(page)
 
   const box = (await pictureOf(page).boundingBox())!
@@ -108,7 +118,12 @@ test('the figure moves, goes to a step, plays on and turns', async ({ page, expe
   await draws(page)
 })
 
-test('with reduced motion it stands still until Play', async ({ page, expectSheet }) => {
+test('with reduced motion it stands still until Play', async ({
+  page,
+  browserName,
+  expectSheet,
+}) => {
+  needsWebGL(browserName)
   await logStretch(page, 'pancake-good-morning')
   await openExplanation(page)
   const sheet = page.getByRole('dialog')
@@ -118,9 +133,14 @@ test('with reduced motion it stands still until Play', async ({ page, expectShee
   )
   await standsStill(page)
   await expectSheet('Pancake good morning')
+  // The sheet of the desktop layout, whatever the size of this project's window.
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expectSheet('Pancake good morning')
+  await page.setViewportSize(size)
+  await standsStill(page)
 
-  await sheet.getByRole('button', { name: /^Show step 2/ }).click()
-  await draws(page)
+  await draws(page, () => sheet.getByRole('button', { name: /^Show step 2/ }).click())
   await standsStill(page)
 
   await sheet.getByRole('button', { name: 'Play' }).click()
@@ -128,7 +148,11 @@ test('with reduced motion it stands still until Play', async ({ page, expectShee
   await draws(page)
 })
 
-test('closing the sheet gives back what the figure took, every time', async ({ page }) => {
+test('closing the sheet gives back what the figure took, every time', async ({
+  page,
+  browserName,
+}) => {
+  needsWebGL(browserName)
   await logStretch(page, 'pancake-good-morning')
   const times = 20
   for (let time = 0; time < times; time++) {
@@ -159,7 +183,8 @@ test('a device that cannot draw it shows the text alone', async ({ page, expectS
   expect(errors).toEqual([])
 })
 
-test('the figure works offline', { tag: '@offline' }, async ({ page, context }) => {
+test('the figure works offline', { tag: '@offline' }, async ({ page, context, browserName }) => {
+  needsWebGL(browserName)
   await page.goto('/settings')
   await expect(page.getByText('Works offline')).toBeVisible()
   await context.setOffline(true)
