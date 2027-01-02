@@ -153,6 +153,35 @@ async function addExercise(page: Page, name: string, measure: 'Reps' | 'Seconds'
   await finishPrescription(page)
 }
 
+test.describe('on a short phone 360 px wide', () => {
+  test.use({ viewport: { width: 360, height: 640 } })
+
+  test('the longest tempo in words fits, also while resting', async ({ page, expectScreen }) => {
+    await page.goto('/routines/new')
+    await goOnWithoutInstalling(page)
+    await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
+    await createExercise(page)
+    await page.getByRole('button', { name: /^Pull-up/ }).click()
+    await page.getByRole('button', { name: 'Increase rest from' }).click()
+    await page.getByRole('textbox', { name: 'Tempo' }).fill('5555')
+    await finishPrescription(page)
+    await page.getByRole('button', { name: 'Save routine' }).click()
+    await page.getByRole('button', { name: 'Start Pull day' }).click()
+    await expectScreen('Pull-up')
+
+    const words = page.getByText(/5 s down, 5 s hold, 5 s up, 5 s hold at the top$/)
+    await expect(words).toBeInViewport({ ratio: 1 })
+    expect(await outOfReach(page)).toEqual({ scrolls: 0, buttons: [] })
+    await logButton(page).click()
+    await expect(page.getByRole('timer', { name: 'Rest timer' })).toBeVisible()
+    await expect(words).toBeInViewport({ ratio: 1 })
+    expect(await outOfReach(page)).toEqual({ scrolls: 0, buttons: [] })
+    expect(await free(logButton(page))).toBe(true)
+  })
+})
+
 /** Whether the button stands beside the number, not below it. */
 const besideNumber = async (page: Page, number: string) => {
   const field = (await page.getByRole('textbox', { name: number }).boundingBox())!
