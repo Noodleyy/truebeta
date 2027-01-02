@@ -135,10 +135,10 @@ function SessionLogger({
   // The Rest timer coming pushes down what has the focus, maybe behind the check button.
   useEffect(() => {
     const focused = document.activeElement
-    if (desktop || !resting || focused?.closest('[data-log="check"]')) return
+    if (!resting || focused?.closest('[data-log="check"]')) return
     // jsdom has no scrolling.
     focused?.scrollIntoView?.({ block: 'nearest' })
-  }, [desktop, resting])
+  }, [resting])
   const lastByExercise = useLastTimes(session)
 
   const exerciseIndex = session.exercises.findIndex(
@@ -415,7 +415,7 @@ function SessionLogger({
         data-log="check"
         data-sticky-actions
         // The margins take back the padding, which keeps what scrolls under it apart.
-        className="sticky bottom-(--tab-bar-height) z-10 -my-2 flex items-center gap-2 bg-surface py-2 lg:static lg:z-auto lg:my-0 lg:bg-transparent lg:py-0"
+        className="sticky bottom-(--tab-bar-height) z-10 -my-2 flex items-center gap-2 bg-surface py-2 lg:bottom-0 lg:in-has-data-floating:bottom-23"
       >
         {logged && (
           <IconButton

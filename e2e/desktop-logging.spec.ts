@@ -98,3 +98,115 @@ test.describe('on a touch screen', { tag: '@touch' }, () => {
     await expect(aside(page).getByRole('button', { name: /^Row/ })).toContainText('1 / 3 sets')
   })
 })
+
+// In a low window the Rest timer is the row of the phone, and the check button sticks to the bottom.
+test.describe('in a low window', () => {
+  const check = (page: Page) => page.getByRole('button', { name: 'Log set' })
+  const timer = (page: Page) => page.getByRole('timer', { name: 'Rest timer' })
+  const skip = (page: Page) => page.getByRole('button', { name: 'Skip rest' })
+  const ring = (page: Page) => box(page.locator('main .rest-ring'))
+
+  /** One Exercise with a rest, its first Set logged. */
+  async function startResting(page: Page) {
+    await page.goto('/routines/new')
+    await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
+    await createExercise(page)
+    await page.getByRole('button', { name: /^Pull-up/ }).click()
+    await page.getByRole('button', { name: 'Increase rest from' }).click()
+    await page.getByRole('button', { name: 'Save routine' }).click()
+    await page.getByRole('button', { name: 'Start Pull day' }).click()
+    await check(page).click()
+    await expect(timer(page)).toBeVisible()
+  }
+
+  /** Whether the whole check button is in the window with nothing over it. */
+  const free = (page: Page) =>
+    check(page).evaluate((element) => {
+      const { top, bottom, left, width, height } = element.getBoundingClientRect()
+      return (
+        top >= 0 &&
+        bottom <= innerHeight &&
+        [4, height / 2, height - 4].every((y) =>
+          element.contains(document.elementFromPoint(left + width / 2, top + y)),
+        )
+      )
+    })
+
+  /** One row: the ring with only the time, the words on its left and Skip rest on its right. */
+  async function expectRow(page: Page) {
+    await expect(async () => {
+      const face = await ring(page)
+      const words = await box(timer(page).getByText(/^rest /))
+      expect(words.x + words.width).toBeLessThanOrEqual(face.x)
+      expect((await box(skip(page))).x).toBeGreaterThanOrEqual(face.x + face.width)
+      expect(face.height).toBeGreaterThanOrEqual(112)
+      expect(face.height).toBeLessThanOrEqual(192)
+    }).toPass()
+  }
+
+  /** The words inside the large ring, and Skip rest below it. */
+  async function expectLarge(page: Page) {
+    await expect(async () => {
+      const face = await ring(page)
+      const words = await box(timer(page).getByText(/^rest /))
+      expect(words.x).toBeGreaterThanOrEqual(face.x)
+      expect(words.x + words.width).toBeLessThanOrEqual(face.x + face.width)
+      expect((await box(skip(page))).y).toBeGreaterThanOrEqual(face.y + face.height)
+    }).toPass()
+  }
+
+  test('the whole check button is in view while resting at 1280×720', async ({
+    page,
+    expectScreen,
+  }) => {
+    await startResting(page)
+    await expectScreen('Pull-up')
+
+    await expectRow(page)
+    // Everything fits, so there is nothing to scroll.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
+    expect(await free(page)).toBe(true)
+
+    // The row holds up to 800 px high, and changes at once with the window.
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expectRow(page)
+    await page.setViewportSize({ width: 1280, height: 801 })
+    await expectLarge(page)
+    expect(await free(page)).toBe(true)
+  })
+
+  test('in a very low window the check button sticks to the bottom', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 440 })
+    await startResting(page)
+
+    const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+    expect(max, 'the page scrolls').toBeGreaterThan(0)
+    for (const y of [0, max / 2, max]) {
+      await page.evaluate((to) => scrollTo(0, to), y)
+      expect(await free(page), `free at ${y} of ${max}`).toBe(true)
+    }
+
+    // What gets the focus is scrolled clear of it.
+    await page.evaluate(() => scrollTo(0, 0))
+    // The sidebar is in view already, so the focus on its foot does not move the page.
+    await page.getByRole('link', { name: 'Settings' }).focus()
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    const set = page.getByRole('button', { name: 'Set 3' })
+    await set.focus()
+    await expect
+      .poll(async () => {
+        const row = await box(page.locator('[data-log="check"]'))
+        const focused = await box(set)
+        return focused.y + focused.height - row.y
+      })
+      .toBeLessThanOrEqual(1)
+
+    // The floating message with Undo does not cover it.
+    await page.getByRole('button', { name: /^Set 1,/ }).click()
+    await page.getByRole('button', { name: 'Take back set 1' }).click()
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+    await expect.poll(() => free(page)).toBe(true)
+  })
+})

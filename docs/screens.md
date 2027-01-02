@@ -25,7 +25,7 @@ How it moves is in `docs/ui.md`, *Motion*.
 
 ## Desktop layout
 
-Decided in [the desktop frame](https://github.com/Noodleyy/truebeta-archive/issues/127). The screens and their URLs are the same; this is the frame around them. Only the width counts. Crossing 1024 px keeps the screen mounted, so nothing typed, open or running is lost.
+Decided in [the desktop frame](https://github.com/Noodleyy/truebeta-archive/issues/127). The screens and their URLs are the same; this is the frame around them. Only the width counts, except for the [Rest timer](#rest-timer). Crossing 1024 px keeps the screen mounted, so nothing typed, open or running is lost.
 
 - A **sidebar** that stays in view, on every screen, logging included. From the top: logo and name, Home, History, Progress; at the bottom Settings, and below it today's Session card. The current item is filled. A Routine, a Plan, a Built-in plan and logging mark Home, a summary marks History. It replaces the tabs and the Settings button on Home.
 - **Today's Session card**, in the Routine colour, leads to the Session and says "Continue", or "Rest 1:30" while its Rest timer runs, to the same bound as the ring, with "You can go" after the lower one. It is there under the same condition as Continue on Home, which it replaces.
@@ -170,7 +170,7 @@ One Exercise fills the screen:
 
 **On a short screen** (below 1024 px wide and up to 45rem, that is 720 px, high) the dose, rest and "Last time" share one line also while not resting, and the button of the Hold timer stands beside the number, so that every button is in view. With a very long name, two rows of Sets, the Undo message or larger text the page may scroll.
 
-Below 1024 px the check button stays in view above the tab bar, also when the page has to scroll, and what gets the focus is scrolled clear of it.
+The check button stays in view, also when the page has to scroll: above the tab bar below 1024 px, and from there at the bottom of the window. What gets the focus is scrolled clear of it.
 
 The large number is a **suggestion** ([What a Session starts with](#what-a-session-starts-with)). The Set stays empty in the data until the check button is pressed. This refines the pre-fill rule of the [domain model](https://github.com/Noodleyy/truebeta-archive/issues/9), where the field was shown empty.
 
@@ -247,10 +247,10 @@ Decided in [the timer prototype](https://github.com/Noodleyy/truebeta-archive/is
 
 - Logging an empty Set starts the rest of its Prescription, also when the next Set is of another Exercise. Logging during a rest starts it again, and a Set without a rest stops it. The last empty Set of the Session starts none. Correcting a logged Set changes nothing.
 - It shows on the logging screen as a ring in the hold shape that fills as the rest passes, with the time left inside it and **Skip rest**. It lies over nothing: the number, the Sets and the check button stay usable below it. Meanwhile the number is smaller, the dose, rest and "Last time" share one line, and the Added weight and note buttons are hidden.
-- **Below 1024 px** it is one row: the words on the left, the ring in the middle with only the time in it, and Skip rest on the right, its icon above the word. Skip rest stays at the same place until the timer is gone. The ring takes the height that is left, between 7rem and 12rem and at most 46% of the row's width, so that it gives way first: from 640 px of app height the whole screen fits while resting. A very long name, two rows of Sets, the Undo message or larger text can still need a little scrolling; the check button stays in view then.
-- **From 1024 px** it is large, in the middle, with the words inside the ring and Skip rest below it.
+- **Below 1024 px wide, or up to 800 px (50rem) high**, it is one row: the words on the left, the ring in the middle with only the time in it, and Skip rest on the right, its icon above the word. Skip rest stays at the same place until the timer is gone. The ring takes the height that is left, between 7rem and 12rem and at most 46% of the row's width, so that it gives way first: from 640 px of app height the whole screen fits while resting. A very long name, two rows of Sets, the Undo message or larger text can still need a little scrolling; the check button stays in view then.
+- **From 1024 px wide in a window more than 800 px high** it is large, in the middle, with the words inside the ring and Skip rest below it.
 - With a range, both ends are written out ("min 1:30", "max 2:00"), the one being counted to in bold, with a line in the ring at the minimum. It counts down to the minimum, then shows "You can go" and counts down to the maximum. A single rest value ends there ("rest 1:30").
-- It ends with **Rest done**, which stays until it is closed or a Set is logged. The button then says Close, and below 1024 px the ring holds a check mark. A screen reader hears "Rest done", also on another screen, and not the seconds. While the Timer signals switch is off it ends quietly.
+- It ends with **Rest done**, which stays until it is closed or a Set is logged. The button then says Close, and in the row the ring holds a check mark. A screen reader hears "Rest done", also on another screen, and not the seconds. While the Timer signals switch is off it ends quietly.
 - With the switch on it gives the "go" signal at the minimum of a range and "finished" at the maximum or at a single rest value ([Timer signals](#timer-signals)). A range that starts at 0 gives no "go". During the 5 seconds to take position of a Hold timer it gives none.
 - Taking back the Set that started it stops it, and undoing brings it back.
 - On Skip rest, on Close and when that Set is taken back, the ring shrinks and fades while the rest of the screen glides to its place (`docs/ui.md`, *Motion*). The focus goes to the check button, or to Undo after taking back.

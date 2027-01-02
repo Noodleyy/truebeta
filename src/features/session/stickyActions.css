@@ -1,6 +1,7 @@
 /*
- * Below 1024 px the check button, and on the summary its buttons, stick above the tab bar. What gets
- * the focus is scrolled clear of both: the page counts the room they take. One such row is 5rem at most.
+ * The check button sticks above the tab bar, from 1024 px to the bottom of the window. Below 1024 px
+ * the buttons of the summary do too. What gets the focus is scrolled clear of them: the page counts
+ * the room they take. One such row is 5rem at most.
  */
 @media (width < 64rem) {
   :root:has([data-sticky-actions]) {
@@ -19,6 +20,25 @@
   /* What lies in that room itself is in view already: the focus on it must not scroll the page. */
   [data-sticky-actions] :is(button, a),
   :root:has([data-sticky-actions]) [data-tab-bar] a {
+    scroll-margin-bottom: calc(-1 * var(--actions-covered));
+  }
+}
+
+@media (width >= 64rem) {
+  :root:has([data-log='check']) {
+    --actions-covered: 5rem;
+
+    scroll-padding-bottom: var(--actions-covered);
+  }
+
+  /* Above the floating message, which is 5.75rem from the bottom of the window (bottom-23). */
+  :root:has([data-log='check']):has([data-floating]) {
+    --actions-covered: calc(5rem + 5.75rem);
+  }
+
+  /* The sidebar stays in view, also where it reaches into that room. */
+  [data-log='check'] :is(button, a),
+  :root:has([data-log='check']) [data-sidebar] a {
     scroll-margin-bottom: calc(-1 * var(--actions-covered));
   }
 }

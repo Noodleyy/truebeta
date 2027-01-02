@@ -5,13 +5,13 @@ import { stopRestTimer, useRestClock, type RestTimer } from '../../data/restTime
 import { clock } from '../../ui/clock.ts'
 import { Button } from '../../ui/Button.tsx'
 import { transitionWithin } from '../../ui/motion.ts'
-import { useDesktop } from '../../ui/useDesktop.ts'
+import { useLargeRestTimer } from '../../ui/useDesktop.ts'
 
 type RestView = NonNullable<ReturnType<typeof useRestClock>>
 
 /**
- * The Rest timer of the logging screen (docs/screens.md): one row below 1024 px, and from there
- * large, in the middle, with its button below it.
+ * The Rest timer of the logging screen (docs/screens.md): large, in the middle, with its button
+ * below it, from 1024 px wide in a window more than 800 px high. Otherwise one row.
  */
 export function RestTimerRing({
   timer,
@@ -22,7 +22,7 @@ export function RestTimerRing({
   onClose: () => void
 }) {
   const view = useRestClock(timer)
-  const desktop = useDesktop()
+  const large = useLargeRestTimer()
   if (!timer || !view) return null
   const done = view.phase === 'done'
   const button = (className: string) => (
@@ -41,7 +41,7 @@ export function RestTimerRing({
       {done ? 'Close' : 'Skip rest'}
     </Button>
   )
-  if (desktop) {
+  if (large) {
     return (
       <div data-log="ring" className="flex flex-col items-center gap-2">
         <LargeRing timer={timer} view={view} />
@@ -111,7 +111,7 @@ function RingAndWords({ timer, view }: { timer: RestTimer; view: RestView }) {
   )
 }
 
-/** The ring with its words inside, as on desktop. */
+/** The ring with its words inside. */
 function LargeRing({ timer, view }: { timer: RestTimer; view: RestView }) {
   const { min, max } = timer.rest
   const range = min !== max
