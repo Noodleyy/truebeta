@@ -466,7 +466,7 @@ describe('a file that cannot be imported', () => {
   })
 
   it('asks to update the app when the format is newer', () => {
-    const message = refusalOf((file) => Object.assign(file, { formatVersion: 5, extra: true }))
+    const message = refusalOf((file) => Object.assign(file, { formatVersion: 6, extra: true }))
 
     expect(message).toBe(
       'This backup comes from a newer version of the app. Update the app first, then open it again.',

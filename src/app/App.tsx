@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { removeDeletedPhotos } from '../data/measurements.ts'
 import { requestPersistenceAtStart } from '../data/storage.ts'
 import { prepareTimerSignalsOnTap } from '../data/timerSignals.ts'
 import { paths } from '../domain-ui/routes.ts'
@@ -63,6 +64,8 @@ function createAppRouter() {
 export function App() {
   const [router] = useState(createAppRouter)
   useEffect(requestPersistenceAtStart, [])
+  // A deleted photo whose Undo the athlete never saw the end of.
+  useEffect(() => void removeDeletedPhotos(), [])
   useEffect(prepareTimerSignalsOnTap, [])
   useCheckForUpdates()
   useAppearanceOnPage()

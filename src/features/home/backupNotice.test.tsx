@@ -8,6 +8,7 @@ import {
   setSessionNote,
   startEmptySession,
 } from '../../data/sessions.ts'
+import { addMeasurement, deletePhoto } from '../../data/measurements.ts'
 import { rememberFinishedSession } from '../../data/install.ts'
 import sample from '../../test/fixtures/export-v1.json' with { type: 'json' }
 import sampleV4 from '../../test/fixtures/export-v4.json' with { type: 'json' }
@@ -194,6 +195,25 @@ describe('the backup notice after a backup', () => {
     await deleteSession(session.id)
 
     expect(await noticeOn(20)).toBe(true)
+  })
+})
+
+describe('a Pancake measurement and the backup notice', () => {
+  const fields = { measuredAt: 1, angle: 70, touchPoints: [], note: '' }
+  const photo = { bytes: new Uint8Array([1]).buffer, width: 1, height: 1 }
+
+  it('counts the measurement as data, and deleting its photo as a change', async () => {
+    fakeStorage()
+    fakeDownloads()
+    const { id } = await addMeasurement(fields, photo)
+    expect(await noticeOn(7)).toBe(true)
+    await backUpOn(8)
+    expect(await noticeOn(30)).toBe(false)
+
+    goTo(31)
+    await deletePhoto(id)
+
+    expect(await noticeOn(31)).toBe(true)
   })
 })
 

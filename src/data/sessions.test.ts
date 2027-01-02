@@ -179,7 +179,8 @@ const planned = {
         { min: 4, max: 4 },
       ],
       category: 'vertical-pull',
-      progressHint: 'everySet',
+      tensing: { tense: 5, relax: 3 },
+      progressHint: 'deeperFirst',
       stepChosenAt: 1,
       addedWeightChosenAt: 2,
     },
@@ -235,6 +236,7 @@ describe('starting a Session for a week', () => {
       'exerciseId',
       'id',
       'sets',
+      'tensing',
     ])
   })
 })

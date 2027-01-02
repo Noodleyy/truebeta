@@ -22,6 +22,13 @@ export function newRecord<T extends StoredRecord>(fields: Fields<T>, now = Date.
   } as unknown as T
 }
 
+/** A stored record as it is written whole after a change, for where `update` will not do. */
+export const restamp = <T extends StoredRecord>(
+  record: T,
+  changes: Partial<T>,
+  now = Date.now(),
+): T => ({ ...record, ...changes, updatedAt: now })
+
 export async function addRecord<T extends StoredRecord>(
   table: EntityTable<T, 'id'>,
   fields: Fields<T>,

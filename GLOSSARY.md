@@ -29,7 +29,7 @@ _Avoid_: Load, weight, resistance
 ### Planning
 
 **Prescription**:
-The planned dose of one Exercise: sets, reps or hold time, Added weight, tempo, rest and Progression step, where any number may be a range.
+The planned dose of one Exercise: sets, reps or hold time, Added weight, tempo or else the seconds of tensing and relaxing, rest and Progression step, where most numbers may be a range.
 _Avoid_: Target, plan
 
 **Routine**:
@@ -65,7 +65,7 @@ One occasion of training, recording what was actually done; when started from a 
 _Avoid_: Workout, training, log entry
 
 **Session exercise**:
-One Exercise as done within a Session: its Sets, one Added weight, one Progression step, an optional RPE and a note.
+One Exercise as done within a Session: its Sets, one Added weight, one Progression step, an optional RPE, an optional Depth and a note.
 _Avoid_: Entry, log, performed exercise
 
 **Archived**:
@@ -75,6 +75,10 @@ _Avoid_: Deleted, hidden, inactive
 **Set**:
 One continuous effort within a Session, recording the reps done or the seconds held.
 _Avoid_: Round, attempt
+
+**Depth**:
+How deep a stretch went compared with the last time on the same Progression step: deeper, as deep or less deep; always optional.
+_Avoid_: Range, flexibility score
 
 **RPE**:
 How hard a Session exercise felt to the athlete, as a whole number from 1 to 10; always optional.
@@ -88,13 +92,43 @@ _Avoid_: Break, pause, countdown
 The clock the athlete starts to measure the Hold time of one Set; it proposes a number and never logs it.
 _Avoid_: Stopwatch, countdown
 
+**Rep timer**:
+The clock the athlete starts to count the tensing and relaxing of one Set; it proposes a number and never logs it.
+_Avoid_: Tempo timer, metronome
+
 **Timer signal**:
-The sound, with a vibration where possible, that tells the athlete that a Rest timer or Hold timer has reached a point; off until the athlete turns it on.
+The sound, with a vibration where possible, that tells the athlete that a Rest timer, Hold timer or Rep timer has reached a point, such as the moment to relax; off until the athlete turns it on.
 _Avoid_: Alarm, notification, alert
 
 **Progress hint**:
-A suggestion to make an Exercise harder or easier, based on its latest Sessions; it never changes anything by itself.
+A suggestion to make an Exercise harder or easier, or for a stretch how to go deeper first, based on its latest Sessions; it never changes anything by itself.
 _Avoid_: Progression, advice, recommendation
+
+### Pancake
+
+**Pancake routine**:
+The Routine of stretches that the athlete puts together for the pancake; there is one at a time, without weeks or a Cycle.
+_Avoid_: Plan, program, workout
+
+**Pancake measurement**:
+How deep the athlete got in one seated pancake at one moment: a Pancake angle, Touch points or both, with an optional photo and note.
+_Avoid_: Assessment, test, Measure type
+
+**Pancake angle**:
+The angle between the floor and the straight line from hip to shoulder in a seated pancake, seen from the side; 90° is sitting upright and 0° is flat on the floor.
+_Avoid_: Score, depth, lean
+
+**Touch point**:
+A part of the body that touches the floor in a pancake while the athlete holds it: forehead, nose, chin, chest or belly.
+_Avoid_: Contact point, level, step
+
+**Pancake level**:
+One of four, from not being able to lean forward to chest or belly on the floor; it decides which stretches the app suggests. It isn't a score and isn't shown as a number.
+_Avoid_: Score, grade, Progression step
+
+**Rhythm**:
+About how many days the athlete wants between two workouts of the Pancake routine; a guideline that the app never holds them to.
+_Avoid_: Schedule, frequency, streak
 
 ### Appearance
 
@@ -115,13 +149,13 @@ _Avoid_: Invite, share code
 ### Backup
 
 **Export file**:
-A file the athlete saves that holds all their Exercises, Routines, Sessions, Plans and Cycles, including Archived and deleted ones.
+A file the athlete saves that holds all their Exercises, Routines, Sessions, Plans, Cycles and Pancake measurements, including Archived and deleted ones; it can be a zip that also holds the photos.
 _Avoid_: Dump, sync file
 
 **Merge**:
-Importing an Export file into the existing data, where the most recently changed version of each Exercise, Routine, Session, Plan or Cycle is kept.
+Importing an Export file into the existing data, where the most recently changed version of each Exercise, Routine, Session, Plan, Cycle or Pancake measurement is kept; a deleted photo stays deleted, and a photo the file lacks is left alone.
 _Avoid_: Sync, combine
 
 **Replace**:
-Importing an Export file by first removing all existing data, to go back to exactly what the file holds.
+Importing an Export file by first removing all existing data, to go back to what the file holds; a photo on the device stays when its Pancake measurement in the file still has it.
 _Avoid_: Restore, overwrite, reset
