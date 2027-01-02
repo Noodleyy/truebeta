@@ -101,8 +101,7 @@ test('what can be clicked gets a shade and a pointer, and a disabled button does
 
     await moveMouseTo(page, clickable)
 
-    // Firefox may draw the shade a moment after the hover returns.
-    await expect.poll(() => background(clickable)).toContain('linear-gradient')
+    expect(await background(clickable)).toContain('linear-gradient')
     await expect(clickable).toHaveCSS('cursor', 'pointer')
     expect(await clickable.boundingBox()).toEqual(before)
   }

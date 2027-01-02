@@ -12,6 +12,13 @@ const baseURL = `http://127.0.0.1:${port}`
 // What only the desktop layout has. The projects of a phone width skip them.
 const desktopSpecs = /desktop-.*\.spec\.ts/
 
+// On a CI runner, Firefox's own bar that shows a link's address took the hover away from the link
+// under the mouse (docs/testing.md). This delay keeps the bar from ever showing.
+const firefox = {
+  ...devices['Desktop Firefox'],
+  launchOptions: { firefoxUserPrefs: { 'browser.overlink-delay': 10_000_000 } },
+}
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -29,10 +36,10 @@ export default defineConfig({
   // CI runs these in separate jobs: add a new project to the matrix in ci.yml too.
   projects: [
     // Offline tests run only in Chromium (docs/testing.md).
-    { name: 'firefox-desktop', use: devices['Desktop Firefox'], grepInvert: /@offline|@touch/ },
+    { name: 'firefox-desktop', use: firefox, grepInvert: /@offline|@touch/ },
     {
       name: 'firefox-narrow',
-      use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 } },
+      use: { ...firefox, viewport: { width: 390, height: 844 } },
       grepInvert: /@offline/,
       testIgnore: desktopSpecs,
     },
