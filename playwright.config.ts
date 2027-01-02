@@ -13,7 +13,7 @@ const baseURL = `http://127.0.0.1:${port}`
 const desktopSpecs = /desktop-.*\.spec\.ts/
 
 // On a CI runner, Firefox's own bar that shows a link's address took the hover away from the link
-// under the mouse (docs/testing.md). This delay keeps the bar from ever showing.
+// under the mouse (docs/testing.md). This delay keeps the bar from showing during a test.
 const firefox = {
   ...devices['Desktop Firefox'],
   launchOptions: { firefoxUserPrefs: { 'browser.overlink-delay': 10_000_000 } },

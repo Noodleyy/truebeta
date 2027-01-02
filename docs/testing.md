@@ -26,6 +26,8 @@ How this repo tests. Decided in [Testing stack and coverage rules](https://githu
 | Desktop Chrome | Desktop Chrome | The same smoke tests, in the desktop layout, and the touch tests |
 | Desktop Safari | Desktop Safari | The same smoke tests, in the desktop layout |
 
+Both Firefox projects run with Firefox's bar for a link's address held off (`playwright.config.ts`). With the bar on, a CI runner's Firefox could send the link under the mouse a `mouseout` as if the mouse had left the window, right after the bar changed to that link's address, and moving within the link did not bring the hover back. It did not happen in headless runs on Windows.
+
 ## Two layouts
 
 From 1024 px the app has the desktop layout (`docs/screens.md`), so Firefox desktop, Desktop Chrome and Desktop Safari get it and the other three projects the mobile one.
@@ -33,7 +35,6 @@ From 1024 px the app has the desktop layout (`docs/screens.md`), so Firefox desk
 - There is one set of specs for both. The steps that differ per layout are helpers in `e2e/layout.ts`.
 - In the Routine editor a sheet of the phone layout is a part of the panel (region "Editing"), so the component test steps look for either.
 - What only the desktop layout has goes in `e2e/desktop-*.spec.ts`, which the mobile projects skip. CSS (widths, columns, hover) is tested there alone. So are tooltips under a mouse and on touch: `e2e/desktop-tooltips.spec.ts`, whose smoke test opens one under the CSP.
-- Firefox runs with its bar for a link's address held off (`playwright.config.ts`). On a CI runner the bar, as it changed to another address, sent the page a `mouseout` as if the mouse had left the window, and the hover was gone until the mouse moved on to something else. It could not be made to happen on Windows.
 - `e2e/desktop-boundary.spec.ts` crosses 1024 px and back with things typed, open and running. A change that adds such state adds its case.
 - In the desktop layout, find what stands beside a list by its level 2 heading: the list has the level 1.
 - A test of a touch screen at desktop width is tagged `@touch` and runs in Desktop Chrome only, with `hasTouch` and `isMobile`: that gives `hover: none` and `pointer: coarse`.
