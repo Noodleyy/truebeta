@@ -31,8 +31,8 @@ describe.each(stretches)('The stretch $name', (stretch) => {
   it('has the sentence and every part of the explanation', () => {
     const texts = [
       stretch.sentence,
-      stretch.stretches,
-      stretch.works,
+      stretch.stretched,
+      stretch.working,
       stretch.need,
       stretch.goodToKnow,
       stretch.whenReady,

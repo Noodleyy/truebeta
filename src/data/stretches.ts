@@ -34,9 +34,9 @@ export interface Stretch {
   /** In kg, where the usual one is far too much. */
   weightIncrement?: number
   sentence: string
-  /** The parts of the body that stretch, and those that work. */
-  stretches: string
-  works: string
+  /** The parts of the body that are stretched, and those that are working. */
+  stretched: string
+  working: string
   need: string
   steps: string[]
   goodToKnow: string
@@ -56,8 +56,8 @@ export const stretches: Stretch[] = [
     noAddedWeight: true,
     progressHint: 'deeperFirst',
     sentence: 'Stand on a step and let one heel sink.',
-    stretches: 'the calf of the leg you stand on',
-    works: 'the front of its shin, which pulls your toes up',
+    stretched: 'the calf of the leg you stand on',
+    working: 'the front of its shin, which pulls your toes up',
     need: 'a step, something to hold on to, and shoes.',
     steps: [
       'Stand with the ball of one foot on the edge of the step and hold on. Keep that leg straight and the other foot out of the way.',
@@ -82,8 +82,8 @@ export const stretches: Stretch[] = [
     weightPer: 'side',
     progressHint: 'deeperFirst',
     sentence: 'Sit against a wall, soles together, and let your knees drop.',
-    stretches: 'the inside of your legs',
-    works: 'your back, lightly, to sit up against the wall',
+    stretched: 'the inside of your legs',
+    working: 'your back, lightly, to sit up against the wall',
     need: 'a wall, and two weights. Or no weights at first.',
     steps: [
       'Sit with your back against a wall. Put the soles of your feet together and pull them close.',
@@ -108,8 +108,8 @@ export const stretches: Stretch[] = [
     addedWeight: { min: 5, max: 10 },
     progressHint: 'deeperFirst',
     sentence: 'Stand with straight legs and bend forward.',
-    stretches: 'the back of your legs, and your back when you round it',
-    works: 'your hips and back, which bring you up again',
+    stretched: 'the back of your legs, and your back when you round it',
+    working: 'your hips and back, which bring you up again',
     need: 'a light weight, or none at first.',
     steps: [
       'Stand with your feet under your hips and your legs straight. Hold the weight behind your neck.',
@@ -120,7 +120,7 @@ export const stretches: Stretch[] = [
     goodToKnow:
       'Keep your weight on the front of your feet. Does holding it behind your neck hurt? Hold it in front of you.',
     whenReady:
-      'Does your head reach your legs? Then stand on something low and sturdy, so that the weight can go past your feet.',
+      'Does your head reach your legs? Then stand on something low and sturdy and hold the weight in your hands, so that it can go past your feet.',
   },
   {
     id: 'adductor-flyes',
@@ -131,10 +131,11 @@ export const stretches: Stretch[] = [
     amount: { min: 8, max: 16 },
     rest: { min: 60, max: 90 },
     noAddedWeight: true,
+    weightPer: 'side',
     progressHint: 'deeperFirst',
     sentence: 'Lie on your back and open your legs.',
-    stretches: 'the inside of your legs',
-    works:
+    stretched: 'the inside of your legs',
+    working:
       'your buttocks, which pull your legs apart, and the inside of your legs, which holds them',
     need: 'a floor, and a wall to lie against if you like.',
     steps: [
@@ -146,7 +147,7 @@ export const stretches: Stretch[] = [
     goodToKnow:
       'Keep your legs in line with your hips, not towards your head or away from it. Need a breather? Take it with your legs open and relaxed, not closed.',
     whenReady:
-      'Is it easy? Turn on added weight and put a light weight on each ankle. Keep pulling your legs apart yourself.',
+      'Is it easy? Turn on added weight and put a light weight on each ankle. Keep pulling your legs apart yourself. The weight you log is that of one ankle.',
   },
   {
     id: 'drop-stance-squat',
@@ -160,12 +161,12 @@ export const stretches: Stretch[] = [
     noAddedWeight: true,
     progressHint: 'deeperFirst',
     sentence: 'Stand wide and sink down over one leg.',
-    stretches: 'the inside of the leg that stays straight',
-    works: 'the leg you sink on, from your buttock to your knee',
+    stretched: 'the inside of the leg that stays straight',
+    working: 'the leg you sink on, from your buttock to your knee',
     need: 'room to stand wide.',
     steps: [
       'Stand with your feet far apart, turned out a little.',
-      'Put your weight on one leg and sink down over it. Keep the other leg straight, its foot flat on the floor and pointing forward.',
+      'Put your weight on one leg and sink down over it. Keep the other leg straight and turn its foot to point forward, flat on the floor.',
       'Push yourself up again.',
       'Do all reps on your weaker side, then as many on the other.',
     ],
@@ -186,16 +187,17 @@ export const stretches: Stretch[] = [
     addedWeight: { min: 5, max: 10 },
     progressHint: 'deeperFirst',
     sentence: 'Stand with your legs wide and slowly roll down.',
-    stretches: 'your back and the back of your legs',
-    works: 'your back and hips, which roll you up again',
+    stretched: 'your back and the back of your legs',
+    working: 'your back and hips, which roll you up again',
     need: 'something low and sturdy to stand on, and a light weight.',
     steps: [
-      'Stand tall, your feet a bit wider than your shoulders. Let the weight hang from straight arms.',
+      'Stand tall on the low thing, your legs straight and your feet a bit wider than your shoulders. Let the weight hang from straight arms.',
       'Tuck your chin and roll down slowly, from your neck to your low back.',
       'Hang at the bottom for a moment and pull yourself a little deeper.',
       'Roll up again slowly, your head last.',
     ],
-    goodToKnow: 'In this one a round back is the idea. Keep your toes on the step too.',
+    goodToKnow:
+      'In this one a round back is the idea. Keep your legs straight and your toes on what you stand on.',
     whenReady:
       'Can you lean forward when you sit with your legs wide? Then the pancake good morning fits better.',
   },
@@ -213,8 +215,8 @@ export const stretches: Stretch[] = [
     startStep: 'On the floor',
     progressHint: 'deeperFirst',
     sentence: 'Sit with your legs wide and lean forward.',
-    stretches: 'the inside and back of your legs',
-    works: 'your back and hips, which bring you up again',
+    stretched: 'the inside and back of your legs',
+    working: 'your back and hips, which bring you up again',
     need: 'a light weight, or none at first.',
     steps: [
       'Sit with your legs wide and straight. Hold the weight behind your neck.',
@@ -224,7 +226,8 @@ export const stretches: Stretch[] = [
     ],
     goodToKnow:
       'Reach forward, not down. The goal is a flat back with your chest and belly on the floor: the deeper you get, the less you round. Too hard? Sit on something higher, the step “Hips raised”.',
-    whenReady: 'Does your head touch the floor? Then straight arm lifts fit better.',
+    whenReady:
+      'Can you lean forward with a straight back on something higher? Then sit on the floor, the step “On the floor”. Does your head touch the floor? Then straight arm lifts fit better.',
   },
   {
     id: 'straight-arm-lifts',
@@ -243,8 +246,8 @@ export const stretches: Stretch[] = [
     progressHint: 'everySet',
     weightIncrement: 0.5,
     sentence: 'Fold forward and lift small weights just off the floor.',
-    stretches: 'the inside and back of your legs',
-    works: 'your shoulders and upper back',
+    stretched: 'the inside and back of your legs',
+    working: 'your shoulders and upper back',
     need: 'two very light weights, such as half a kilo each.',
     steps: [
       'Sit with your legs wide and fold forward as far as you can. Stretch your arms out in front of you, the weights on the floor.',
@@ -266,8 +269,8 @@ export const stretches: Stretch[] = [
     rest: { min: 90, max: 90 },
     progressHint: 'deeperFirst',
     sentence: 'Raise your feet and hold yourself just off the floor.',
-    stretches: 'the inside and back of your legs',
-    works: 'your buttocks and the back of your legs, which press your feet down',
+    stretched: 'the inside and back of your legs',
+    working: 'your buttocks and the back of your legs, which press your feet down',
     need: 'two blocks of the same height for your feet. A light weight is possible.',
     steps: [
       'Sit with your legs wide and your heels on the blocks. Fold forward.',
@@ -276,7 +279,7 @@ export const stretches: Stretch[] = [
       'Lower yourself and relax.',
     ],
     goodToKnow:
-      'Only for who already gets their belly on the floor. A light weight can go on your upper back or against your chest. Legs a little less wide is easier.',
+      'Only for those who already get their belly on the floor. A light weight can go on your upper back or against your chest. Legs a little less wide is easier.',
     whenReady: 'Can you hold 30 seconds in every set? Then raise your feet a little higher.',
   },
   {
@@ -291,8 +294,8 @@ export const stretches: Stretch[] = [
     rest: { min: 90, max: 90 },
     progressHint: 'deeperFirst',
     sentence: 'Hang forward with your legs wide and pull yourself deeper.',
-    stretches: 'the inside and back of your legs',
-    works: 'the front of your hips, which pulls you down',
+    stretched: 'the inside and back of your legs',
+    working: 'the front of your hips, which pulls you down',
     need: 'two sturdy things to stand on that cannot slide or tip. A light weight is possible.',
     steps: [
       'Stand with one foot on each, your legs wide and straight, your toes turned out a little.',
@@ -317,8 +320,8 @@ export const stretches: Stretch[] = [
     noAddedWeight: true,
     progressHint: 'deeperFirst',
     sentence: 'Sit with your legs wide and lift them.',
-    stretches: 'the inside and back of your legs',
-    works: 'the front of your hips and thighs',
+    stretched: 'the inside and back of your legs',
+    working: 'the front of your hips and thighs',
     need: 'nothing.',
     steps: [
       'Sit with your legs wide and straight. Put your hands on the floor in front of you, between your legs.',
@@ -342,8 +345,8 @@ export const stretches: Stretch[] = [
     noAddedWeight: true,
     progressHint: 'deeperFirst',
     sentence: 'Turn to one leg and lift it.',
-    stretches: 'the inside and back of your legs',
-    works: 'the front of the hip and thigh of the leg you lift',
+    stretched: 'the inside and back of your legs',
+    working: 'the front of the hip and thigh of the leg you lift',
     need: 'nothing.',
     steps: [
       'Sit with your legs wide and straight. Turn to one leg and put a hand on each side of it.',

@@ -26,7 +26,8 @@ it('explains a stretch while logging, also after it was renamed', async () => {
 
   const sheet = within(screen.getByRole('dialog', { name: 'Pancake good morning' }))
   expect(sheet.getByText('Sit with your legs wide and lean forward.')).toBeDefined()
-  expect(sheet.getByText('Stretches:').parentElement?.textContent).toContain('legs')
+  expect(sheet.getByText('Stretches:')).toBeDefined()
+  expect(sheet.getByText('the inside and back of your legs')).toBeDefined()
   expect(sheet.getByText('Works:')).toBeDefined()
   expect(sheet.getByText('You need:')).toBeDefined()
   expect(sheet.getAllByRole('listitem')).toHaveLength(4)
