@@ -33,7 +33,9 @@ export function PlannedDose({
   /** On one line, to give the Rest timer room. */
   compact: boolean
 }) {
-  const restAndTempo = prescription && describeRestAndTempo(prescription)
+  const restAndTempo = prescription ? describeRestAndTempo(prescription) : []
+  // Apart on a compact screen, so that a tempo in words does not take the rest onto its own line.
+  const restLines = compact ? restAndTempo : [restAndTempo.join(' · ')].filter(Boolean)
   const otherStep =
     last?.step !== on.step ? exercise.ladder?.find((step) => step.id === last?.step) : undefined
   const otherWeight = last && (last.addedWeight ?? 0) !== (on.addedWeight ?? 0)
@@ -52,7 +54,9 @@ export function PlannedDose({
         </p>
       )}
       {prescription && <p>{describeDose(prescription, exercise)}</p>}
-      {restAndTempo && <p>{restAndTempo}</p>}
+      {restLines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
       {lastTime !== undefined && (
         <p>
           {[

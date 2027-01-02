@@ -1,6 +1,7 @@
 import type { Exercise } from '../data/exercises.ts'
 import { stepEnds } from '../data/ladder.ts'
 import type { Prescription, Range } from '../data/routines.ts'
+import { describeTempo } from '../data/tempo.ts'
 import { measureTypes, unitOf } from './measureTypes.ts'
 
 export const describeRange = ({ min, max }: Range) => (min === max ? `${min}` : `${min}–${max}`)
@@ -24,9 +25,9 @@ export function describeDose(
     .join(' · ')
 }
 
-/** The planned rest and tempo, such as "Rest 90–120 s · Tempo 3010". Empty without either. */
+/** The planned rest and tempo, such as ["Rest 90–120 s", "3 s down, 1 s up"]. */
 export function describeRestAndTempo({ rest, tempo }: Prescription) {
-  return [rest && `Rest ${describeRange(rest)} s`, tempo && `Tempo ${tempo}`]
-    .filter(Boolean)
-    .join(' · ')
+  return [rest && `Rest ${describeRange(rest)} s`, tempo && describeTempo(tempo)].filter(
+    (part) => part !== undefined && part !== '',
+  )
 }

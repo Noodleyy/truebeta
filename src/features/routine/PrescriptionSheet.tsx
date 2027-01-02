@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useId,
   useState,
   type ReactNode,
   type RefObject,
@@ -20,6 +21,7 @@ import type { PlannedSets } from '../../data/plans.ts'
 import { stepEnds } from '../../data/ladder.ts'
 import { incrementOf } from '../../data/progressHint.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
+import { describeTempo } from '../../data/tempo.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { AmountField } from '../../ui/AmountField.tsx'
 import { IconButton } from '../../ui/Button.tsx'
@@ -105,6 +107,9 @@ export function PrescriptionSheet({
   const addedWeight = readRange(addedWeightText)
   const rest = readRange(restText, { whole: true })
   const tempo = tempoText.trim()
+  const tempoIsValid = /^\d{4}$/.test(tempo)
+  const tempoWords = tempoIsValid ? describeTempo(tempo) : ''
+  const tempoWordsId = useId()
 
   const problem =
     (!isValid(sets) && reversed('sets')) ||
@@ -114,7 +119,7 @@ export function PrescriptionSheet({
       addedWeight.problem &&
       describeProblem('added weight', addedWeight.problem)) ||
     (rest.problem && describeProblem('rest', rest.problem)) ||
-    (tempo && !/^\d{4}$/.test(tempo) && 'Give the tempo as four digits, such as 3010.') ||
+    (tempo && !tempoIsValid && 'Give the tempo as four digits, such as 3010.') ||
     (chosen.length === 2 && place(stepFrom) > place(stepTo) && reversed('Progression step')) ||
     undefined
 
@@ -281,12 +286,20 @@ export function PrescriptionSheet({
         text={restText}
         onChange={setRestText}
       />
-      <TextField
-        label="Tempo"
-        inputMode="numeric"
-        value={tempoText}
-        onChange={(event) => setTempoText(event.target.value)}
-      />
+      <div className="flex flex-col gap-1">
+        <TextField
+          label="Tempo"
+          inputMode="numeric"
+          value={tempoText}
+          onChange={(event) => setTempoText(event.target.value)}
+          aria-describedby={tempoWords ? tempoWordsId : undefined}
+        />
+        {tempoWords && (
+          <p id={tempoWordsId} className="text-muted">
+            {tempoWords}
+          </p>
+        )}
+      </div>
       {problem && <Alert>{problem}</Alert>}
 
       <div className="flex gap-2">
