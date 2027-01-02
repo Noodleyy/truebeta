@@ -4,6 +4,7 @@ import type { UserEvent } from '@testing-library/user-event'
 // eslint-disable-next-line no-restricted-imports -- to tell whether a write is part of a transaction
 import Dexie from 'dexie'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { day, measure } from '../test/pancake.ts'
 import { renderApp } from '../test/renderApp.tsx'
 import { addNewExercise, saveRoutine, startRoutine } from '../test/routineSteps.ts'
 
@@ -148,6 +149,33 @@ describe('moving on before a write has ended', () => {
     const release = holdWrites()
 
     await click(user, 'Delete routine')
+    await follow(user, 'Settings')
+    await heading('Settings')
+    await release()
+
+    expect(path()).toBe('/settings')
+  })
+
+  it('is not taken back by saving a measurement', async () => {
+    const { user } = renderApp('/pancake/measure', { desktop: true })
+    await user.type(await screen.findByRole('textbox', { name: /angle/i }), '120')
+    const release = holdWrites()
+
+    await click(user, 'Save')
+    await follow(user, 'Settings')
+    await heading('Settings')
+    await release()
+
+    expect(path()).toBe('/settings')
+  })
+
+  it('is not taken back by deleting a measurement', async () => {
+    const { id } = await measure(day(3, 1), 120)
+    const { user } = renderApp(`/pancake/measurements/${id}`, { desktop: true })
+    await screen.findByRole('button', { name: 'Delete measurement' })
+    const release = holdWrites()
+
+    await click(user, 'Delete measurement')
     await follow(user, 'Settings')
     await heading('Settings')
     await release()
