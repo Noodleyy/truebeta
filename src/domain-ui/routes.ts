@@ -6,6 +6,12 @@ export const paths = {
   exerciseProgress: (id: string) => `/progress/${id}`,
   newRoutine: () => '/routines/new',
   routine: (id: string) => `/routines/${id}`,
+  /** The Pancake page, and below it its screens. */
+  pancake: () => '/pancake',
+  newMeasurement: () => '/pancake/measure',
+  measurements: () => '/pancake/measurements',
+  measurement: (id: string) => `/pancake/measurements/${id}`,
+  editMeasurement: (id: string) => `/pancake/measurements/${id}/edit`,
   /** Of a Built-in plan. */
   builtInPlan: (id: string) => `/plans/built-in/${id}`,
   /** Of a Plan of the athlete. */

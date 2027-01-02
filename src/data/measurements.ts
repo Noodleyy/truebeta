@@ -6,8 +6,10 @@ import { isLive } from './live.ts'
 import { deleteRecordIf, newRecord, restamp, restoreRecord, type StoredRecord } from './records.ts'
 import { write } from './storage.ts'
 
-/** A part of the body that touches the floor in a pancake. */
-type TouchPoint = 'forehead' | 'nose' | 'chin' | 'chest' | 'belly'
+/** The parts of the body that can touch the floor in a pancake, in the order they are shown. */
+export const touchPoints = ['forehead', 'nose', 'chin', 'chest', 'belly'] as const
+
+export type TouchPoint = (typeof touchPoints)[number]
 
 /** A place on a photo, both numbers as a part of the photo's width. */
 interface Point {

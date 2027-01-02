@@ -15,6 +15,6 @@ export function sectionOf(pathname: string) {
   if (at(`${paths.history()}/*`) || at(paths.summary(':id'))) return paths.history()
   if (at(`${paths.progress()}/*`)) return paths.progress()
   if (at(`${paths.settings()}/*`)) return paths.settings()
-  // A Routine, a Plan and logging.
+  // A Routine, a Plan, logging and the pancake.
   return paths.home()
 }

@@ -6,8 +6,9 @@ import { startCycle, startFromRoutine, useAdvice, useHomePlans } from '../../dat
 import { routineIdsOfPlans } from '../../data/cycleRules.ts'
 import { useExercises } from '../../data/exercises.ts'
 import { useExportFile } from '../../data/exportFile.ts'
+import { useMeasurements } from '../../data/measurements.ts'
 import { usePlansToOffer } from '../../data/offeredPlans.ts'
-import { useRoutines, type Routine } from '../../data/routines.ts'
+import { pancakeRoutine, useRoutines, type Routine } from '../../data/routines.ts'
 import { startEmptySession, useSessions, type Session } from '../../data/sessions.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Alert } from '../../ui/Alert.tsx'
@@ -24,6 +25,7 @@ import { AfterBreakCard } from './AfterBreakCard.tsx'
 import { HomeCard } from './HomeCard.tsx'
 import { TrainingPlans } from './TrainingPlans.tsx'
 import { AddedMessage } from './AddedMessage.tsx'
+import { PancakeRow } from './PancakeRow.tsx'
 import { ArchivedPlanRow } from './ArchivedPlanRow.tsx'
 import { PlanGroup } from './PlanGroup.tsx'
 import { planLinkId } from './planLinkId.ts'
@@ -44,6 +46,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const planned = useHomePlans()
   const exercises = useExercises()
   const advice = useAdvice()
+  const measurements = useMeasurements()
   // All waited for, so that no Routine of a Plan is first listed among the others, and no Plan or
   // advice comes in above them later.
   const loaded = planned && exercises && advice
@@ -57,6 +60,9 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
     (planned && routines?.filter((each) => each.archived && !inArchivedPlan.has(each.id))) || []
   const { error, save } = useSave()
   const { lastExport, saveExport } = useExportFile()
+  // With a Pancake routine of their own it does not stand with the training plans.
+  const pancake = pancakeRoutine(routines ?? [])
+  const withoutPancakeRoutine = !!routines && !!measurements && (!pancake || !!pancake.archived)
   // Not while loading: the hologram would flash by. An Archived Routine counts as one too.
   const noRoutines = routines?.length === 0
   // A backup brings Routines with it, and what became of it still has to be said.
@@ -74,7 +80,8 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const start = (routine: Routine) => open(() => startFromRoutine(routine))
 
   // Unseen until what is above them is known, or they would move as they are tapped.
-  const hiddenWhileLoading = !(routines && sessions && loaded && plansToOffer) && 'invisible'
+  const hiddenWhileLoading =
+    !(routines && sessions && measurements && loaded && plansToOffer) && 'invisible'
   // At the end of a phone's screen, and beside the Routines from 1024 px.
   const actions = (
     <>
@@ -167,13 +174,18 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
         </ul>
       )}
       {noRoutines && <HologramLink to={paths.newRoutine()}>Your first routine</HologramLink>}
-      {loaded && plansToOffer && <TrainingPlans plans={plansToOffer} />}
+      {loaded && plansToOffer && (
+        <TrainingPlans
+          plans={plansToOffer}
+          lastRow={withoutPancakeRoutine && <PancakeRow latest={measurements.at(-1)} />}
+        />
+      )}
       {(noRoutines || pickedBackup) && (
         <div className="flex flex-col items-center gap-2">
           <OpenBackup saveExport={saveExport} onPick={() => setPickedBackup(true)} />
         </div>
       )}
-      {noRoutines && sessions?.length === 0 && (
+      {noRoutines && sessions?.length === 0 && measurements?.length === 0 && (
         <p className="flex items-center justify-center gap-2 text-muted">
           <Lock aria-hidden className="size-5 shrink-0" />
           Everything stays on this device.
