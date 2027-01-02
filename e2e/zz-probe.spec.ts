@@ -12,7 +12,7 @@ for (const variant of ['base', 'no-axe', 'mouse-away-first']) {
         const name = (node: EventTarget | null) =>
           node instanceof Element
             ? `${node.tagName}[${(node.getAttribute('href') ?? node.textContent ?? '').slice(0, 14)}]`
-            : String(node)
+            : 'none'
         for (const type of ['mouseover', 'mouseout', 'mousemove', 'mouseenter', 'mouseleave']) {
           document.addEventListener(
             type,
