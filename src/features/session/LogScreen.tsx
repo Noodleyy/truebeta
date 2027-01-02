@@ -49,6 +49,7 @@ import { useLogPosition } from './useLogPosition.ts'
 import { useProgressHint } from './useProgressHint.ts'
 import { useSessionId } from './useSessionId.ts'
 import { ValueEntry } from './ValueEntry.tsx'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 export function LogScreen() {
   useBusy()
@@ -111,7 +112,10 @@ function SessionLogger({
 }) {
   const navigate = useNavigate()
   const { from, back } = useFromSummary(session.id)
-  const { position, setPosition, selectedSet, focusSetAt } = useLogPosition(session, from)
+  const { position, setPosition, rememberPosition, selectedSet, focusSetAt } = useLogPosition(
+    session,
+    from,
+  )
   // A changed number, until it is confirmed. It belongs to one place only.
   // With it, the time the Hold timer measured past its target, until it is used.
   const [draft, setDraft] = useState<{ place: string; text: string; measured?: number }>()
@@ -266,13 +270,16 @@ function SessionLogger({
       }
       // The way to the summary is a change of screen, which is not for this screen to move.
       if (!next) {
+        const stayed = rememberScreen()
         await store()
-        await navigate(paths.summary(session.id), { state: finishedState(from) })
+        if (stayed()) await navigate(paths.summary(session.id), { state: finishedState(from) })
         return
       }
+      const stayed = rememberPosition()
       await transitionWithin(moveNameTo(next), async () => {
         await store()
-        setPosition(next)
+        // A Set or Exercise chosen meanwhile stays.
+        if (stayed()) setPosition(next)
       })
     })
   }

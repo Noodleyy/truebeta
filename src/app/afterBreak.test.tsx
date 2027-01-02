@@ -106,6 +106,7 @@ describe('the question after a break', () => {
 
     await user.click(screen.getByRole('button', { name: 'Start Routine 2' }))
     await user.click(await screen.findByRole('button', { name: 'Log set' }))
+    await screen.findByRole('button', { name: /^Set 1, \d/ })
     await user.click(screen.getByRole('link', { name: 'Home' }))
 
     expect(await screen.findByText('Week 3 of 6')).toBeTruthy()

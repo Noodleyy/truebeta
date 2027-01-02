@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '../../test/renderApp.tsx'
@@ -26,18 +26,26 @@ const sets = () =>
 
 /** Opens the list of all Exercises of the Session. */
 async function openList(user: UserEvent) {
+  // A sheet that still stands open closes once its change is stored.
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await click(user, 'All exercises')
   return within(await screen.findByRole('dialog', { name: 'Exercises' }))
 }
 
-/** What the list shows, then closes it. */
-async function listed(user: UserEvent) {
+/**
+ * Opens the list, waits until it shows these rows, and closes it. The screen behind it may have
+ * moved on before the list is read anew.
+ */
+async function expectListed(user: UserEvent, expected: string[]) {
   const list = await openList(user)
-  const rows = within(list.getByRole('list', { name: 'In this session' }))
-    .getAllByRole('listitem')
-    .map((row) => row.textContent)
+  await waitFor(() =>
+    expect(
+      within(list.getByRole('list', { name: 'In this session' }))
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(expected),
+  )
   await user.click(list.getByRole('button', { name: 'Close' }))
-  return rows
 }
 
 async function createInSheet(user: UserEvent, title: string, name: string, measure = 'Reps') {
@@ -54,7 +62,7 @@ describe('the Exercises of a Session', () => {
     await click(user, 'Log set')
     await circle('Set 1, 5 reps')
 
-    expect(await listed(user)).toEqual(['Pull-up1 / 3 sets', 'Row0 / 3 sets', 'Curl0 / 3 sets'])
+    await expectListed(user, ['Pull-up1 / 3 sets', 'Row0 / 3 sets', 'Curl0 / 3 sets'])
     let list = await openList(user)
     expect(list.getByRole('button', { name: /^Pull-up/ }).getAttribute('aria-current')).toBe('true')
     await user.click(list.getByRole('button', { name: /^Curl/ }))
@@ -79,7 +87,7 @@ describe('the Exercises of a Session', () => {
     await screen.findByRole('group', { name: 'Sets' })
     expect(sets()).toEqual(['Set 1, empty'])
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Seconds' }).value).toBe('10')
-    expect(await listed(user)).toEqual(['Pull-up0 / 3 sets', 'Plank0 / 1 sets'])
+    await expectListed(user, ['Pull-up0 / 3 sets', 'Plank0 / 1 sets'])
   })
 
   it('can be swapped, which keeps what was already logged', async () => {
@@ -94,18 +102,14 @@ describe('the Exercises of a Session', () => {
     expect(sheet.queryByRole('button', { name: 'Pull-up' })).toBeNull()
     await createInSheet(user, 'Swap Pull-up', 'Ring row')
     await heading('Ring row')
-    expect(await listed(user)).toEqual(['Pull-up1 / 1 sets', 'Ring row0 / 1 sets', 'Row0 / 3 sets'])
+    await expectListed(user, ['Pull-up1 / 1 sets', 'Ring row0 / 1 sets', 'Row0 / 3 sets'])
 
     // Nothing was logged for this one, so nothing of it stays.
     list = await openList(user)
     await user.click(list.getByRole('button', { name: 'Swap Row' }))
     await createInSheet(user, 'Swap Row', 'Curl')
     await heading('Curl')
-    expect(await listed(user)).toEqual([
-      'Pull-up1 / 1 sets',
-      'Ring row0 / 1 sets',
-      'Curl0 / 1 sets',
-    ])
+    await expectListed(user, ['Pull-up1 / 1 sets', 'Ring row0 / 1 sets', 'Curl0 / 1 sets'])
   })
 
   it('can be removed, which shows the one after it', async () => {
@@ -118,7 +122,7 @@ describe('the Exercises of a Session', () => {
     list = await openList(user)
     await user.click(list.getByRole('button', { name: 'Remove Row' }))
     await heading('Curl')
-    expect(await listed(user)).toEqual(['Pull-up0 / 3 sets', 'Curl0 / 3 sets'])
+    await expectListed(user, ['Pull-up0 / 3 sets', 'Curl0 / 3 sets'])
 
     list = await openList(user)
     await user.click(list.getByRole('button', { name: 'Remove Curl' }))
@@ -136,7 +140,7 @@ describe('the Exercises of a Session', () => {
 
     let list = await openList(user)
     await user.click(list.getByRole('button', { name: 'Remove Row' }))
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     // Nothing was lost, so there is nothing to put back.
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
 
@@ -150,7 +154,7 @@ describe('the Exercises of a Session', () => {
     await heading('Pull-up')
     await circle('Set 1, 5 reps')
     expect(screen.getByRole('status').textContent).toBe('')
-    expect(await listed(user)).toEqual(['Pull-up1 / 3 sets'])
+    await expectListed(user, ['Pull-up1 / 3 sets'])
   })
 
   it('come back in their own place, and on screen', async () => {
@@ -164,7 +168,7 @@ describe('the Exercises of a Session', () => {
     await heading('Row')
     await click(user, 'Undo')
     await heading('Pull-up')
-    expect(await listed(user)).toEqual(['Pull-up1 / 3 sets', 'Row0 / 3 sets'])
+    await expectListed(user, ['Pull-up1 / 3 sets', 'Row0 / 3 sets'])
   })
 
   it('change without changing the Routine', async () => {
@@ -253,7 +257,7 @@ describe('the note of a Session exercise', () => {
     await user.click(list.getByRole('button', { name: 'Swap Pull-up' }))
     await createInSheet(user, 'Swap Pull-up', 'Row')
     await heading('Row')
-    expect(await listed(user)).toEqual(['Pull-up0 / 0 sets', 'Row0 / 1 sets'])
+    await expectListed(user, ['Pull-up0 / 0 sets', 'Row0 / 1 sets'])
 
     list = await openList(user)
     await user.click(list.getByRole('button', { name: /^Pull-up/ }))

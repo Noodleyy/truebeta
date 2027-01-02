@@ -105,6 +105,7 @@ The tests check what the athlete gets: which week it is, what is up next, what a
 - Build test-first (the `tdd` skill).
 - Test behaviour through the public interface. In component tests, query by role and label, the way a user finds things; never test implementation details.
 - After an action, wait for each of its effects separately, also for something disappearing or getting the focus: one effect on screen does not mean the others are there.
+- An effect can show before the app is done: a new Exercise is listed before its sheet closes, and a screen stands before its lists have loaded. Wait for the last thing the athlete waits for before the next step, above all before the clock jumps. A test that fails only on a busy PC does so every time when each database transaction starts some tens of milliseconds late (patch `IDBTransaction.prototype._start` of `fake-indexeddb` for the run, and raise `asyncUtilTimeout`).
 - No snapshot tests.
 - Test `src/data/` against `fake-indexeddb`, never by mocking Dexie. Each schema migration gets a test that feeds data in the old shape and checks the new one (ADR 0003).
 - A test that only exists to raise the coverage number is not a meaningful test: cover behaviour, not lines.

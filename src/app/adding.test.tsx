@@ -43,6 +43,7 @@ async function makeRoutine(user: UserEvent, name: string, exercise: string) {
   await startRoutine(user, name)
   await addNewExercise(user, exercise, 'Reps')
   await saveRoutine(user)
+  await heading('Home')
 }
 
 describe('Adding a Shared Routine', () => {

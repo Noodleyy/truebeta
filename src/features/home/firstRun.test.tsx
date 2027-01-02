@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import sample from '../../test/fixtures/export-v1.json' with { type: 'json' }
 import { renderApp } from '../../test/renderApp.tsx'
-import { addNewExercise, saveRoutine, startRoutine } from '../../test/routineSteps.ts'
+import { addingDone, addNewExercise, saveRoutine, startRoutine } from '../../test/routineSteps.ts'
 
 const hologram = () => screen.queryByRole('link', { name: 'Your first routine' })
 const openBackup = () => screen.queryByRole('button', { name: 'Open backup' })
@@ -46,8 +46,10 @@ describe('Home without Routines', () => {
     await user.keyboard('Plank')
     await user.click(screen.getByRole('radio', { name: 'Seconds' }))
     await user.click(screen.getByRole('button', { name: 'Create exercise' }))
+    await addingDone()
     await user.click(await screen.findByRole('button', { name: 'Log set' }))
-    await screen.findByRole('button', { name: /^Set 1, / })
+    // Its only Set: on to the summary, which would take back a move made before that.
+    await screen.findByRole('textbox', { name: 'Note' })
 
     await user.click(screen.getByRole('link', { name: 'Home' }))
 

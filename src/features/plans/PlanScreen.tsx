@@ -19,6 +19,7 @@ import { EarlierCycles } from './EarlierCycles.tsx'
 import { PlanText } from './PlanText.tsx'
 import { WeekPath } from './WeekPath.tsx'
 import { WeekRoutine } from './WeekRoutine.tsx'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 /** The page of a Plan, week by week (paths.plan()). */
 export function PlanScreen() {
@@ -161,8 +162,9 @@ function PlanPage({
             Icon={Check}
             onClick={() =>
               void save(async () => {
+                const stayed = rememberScreen()
                 await finishCycle(running.cycle.id)
-                await navigate(paths.home(), { replace: true })
+                if (stayed()) await navigate(paths.home(), { replace: true })
               })
             }
           />

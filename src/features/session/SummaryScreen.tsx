@@ -51,6 +51,7 @@ import { NextTime } from './NextTime.tsx'
 import type { Finished, FromSummary } from './position.ts'
 import './stickyActions.css'
 import { Card } from '../../ui/Card.tsx'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 export function SummaryScreen({ id }: { id: string }) {
   useBusy()
@@ -152,6 +153,7 @@ function Summary({
   // Without a question first: History offers to undo it.
   const remove = () =>
     deletion.save(async () => {
+      const stayed = rememberScreen()
       onDeleting(true)
       try {
         await deleteSession(session.id)
@@ -159,18 +161,20 @@ function Summary({
         onDeleting(false)
         throw failure
       }
-      await navigate(paths.history(), {
-        replace: true,
-        state: deletedState({ id: session.id, name }),
-      })
+      if (stayed())
+        await navigate(paths.history(), {
+          replace: true,
+          state: deletedState({ id: session.id, name }),
+        })
     })
 
   // Only right after finishing: from History it is not about what comes next today.
   const next = finished ? goOn : null
   const goOnTo = (routine: Routine) =>
     going.save(async () => {
+      const stayed = rememberScreen()
       const started = await startFromRoutine(routine)
-      await navigate(paths.session(started.id))
+      if (stayed()) await navigate(paths.session(started.id))
     })
 
   const logged = session.exercises.filter(isFilled)

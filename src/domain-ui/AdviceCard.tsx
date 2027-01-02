@@ -11,6 +11,7 @@ import { useSave } from '../ui/useSave.ts'
 import { fromPlanState, paths } from './routes.ts'
 import { Subheading } from './Screen.tsx'
 import { WhatChanged } from './WhatChanged.tsx'
+import { rememberScreen } from '../ui/screenHistory.ts'
 
 /** A choice of the card: a button with its words. */
 interface Choice {
@@ -34,10 +35,12 @@ export function AdviceCard({
   const headingId = useId()
   const { error, save } = useSave()
 
-  const answer = (write: () => Promise<unknown>, planId: string, started: boolean) =>
+  const answer = (write: () => Promise<unknown>, planId: string, started: boolean) => {
+    const stayed = rememberScreen()
     void save(async () => {
       await write()
-    }).then((saved) => saved && onAnswered(planId, started))
+    }).then((saved) => saved && stayed() && onAnswered(planId, started))
+  }
   const another = () => answer(() => startCycle(plan.id), plan.id, true)
   /** To the other plan: added on its page, started, or opened while it runs. */
   const change = () => {
@@ -45,8 +48,9 @@ export function AdviceCard({
       void navigate(paths.builtInPlan(other.id), { state: fromPlanState(plan.id) })
     } else if (otherPlan.running) {
       void save(async () => {
+        const stayed = rememberScreen()
         await answerAdvice(cycleId)
-        await navigate(paths.plan(otherPlan.id))
+        if (stayed()) await navigate(paths.plan(otherPlan.id))
       })
     } else {
       answer(() => startCycle(otherPlan.id), otherPlan.id, true)

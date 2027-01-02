@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/renderApp.tsx'
-import { addNewExercise, saveRoutine, startRoutine } from '../test/routineSteps.ts'
+import { addingDone, addNewExercise, saveRoutine, startRoutine } from '../test/routineSteps.ts'
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 const click = async (user: UserEvent, name: string) =>
@@ -113,7 +113,8 @@ describe('tidying up Exercises', () => {
     const undo = await sheet().findByRole('button', { name: 'Undo' })
     await waitFor(() => expect(document.activeElement).toBe(undo))
     expect(sheet().getByRole('status').textContent).toBe('Typo deleted')
-    expect(choices()).toEqual([])
+    // The list is read anew after the message has come.
+    await waitFor(() => expect(choices()).toEqual([]))
     await click(user, 'Undo')
     expect(await sheet().findByRole('button', { name: 'Typo' })).toBeDefined()
     await waitFor(() => expect(sheet().queryByRole('button', { name: 'Undo' })).toBeNull())
@@ -133,7 +134,7 @@ describe('tidying up Exercises', () => {
     await click(user, 'Archive Pull-up')
     await sheet().findByRole('button', { name: 'Undo' })
     expect(sheet().getByRole('status').textContent).toBe('Pull-up archived')
-    expect(choices()).toEqual(['Row'])
+    await waitFor(() => expect(choices()).toEqual(['Row']))
   })
 
   /** A logged "Pull-up" in "Pull day", on its Progress screen. */
@@ -244,8 +245,11 @@ describe('what counts as used', () => {
     const picker = within(await screen.findByRole('dialog', { name: 'Add exercise' }))
     await user.type(picker.getByRole('textbox', { name: 'New exercise' }), 'Dip')
     await user.click(picker.getByRole('button', { name: 'Create exercise' }))
+    await addingDone()
     // No tidying up in the middle of a Session.
     await click(user, 'Log set')
+    // Its only Set: on to the summary, which would take back a move made before that.
+    await screen.findByRole('textbox', { name: 'Note' })
     await follow(user, 'Home')
 
     await follow(user, 'New routine')

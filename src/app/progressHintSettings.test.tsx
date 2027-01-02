@@ -155,7 +155,11 @@ describe('"Next time" on the summary', () => {
     const session = await aRow(options)
     const app = renderApp(paths.session(session.id))
     await app.user.click(await button('Log set'))
-    await button(/^Set 1, /)
+    // The first Set is shown as logged and the second is chosen: one can come before the other.
+    await button(/^Set 1, \d/)
+    await waitFor(async () =>
+      expect((await button(/^Set 2, /)).getAttribute('aria-current')).toBe('true'),
+    )
     await app.user.click(await button('Log set'))
     await screen.findByRole('list', { name: 'Logged' })
     return { session, ...app }

@@ -243,6 +243,8 @@ describe('the editor of a Routine of a Plan', () => {
     await addNewExercise(app.user, 'Curl', 'Reps')
     await saveRoutine(app.user)
     await app.user.click(await screen.findByRole('link', { name: 'Core' }))
+    // The Exercises load after the screen does.
+    await screen.findByRole('list', { name: 'Exercises' })
     const sheet = await openSheet(app.user, 'Curl')
 
     expect(sheet.getByRole('status', { name: 'Sets from' }).textContent).toBe('3')

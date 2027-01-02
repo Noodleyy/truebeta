@@ -21,6 +21,7 @@ import { putAwayState } from '../../domain-ui/usePutAway.ts'
 import { useSave } from '../../ui/useSave.ts'
 import type { ResultsProps } from './ProgressChart.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 const allRanges = 'All'
 
@@ -57,8 +58,9 @@ function ProgressOf({ exercise, ranges, ...all }: ExerciseProgress) {
 
   const archive = () =>
     save(async () => {
+      const stayed = rememberScreen()
       const state = putAwayState(await putAway('exercise', exercise.id, name))
-      await navigate(paths.progress(), { replace: true, state })
+      if (stayed()) await navigate(paths.progress(), { replace: true, state })
     })
 
   return (
