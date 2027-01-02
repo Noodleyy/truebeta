@@ -3,6 +3,7 @@ import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteSession } from '../data/sessions.ts'
 import { fakeSignals } from '../test/fakeSignals.ts'
+import { fakeWakeLock } from '../test/fakeWakeLock.ts'
 import { renderApp } from '../test/renderApp.tsx'
 import { addNewExercise, saveRoutine, startRoutine } from '../test/routineSteps.ts'
 import { setVisibility } from '../test/setVisibility.ts'
@@ -61,9 +62,15 @@ async function start(
   }
 }
 
+/**
+ * Logs the first Set and waits until the app keeps the screen on for the rest. Only then are its
+ * signals set, and a jump of the clock before that would pass them by.
+ */
 async function log(user: UserEvent) {
+  const { held } = fakeWakeLock()
   await click(user, 'Log set')
-  await waitFor(() => expect(timer()).not.toBeNull())
+  await waitFor(() => expect(held.size).toBe(1))
+  return held
 }
 
 describe('the signals of the Rest timer', () => {
@@ -113,9 +120,11 @@ describe('the signals of the Rest timer', () => {
 
   it('do not come for a Session that was deleted', async () => {
     const { user, signals } = await start(['90', '120'])
-    await log(user)
+    const held = await log(user)
     const [session] = await storedSessions()
     await act(() => deleteSession(session!.id))
+    // Before the jump of the clock, the app has to have seen that the Session is gone.
+    await waitFor(() => expect(held.size).toBe(0))
     await user.click(screen.getByRole('link', { name: 'Home' }))
     await heading('Home')
 
@@ -213,11 +222,12 @@ describe('the signals of the Rest timer', () => {
 
   it('do not come after a reload for a moment that has passed', async () => {
     const { user, signals, unmount } = await start(['90', '120'])
-    await log(user)
+    const held = await log(user)
     unmount()
     act(() => void vi.setSystemTime(Date.now() + 100_000))
     renderApp('/')
     await heading('Home')
+    await waitFor(() => expect(held.size).toBe(1))
     // Prepares the audio, as any tap does.
     fireEvent.pointerUp(document.body)
 

@@ -49,6 +49,7 @@ import { useLogPosition } from './useLogPosition.ts'
 import { useProgressHint } from './useProgressHint.ts'
 import { useSessionId } from './useSessionId.ts'
 import { ValueEntry } from './ValueEntry.tsx'
+import { screenNow } from '../../ui/screenHistory.ts'
 
 export function LogScreen() {
   useBusy()
@@ -266,8 +267,9 @@ function SessionLogger({
       }
       // The way to the summary is a change of screen, which is not for this screen to move.
       if (!next) {
+        const stayed = screenNow()
         await store()
-        await navigate(paths.summary(session.id), { state: finishedState(from) })
+        if (stayed()) await navigate(paths.summary(session.id), { state: finishedState(from) })
         return
       }
       await transitionWithin(moveNameTo(next), async () => {

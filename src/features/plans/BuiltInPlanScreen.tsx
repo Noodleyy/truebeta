@@ -19,6 +19,7 @@ import { ListRow } from '../../ui/ListRow.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { ChooseSheet } from './ChooseSheet.tsx'
 import { PlanText } from './PlanText.tsx'
+import { screenNow } from '../../ui/screenHistory.ts'
 
 /** The page of a Built-in plan, before it is added (paths.builtInPlan()). */
 export function BuiltInPlanScreen() {
@@ -73,6 +74,7 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
           return [id, { exercise: option.exercise, ...(step && { step }) }]
         }),
       )
+      const stayed = screenNow()
       let plan
       try {
         plan = await addBuiltInPlan(builtIn, chosen, { start: offered.starts })
@@ -81,7 +83,7 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
         throw failure
       }
       // In the place of this page, so that Back does not offer to add it again.
-      await navigate(paths.home(), { replace: true, state: addedState(plan.name) })
+      if (stayed()) await navigate(paths.home(), { replace: true, state: addedState(plan.name) })
     })
   }
 
@@ -121,6 +123,7 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
                 className="px-4"
                 onClick={() =>
                   void save(async () => {
+                    const stayed = screenNow()
                     setTapped(offered)
                     try {
                       await startCycle(own.id)
@@ -128,7 +131,7 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
                       setTapped(undefined)
                       throw failure
                     }
-                    await navigate(paths.home(), { replace: true })
+                    if (stayed()) await navigate(paths.home(), { replace: true })
                   })
                 }
               >

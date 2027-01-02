@@ -329,12 +329,14 @@ describe('while the app stays open', () => {
 
   it('follows storage that is granted after Home was opened', async () => {
     let persisted = false
+    let grant!: () => void
+    const answer = new Promise<void>((resolve) => (grant = resolve))
     vi.stubGlobal('navigator', {
       userAgent: 'Mozilla/5.0 Chrome/140.0',
       storage: {
         persisted: () => Promise.resolve(persisted),
         persist: async () => {
-          await new Promise((resolve) => setTimeout(resolve, 100))
+          await answer
           persisted = true
           return true
         },
@@ -350,6 +352,7 @@ describe('while the app stays open', () => {
     renderApp('/')
 
     await screen.findByRole('button', { name: 'Save backup' })
+    grant()
     await waitFor(() => expect(notice()).toBeNull())
   })
 })

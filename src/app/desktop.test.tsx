@@ -62,7 +62,7 @@ describe('the sidebar', () => {
     expect(current()?.textContent).toBe('Home')
 
     await user.click(screen.getByRole('button', { name: 'Log set' }))
-    await screen.findByRole('button', { name: /^Set 1, / })
+    await screen.findByRole('button', { name: /^Set 1, \d/ })
     await user.click(screen.getByRole('link', { name: 'Finish' }))
     await screen.findByRole('textbox', { name: 'Note' })
     expect(current()?.textContent).toBe('History')

@@ -19,6 +19,15 @@ export const historyIndex = () => (window.history.state as { idx?: number } | nu
 const isPlain = (event: MouseEvent) =>
   event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 
+/**
+ * For a write that ends on another screen: ask before it starts, and again after it. An athlete who
+ * moved on meanwhile stays where they went.
+ */
+export function screenNow() {
+  const path = window.location.pathname
+  return () => window.location.pathname === path
+}
+
 /** For a click that leaves the screen. */
 export function notePress(press: Press, event: MouseEvent) {
   if (isPlain(event)) pressed = press

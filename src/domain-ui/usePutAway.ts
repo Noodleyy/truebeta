@@ -6,6 +6,7 @@ import {
   undoPlanPutAway,
   type PlanPutAway,
 } from '../data/planArchive.ts'
+import { screenNow } from '../ui/screenHistory.ts'
 
 type AnyPutAway = PutAway | PlanPutAway
 
@@ -25,36 +26,42 @@ export function usePutAway() {
   const navigate = useNavigate()
   const putAway = (location.state as Partial<ReturnType<typeof putAwayState>> | null)?.putAway
 
-  const say = (state: ReturnType<typeof putAwayState> | null) =>
-    navigate(location.pathname, { replace: true, state })
+  /** Only to the screen that asked: `stayed` is from before its write. */
+  const say = async (stayed: () => boolean, state: ReturnType<typeof putAwayState> | null) => {
+    if (stayed()) await navigate(location.pathname, { replace: true, state })
+  }
 
   /** The message goes with what it was about, as it no longer holds. */
-  const forget = async (id: string) => {
-    if (putAway?.id === id) await say(null)
+  const forget = async (stayed: () => boolean, id: string) => {
+    if (putAway?.id === id) await say(stayed, null)
   }
 
   /** Also undoes a deletion. */
   const restore = async (kind: Kind, id: string) => {
+    const stayed = screenNow()
     await bringBack(kind, id)
-    await forget(id)
+    await forget(stayed, id)
   }
 
   const restorePlan = async (id: string) => {
+    const stayed = screenNow()
     await bringBackPlan(id)
-    await forget(id)
+    await forget(stayed, id)
   }
 
   /** Of an Archived Plan, which this screen then says. */
   const removePlan = async (id: string) => {
-    await say(putAwayState(await deletePlan(id)))
+    const stayed = screenNow()
+    await say(stayed, putAwayState(await deletePlan(id)))
   }
 
   /** What the message says. */
   const undo = async () => {
     if (!putAway) return
     if (putAway.kind !== 'plan') return restore(putAway.kind, putAway.id)
+    const stayed = screenNow()
     await undoPlanPutAway(putAway)
-    await forget(putAway.id)
+    await forget(stayed, putAway.id)
   }
 
   return { putAway, restore, restorePlan, removePlan, undo }

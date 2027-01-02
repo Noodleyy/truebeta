@@ -101,8 +101,14 @@ describe('correcting a past Session', () => {
 async function history(user: UserEvent) {
   await follow(user, 'History')
   await heading('History')
-  return (await list('Sessions')).getAllByRole('link').map((link) => link.textContent)
+  await list('Sessions')
+  return sessionRows()
 }
+
+const sessionRows = () =>
+  within(screen.getByRole('list', { name: 'Sessions' }))
+    .getAllByRole('link')
+    .map((link) => link.textContent)
 
 describe('when a past Session took place', () => {
   it('can be changed, and History reorders accordingly', async () => {
@@ -116,7 +122,12 @@ describe('when a past Session took place', () => {
     expect(start.value).toBe('2026-03-02T10:00')
     fireEvent.change(start, { target: { value: '2026-03-04T18:30' } })
 
-    expect(await history(user)).toEqual(['PullWed, 4 Mar 2026', 'CoreTue, 3 Mar 2026'])
+    await follow(user, 'History')
+    await heading('History')
+    // The list is on screen before the new date is stored.
+    await waitFor(() =>
+      expect(sessionRows()).toEqual(['PullWed, 4 Mar 2026', 'CoreTue, 3 Mar 2026']),
+    )
     await follow(user, /Pull/)
     expect((await screen.findByLabelText<HTMLInputElement>('Date and time')).value).toBe(
       '2026-03-04T18:30',
