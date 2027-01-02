@@ -168,8 +168,15 @@ test.describe('on a short phone 360 px wide', () => {
     await page.getByRole('textbox', { name: 'Tempo' }).fill('5555')
     await finishPrescription(page)
     await page.getByRole('button', { name: 'Save routine' }).click()
+    // An earlier Session, so that there is a "Last time" too.
+    await page.getByRole('button', { name: 'Start Pull day' }).click()
+    await logButton(page).click()
+    await expect(page.getByRole('button', { name: 'Set 1, 5 reps' })).toBeVisible()
+    await page.getByRole('button', { name: 'Skip rest' }).click()
+    await page.goto('/')
     await page.getByRole('button', { name: 'Start Pull day' }).click()
     await expectScreen('Pull-up')
+    await expect(page.getByText('Last time: 5 reps')).toBeVisible()
 
     const words = page.getByText(/5 s down, 5 s hold, 5 s up, 5 s hold at the top$/)
     await expect(words).toBeInViewport({ ratio: 1 })
