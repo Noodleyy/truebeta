@@ -96,6 +96,24 @@ _Avoid_: Alarm, notification, alert
 A suggestion to make an Exercise harder or easier, based on its latest Sessions; it never changes anything by itself.
 _Avoid_: Progression, advice, recommendation
 
+### Pancake
+
+**Pancake routine**:
+The Routine of stretches that the athlete puts together for the pancake; there is one at a time, without weeks or a Cycle.
+_Avoid_: Plan, program, workout
+
+**Pancake measurement**:
+How deep the athlete got in one seated pancake at one moment: a Pancake angle, Touch points or both, with an optional photo and note.
+_Avoid_: Assessment, test, Measure type
+
+**Pancake angle**:
+The angle between the floor and the straight line from hip to shoulder in a seated pancake, seen from the side; 90° is sitting upright and 0° is flat on the floor.
+_Avoid_: Score, depth, lean
+
+**Touch point**:
+A part of the body that touches the floor in a pancake while the athlete holds it: forehead, nose, chin, chest or belly.
+_Avoid_: Contact point, level, step
+
 ### Appearance
 
 **Palette**:
