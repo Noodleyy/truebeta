@@ -1,63 +1,57 @@
-import { expect, expectNoAxeViolations, test } from './fixtures.ts'
-import { createExercise } from './layout.ts'
+import type { Locator, Page } from '@playwright/test'
+import { test } from './fixtures.ts'
 
-// [DEBUG-h1] Temporary: what takes the hover away on the runner's Firefox.
-for (const variant of ['base', 'no-axe', 'mouse-away-first']) {
-  for (let run = 1; run <= 8; run++) {
-    test(`probe ${variant} ${run}`, async ({ page }, info) => {
-      test.skip(info.project.name !== 'firefox-desktop')
-      await page.addInitScript(() => {
-        const log: string[] = []
-        Object.assign(window, { probeLog: log })
-        const name = (node: EventTarget | null) =>
-          node instanceof Element
-            ? `${node.tagName}[${(node.getAttribute('href') ?? node.textContent ?? '').slice(0, 14)}]`
-            : 'none'
-        for (const type of ['mouseover', 'mouseout', 'mousemove', 'mouseenter', 'mouseleave']) {
-          document.addEventListener(
-            type,
-            (event) => {
-              const e = event as MouseEvent
-              if ((type === 'mouseenter' || type === 'mouseleave') && e.target !== document) return
-              log.push(
-                `${Math.round(performance.now())} ${type} ${e.clientX},${e.clientY} ${name(e.target)} from/to ${name(e.relatedTarget)}`,
-              )
-            },
-            true,
-          )
-        }
-      })
-      await page.goto('/routines/new')
-      await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
-      await page.getByRole('button', { name: 'Add exercise' }).click()
-      await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
-      await createExercise(page)
-      await page.getByRole('button', { name: 'Save routine' }).click()
-      await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
-      if (variant !== 'no-axe') await expectNoAxeViolations(page)
-      const link = page.getByRole('link', { name: /^Pull day/ })
-      await link.boundingBox()
-      await page.mouse.move(1, 1)
-      if (variant === 'mouse-away-first') await page.waitForTimeout(1500)
-      const start = await page.evaluate(() => Math.round(performance.now()))
-      await link.hover()
-      const samples: string[] = []
-      for (let sample = 0; sample < 12; sample++) {
-        samples.push(
-          await link.evaluate(
-            (element) =>
-              `${element.matches(':hover') ? 'H' : '-'}${getComputedStyle(element).backgroundImage === 'none' ? '-' : 'S'}`,
-          ),
-        )
-        await page.waitForTimeout(100)
-      }
-      const log = await page.evaluate(() => (window as unknown as { probeLog: string[] }).probeLog)
-      console.log(
-        [
-          `[DEBUG-h1] ${variant} ${run} hover at ${start}: ${samples.join(' ')}`,
-          ...log.slice(-14).map((line) => `[DEBUG-h1]   ${line}`),
-        ].join('\n'),
-      )
-    })
+// [DEBUG-h2] Temporary: a page without the app, and what brings the hover back.
+const page1 = `<!doctype html><style>a,button{display:block;width:500px;height:60px;margin:40px}
+a:hover,button:hover{background:linear-gradient(red,red)}</style>
+<a href="/somewhere">link one</a><a href="/elsewhere">link two</a><button>button</button>
+<p style="height:60px">no link</p>`
+
+async function sample(target: Locator) {
+  const samples: string[] = []
+  for (let i = 0; i < 6; i++) {
+    samples.push((await target.evaluate((element) => element.matches(':hover'))) ? 'H' : '-')
+    await target.page().waitForTimeout(100)
   }
+  return samples.join('')
+}
+
+async function steps(page: Page) {
+  const [one, two] = [page.getByText('link one'), page.getByText('link two')]
+  const button = page.getByRole('button')
+  const out: string[] = []
+  const step = async (name: string, target: Locator, act: () => Promise<unknown>) => {
+    await act()
+    out.push(`${name}=${await sample(target)}`)
+  }
+  await step('first-link', one, () => one.hover())
+  await step('same-again', one, () => one.hover())
+  await step('one-px', one, () => one.hover({ position: { x: 100, y: 20 } }))
+  await step('other-link', two, () => two.hover())
+  await step('button', button, () => button.hover())
+  await step('text-then-link', one, async () => {
+    await page.getByText('no link').hover()
+    await page.waitForTimeout(1000)
+    await one.hover()
+  })
+  await step('third-time', one, () => one.hover({ position: { x: 60, y: 30 } }))
+  return out.join(' ')
+}
+
+for (let run = 1; run <= 6; run++) {
+  test(`probe plain ${run}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'firefox-desktop')
+    await page.goto('about:blank')
+    await page.setContent(page1)
+    console.log(`[DEBUG-h2] link-first ${run}: ${await steps(page)}`)
+  })
+  test(`probe plain button first ${run}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'firefox-desktop')
+    await page.goto('about:blank')
+    await page.setContent(page1)
+    const button = page.getByRole('button')
+    await button.hover()
+    const first = await sample(button)
+    console.log(`[DEBUG-h2] button-first ${run}: button=${first} then ${await steps(page)}`)
+  })
 }
