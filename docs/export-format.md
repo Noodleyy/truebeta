@@ -110,7 +110,7 @@ A record that is in the file twice is an error.
 | The photo was deleted on the phone. Later the note was changed on the tablet | The new note, and no photo on either |
 | The phone replaced the photo. Later the tablet changed the same measurement | The measurement of the tablet, without a photo |
 | The file has no photos, and the device has them | The photos stay |
-| Both made a pancake plan | Two Routines: the one made last is on the Pancake page (one that is not Archived first), the other is an ordinary one |
+| Both made a Pancake routine | Two Routines: the one made last is on the Pancake page (one that is not Archived first), the other is an ordinary one |
 
 - **Exception**: if a live Routine or Session refers to an Exercise that is deleted after the merge, the Exercise comes back as Archived. It gets a new `updatedAt`, otherwise the deletion would win again at the next import.
 

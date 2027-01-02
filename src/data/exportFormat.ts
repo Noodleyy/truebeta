@@ -177,6 +177,10 @@ const tensingSeconds = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue
 
 const tensing = v.exactOptional(v.strictObject({ tense: tensingSeconds, relax: tensingSeconds }))
 
+/** A tempo, or the seconds of tensing and relaxing. */
+const notBoth = ({ tempo, tensing }: { tempo?: unknown; tensing?: unknown }) =>
+  tempo === undefined || tensing === undefined
+
 const exerciseV5 = v.strictObject({
   ...exerciseV4.entries,
   stretch: v.exactOptional(name),
@@ -188,14 +192,12 @@ const routinePrescriptionV5 = v.pipe(
     tensing,
     progressHint: v.exactOptional(v.picklist(['nearTop', 'everySet', 'off', 'deeperFirst'])),
   }),
-  // A tempo, or the seconds of tensing and relaxing.
-  v.check((each) => each.tempo === undefined || each.tensing === undefined),
+  v.check((each) => notBoth(each)),
 )
 
 const sessionPrescriptionV5 = v.pipe(
   v.strictObject({ ...prescription.entries, tensing }),
-  // A tempo, or the seconds of tensing and relaxing.
-  v.check((each) => each.tempo === undefined || each.tensing === undefined),
+  v.check((each) => notBoth(each)),
 )
 
 const routineV5 = v.strictObject({

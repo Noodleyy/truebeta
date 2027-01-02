@@ -15,7 +15,7 @@ import { formatDay } from './formatDay.ts'
 import { isLive } from './live.ts'
 import type { PancakeMeasurement, Photo } from './measurements.ts'
 import type { Plan } from './plans.ts'
-import type { StoredRecord } from './records.ts'
+import { restamp, type StoredRecord } from './records.ts'
 import type { Routine } from './routines.ts'
 import { isKept, type Session } from './sessions.ts'
 import { write } from './storage.ts'
@@ -60,7 +60,7 @@ const kinds = {
   sessions: 'Session',
   plans: 'Plan',
   cycles: 'Cycle',
-  measurements: 'Measurement',
+  measurements: 'Pancake measurement',
   photos: 'Photo',
 } as const
 
@@ -269,7 +269,7 @@ function removeLoosePhotos(
   const used = new Set(measurements.filter(isLive).map((measurement) => measurement.photoId))
   for (const photo of recordsAfter(local, photos)) {
     if (!isLive(photo) || used.has(photo.id)) continue
-    const result = { ...photo, deletedAt: now, updatedAt: Math.max(now, photo.updatedAt + 1) }
+    const result = restamp(photo, { deletedAt: now }, Math.max(now, photo.updatedAt + 1))
     delete result.bytes
     photos.set(photo.id, { local: local.find((each) => each.id === photo.id), result })
   }
@@ -429,13 +429,16 @@ export async function mergeImportFile(file: ExportFile, pictures = noPictures): 
   else if (broughtChanges) rememberMergedChange()
 }
 
-/** The photos of a file, those that came without a picture with the one the device has. */
+/**
+ * The photos of a file, those that came without a picture with the one the device has. Not that of a
+ * photo that was deleted here: it is as good as gone, also while it is still stored.
+ */
 function withDevicePictures(photos: Photo[]): Promise<Photo[]> {
   return Promise.all(
     photos.map(async (photo) => {
       if (!isLive(photo) || photo.bytes) return photo
-      const bytes = (await db.photos.get(photo.id))?.bytes
-      return bytes ? { ...photo, bytes } : photo
+      const mine = await db.photos.get(photo.id)
+      return mine && isLive(mine) && mine.bytes ? { ...photo, bytes: mine.bytes } : photo
     }),
   )
 }

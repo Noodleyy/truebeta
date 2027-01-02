@@ -151,13 +151,13 @@ const refusal = (change: (file: typeof sample) => void) => () => {
 describe('reading measurements', () => {
   it('refuses a measurement that refers to a photo that is not in the list', () => {
     expect(refusal((file) => file.photos.splice(0, 1))).toThrow(
-      /^Measurement of .* uses a photo that is not in the file\.$/,
+      /^Pancake measurement of .* uses a photo that is not in the file\.$/,
     )
   })
 
   it('refuses one without an angle and without a Touch point', () => {
     expect(refusal((file) => void (file.measurements[1]!.touchPoints = []))).toThrow(
-      /^Measurement of .* is not valid/,
+      /^Pancake measurement of .* is not valid/,
     )
   })
 
@@ -357,6 +357,16 @@ describe('a Replace', () => {
     await replace(old)
 
     expect(await shown()).toMatchObject([{ photo: 1 }])
+  })
+
+  it('does not bring back a deleted photo from a backup without pictures', async () => {
+    const { id } = await shared()
+    const old = withoutPhotos(await backup())
+    await deletePhoto(id)
+
+    await replace(old)
+
+    expect(await shown()).toMatchObject([{ photo: undefined }])
   })
 
   it('removes a photo of the device that the file holds as deleted', async () => {

@@ -97,7 +97,7 @@ The clock the athlete starts to count the tensing and relaxing of one Set; it pr
 _Avoid_: Tempo timer, metronome
 
 **Timer signal**:
-The sound, with a vibration where possible, that tells the athlete that a Rest timer, Hold timer or Rep timer has reached a point; off until the athlete turns it on.
+The sound, with a vibration where possible, that tells the athlete that a Rest timer, Hold timer or Rep timer has reached a point, such as the moment to relax; off until the athlete turns it on.
 _Avoid_: Alarm, notification, alert
 
 **Progress hint**:

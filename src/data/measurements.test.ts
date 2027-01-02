@@ -5,6 +5,7 @@ import {
   addMeasurement,
   deleteMeasurement,
   deletePhoto,
+  removeDeletedPhoto,
   removeDeletedPhotos,
   restoreMeasurement,
   restorePhoto,
@@ -137,6 +138,19 @@ describe('deleting', () => {
     await restoreMeasurement(await deleteMeasurement(id))
 
     expect(await shownPhoto(photoId!)).toBeNull()
+  })
+
+  it('removes the picture of one deletion, and keeps that of another with its Undo', async () => {
+    const first = await addMeasurement(fields, picture(1))
+    const second = await addMeasurement(fields, picture(2))
+    await deletePhoto(first.id)
+    await deletePhoto(second.id)
+
+    await removeDeletedPhoto(first.id)
+    await restorePhoto(second.id)
+
+    expect(await shownPhoto(second.photoId!)).toEqual([2])
+    expect(await storedBytes()).toBe(1)
   })
 
   it('removes the picture once Undo is gone, also after the app was closed', async () => {

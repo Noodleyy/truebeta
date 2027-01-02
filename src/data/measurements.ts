@@ -3,7 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import { isLive } from './live.ts'
-import { deleteRecordIf, newRecord, restoreRecord, type StoredRecord } from './records.ts'
+import { deleteRecordIf, newRecord, restamp, restoreRecord, type StoredRecord } from './records.ts'
 import { write } from './storage.ts'
 
 /** A part of the body that touches the floor in a pancake. */
@@ -119,7 +119,7 @@ async function setPhotoDeleted(id: string | undefined, deleted: boolean): Promis
   const photo = id === undefined ? undefined : await db.photos.get(id)
   if (!photo || isLive(photo) !== deleted) return false
   const now = Date.now()
-  await db.photos.put({ ...photo, deletedAt: deleted ? now : null, updatedAt: now })
+  await db.photos.put(restamp(photo, { deletedAt: deleted ? now : null }, now))
   return true
 }
 
@@ -145,14 +145,13 @@ export async function updateMeasurement(
         photoId = photo.id
       }
       const { createdAt, deletedAt } = stored
-      await db.measurements.put({
-        ...fields,
-        ...(photoId !== undefined && { photoId }),
-        id,
-        createdAt,
-        deletedAt,
-        updatedAt: Date.now(),
-      })
+      // Not a merge with what was stored: what is left out has to go.
+      await db.measurements.put(
+        restamp<PancakeMeasurement>(
+          { ...fields, id, createdAt, deletedAt, updatedAt: 0 },
+          photoId === undefined ? {} : { photoId },
+        ),
+      )
     }),
   )
 }
@@ -202,26 +201,28 @@ export function restorePhoto(measurementId: string): Promise<void> {
 }
 
 /** Without a new `updatedAt`: the tombstone was the change. */
-function removePicture(id: string) {
-  return db.photos
-    .where('id')
-    .equals(id)
-    .modify((photo) => {
-      delete photo.bytes
-    })
+const dropPicture = (photo: Photo) => {
+  delete photo.bytes
+}
+
+const removePicture = (id: string) => db.photos.where('id').equals(id).modify(dropPicture)
+
+/**
+ * Really removes the picture of one measurement's deleted photo, once its Undo is gone. Another
+ * Undo that is still there keeps its picture.
+ */
+export async function removeDeletedPhoto(measurementId: string): Promise<void> {
+  const photoId = (await db.measurements.get(measurementId))?.photoId
+  const photo = photoId === undefined ? undefined : await db.photos.get(photoId)
+  if (photo && !isLive(photo)) await removePicture(photo.id)
 }
 
 /**
- * Really removes the picture of every deleted photo. For when Undo is no longer possible, and for
- * the start of the app, in case it was closed before that.
+ * Really removes the picture of every deleted photo, for the start of the app: it may have been
+ * closed while an Undo was still there.
  */
 export async function removeDeletedPhotos(): Promise<void> {
   // Only a tombstone is in this index: the other pictures are not read. Not through `write`, which
   // would ask the browser to keep the data of an athlete who has done nothing yet.
-  await db.photos
-    .where('deletedAt')
-    .above(0)
-    .modify((photo) => {
-      delete photo.bytes
-    })
+  await db.photos.where('deletedAt').above(0).modify(dropPicture)
 }
