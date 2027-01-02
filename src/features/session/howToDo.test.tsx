@@ -43,3 +43,16 @@ it('has no explanation for an Exercise that is not a stretch', async () => {
   await logging()
   expect(button(/^How to do/)).toBeNull()
 })
+
+// jsdom cannot draw, as a device without WebGL. The figure itself is tried in a browser.
+it('shows the text alone when the device cannot draw the figure', async () => {
+  const { user } = await logging('pancake-good-morning')
+  await user.click(await screen.findByRole('button', { name: 'How to do Pancake good morning' }))
+
+  const sheet = within(screen.getByRole('dialog'))
+  expect(sheet.queryByRole('img')).toBeNull()
+  expect(sheet.getAllByRole('button').map((each) => each.getAttribute('aria-label'))).toEqual([
+    'Close',
+  ])
+  expect(sheet.getByText('Stretches:')).toBeDefined()
+})
