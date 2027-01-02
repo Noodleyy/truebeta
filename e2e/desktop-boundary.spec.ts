@@ -307,3 +307,16 @@ test('an open backup on Settings survives, and About moves beside it and back', 
   await expect(link).toBeVisible()
   await expect(about).toHaveCount(0)
 })
+
+test('a measurement that is being filled in survives', async ({ page }) => {
+  await page.goto('/pancake/measure')
+  await page.getByRole('textbox', { name: 'Angle in degrees' }).fill('61')
+  await page.getByRole('checkbox', { name: 'Nose' }).check()
+  await page.getByRole('textbox', { name: /Note/ }).fill('Cold')
+
+  await cross(page, async () => {
+    await expect(page.getByRole('textbox', { name: 'Angle in degrees' })).toHaveValue('61')
+    await expect(page.getByRole('checkbox', { name: 'Nose' })).toBeChecked()
+    await expect(page.getByRole('textbox', { name: /Note/ })).toHaveValue('Cold')
+  })
+})

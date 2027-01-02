@@ -32,7 +32,7 @@ describe('Training plans on Home', () => {
     expect(follows(first, screen.getByRole('button', { name: 'Open backup' }))).toBe(true)
   })
 
-  it('drops the card of a plan that was added, and the heading with the last one', async () => {
+  it('drops the card of a plan that was added, and keeps the heading for the pancake', async () => {
     const { user } = renderApp()
 
     await user.click(await card(/^Front lever hypertrophy/))
@@ -45,8 +45,15 @@ describe('Training plans on Home', () => {
     await user.click(await card(/^Front lever skill 5 weeks/))
     await user.click(await addPlan())
     await added('Front lever skill')
-    await vi.waitFor(() => expect(cards()).toBeNull())
-    expect(screen.queryByRole('heading', { name: 'Training plans' })).toBeNull()
+    // The way to the pancake stays, and with it the heading.
+    await vi.waitFor(() =>
+      expect(
+        within(cards()!)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual(['Pancake Measure how deep you get, or make a plan']),
+    )
+    expect(screen.getByRole('heading', { name: 'Training plans' })).toBeDefined()
   })
 
   it('offers a plan again that is Archived', async () => {

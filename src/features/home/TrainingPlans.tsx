@@ -1,5 +1,5 @@
 import { ChevronRight, Route } from 'lucide-react'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { BuiltInPlan } from '../../data/builtInPlans.ts'
 import { describePlanSize } from '../../domain-ui/describePlanSize.ts'
 import { paths } from '../../domain-ui/routes.ts'
@@ -7,10 +7,17 @@ import { Subheading } from '../../domain-ui/Screen.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 
-/** The Built-in plans that the athlete does not have. The heading goes with the last one. */
-export function TrainingPlans({ plans }: { plans: BuiltInPlan[] }) {
+/** The Built-in plans that the athlete does not have. The heading goes with the last row. */
+export function TrainingPlans({
+  plans,
+  lastRow,
+}: {
+  plans: BuiltInPlan[]
+  /** A list item below them, for what else can be started on. */
+  lastRow?: ReactNode
+}) {
   const headingId = useId()
-  if (plans.length === 0) return null
+  if (plans.length === 0 && !lastRow) return null
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <Subheading className="text-lg font-bold">
@@ -34,6 +41,7 @@ export function TrainingPlans({ plans }: { plans: BuiltInPlan[] }) {
             </ListLink>
           </Card>
         ))}
+        {lastRow}
       </ul>
     </section>
   )

@@ -183,7 +183,7 @@ export function planAdding(
 }
 
 export type Adding = ReturnType<typeof planAdding> & {
-  /** There is no Exercise, Routine or Session on this device. */
+  /** There is no Exercise, Routine, Session or Pancake measurement on this device. */
   withoutData: boolean
 }
 
@@ -206,7 +206,8 @@ export function useAdding(shared: SharedRoutine): Adding | undefined {
   return useLiveQuery(async () => {
     const stored = await readStored()
     const { exercises, routines, sessions } = stored
-    const withoutData = ![...exercises, ...routines, ...sessions].some(isLive)
+    const measurements = await db.measurements.toArray()
+    const withoutData = ![...exercises, ...routines, ...sessions, ...measurements].some(isLive)
     return { ...planAdding(shared, stored), withoutData }
   }, [shared])
 }
