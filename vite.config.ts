@@ -117,6 +117,8 @@ export default defineConfig(({ mode }) => {
             ...otherManifests.map(({ fileName }) => fileName),
           ],
           navigateFallback: 'index.html',
+          // A text file in the build, such as the licences, is not a screen of the app.
+          navigateFallbackDenylist: [/\.txt$/],
           // The first visit is offline-proof at once, also for chunks that load later.
           clientsClaim: true,
         },

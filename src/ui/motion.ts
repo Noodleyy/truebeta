@@ -10,6 +10,9 @@ type MotionLevel = 'full' | 'fade' | 'off'
 
 const reducedQuery = '(prefers-reduced-motion: reduce)'
 
+/** For what moves at every width, such as the figure of a stretch, which has no level `fade`. */
+export const reducesMotion = () => window.matchMedia?.(reducedQuery).matches === true
+
 /**
  * The level now. Ask it right before `element.animate()`, and keep no copy. In CSS it is
  * `data-motion` on `<html>`.
