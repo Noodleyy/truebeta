@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { App } from '../app/App.tsx'
-import { desktopQuery } from '../ui/useDesktop.ts'
+import { desktopQuery, largeRestTimerQuery } from '../ui/useDesktop.ts'
 
 /**
  * The main test seam: the whole app at a URL, operated as an athlete would. jsdom is a phone unless
@@ -18,13 +18,13 @@ export function renderApp(path = '/', { desktop = false } = {}) {
   }
 }
 
-/** A window of desktop width. Other media queries are left as they were. */
+/** A window of desktop width, and high. Other media queries are left as they were. */
 function stubWidth() {
   const others = window.matchMedia.bind(window)
   const listeners = new Set<() => void>()
   let wide = true
   vi.stubGlobal('matchMedia', (query: string) =>
-    query === desktopQuery
+    query === desktopQuery || query === largeRestTimerQuery
       ? {
           get matches() {
             return wide
