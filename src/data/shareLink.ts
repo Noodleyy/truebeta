@@ -1,4 +1,4 @@
-// The Share link's format, version 1 (docs/share-link.md, ADR 0008). It is not the Export file's.
+// The Share link's format, versions 1 and 2 (docs/share-link.md, ADR 0008). It is not the Export file's.
 // Screens get a finished link, a Shared Routine or a reason, and never see the format.
 import * as v from 'valibot'
 import type { Exercise } from './exercises.ts'
@@ -34,8 +34,9 @@ const maxLength = 4096
 // The version stands in front, not compressed. A letter ends the code, so that no punctuation mark
 // does: chat apps leave that out of a link. `.` stands for base64url's `_`, which Telegram can take
 // for formatting.
-const version = 1
-const prefix = `${version}-`
+// Version 2 added the seconds of tensing and relaxing. Every new link is of it; version 1 is still
+// read.
+const version = 2
 const end = 'z'
 
 async function transform(bytes: Uint8Array, stream: CompressionStream | DecompressionStream) {
@@ -77,7 +78,7 @@ function packRoutine(routine: Routine, exercises: Exercise[], expires: number) {
         pack(each.amount),
         pack(exercise.noAddedWeight ? undefined : each.addedWeight),
         pack(each.rest),
-        each.tempo ?? 0,
+        each.tensing ? [each.tensing.tense, each.tensing.relax] : (each.tempo ?? 0),
         rung(),
         rung(ends.at(-1)),
       ],
@@ -114,7 +115,7 @@ export async function makeShareLink(
     new Date(today.getFullYear(), today.getMonth(), today.getDate() + days + 1).getTime() / 1000
   const json = JSON.stringify(packRoutine(routine, exercises, expires))
   const bytes = await transform(new TextEncoder().encode(json), new CompressionStream('deflate'))
-  const url = `${address}#${prefix}${toCode(bytes)}${end}`
+  const url = `${address}#${version}-${toCode(bytes)}${end}`
   return { url, lastDay: expires * 1000 - 1, tooLong: url.length > maxLength }
 }
 
@@ -135,31 +136,41 @@ const colour = v.picklist([1, 2, 3, 4, 5, 6])
 /** A place in a list, or -1 for none. */
 const rung = v.pipe(v.number(), v.safeInteger(), v.minValue(-1))
 
-const payload = v.strictTuple([
-  v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8.64e12)),
-  name,
-  icon,
-  colour,
-  v.array(v.strictTuple([name, flag, flag, v.array(name)])),
-  v.pipe(
-    v.array(
-      v.strictTuple([
-        v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-        range,
-        range,
-        optionalRange,
-        optionalRange,
-        v.union([v.literal(0), v.pipe(v.string(), v.regex(/^\d{4}$/))]),
-        rung,
-        rung,
-      ]),
+const tempo = v.union([v.literal(0), v.pipe(v.string(), v.regex(/^\d{4}$/))])
+const seconds = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(60))
+/** A tempo, or from version 2 the seconds of tensing and of relaxing in its place. */
+const tempoOrTensing = v.union([tempo, v.strictTuple([seconds, seconds])])
+
+const payloadWith = <T extends typeof tempo | typeof tempoOrTensing>(inPlaceOfTempo: T) =>
+  v.strictTuple([
+    v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8.64e12)),
+    name,
+    icon,
+    colour,
+    v.array(v.strictTuple([name, flag, flag, v.array(name)])),
+    v.pipe(
+      v.array(
+        v.strictTuple([
+          v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+          range,
+          range,
+          optionalRange,
+          optionalRange,
+          inPlaceOfTempo,
+          rung,
+          rung,
+        ]),
+      ),
+      v.minLength(1),
     ),
-    v.minLength(1),
-  ),
-])
+  ])
+
+const payloadOfVersion1 = payloadWith(tempo)
+const payloadOfVersion2 = payloadWith(tempoOrTensing)
+type Payload = v.InferOutput<typeof payloadOfVersion2>
 
 /** Throws when anything is missing or out of bounds: nothing half-read is ever shown. */
-function unpack(data: unknown) {
+function unpack(data: unknown, payload: v.GenericSchema<unknown, Payload>) {
   const [expires, routineName, icon, colour, packed, plans] = v.parse(payload, data)
   const exercises = packed.map(([exerciseName, seconds, noAddedWeight, steps], index) => {
     const id = `e${index}`
@@ -175,7 +186,7 @@ function unpack(data: unknown) {
     return exercise
   })
   const prescriptions = plans.map(
-    ([at, sets, amounts, addedWeight, rest, tempo, from, to], index) => {
+    ([at, sets, amounts, addedWeight, rest, tempoOrPair, from, to], index) => {
       const exercise = exercises[at]
       if (!exercise) throw new Error('No such Exercise')
       const prescription: Prescription = {
@@ -186,7 +197,9 @@ function unpack(data: unknown) {
       }
       if (addedWeight) prescription.addedWeight = addedWeight
       if (rest) prescription.rest = rest
-      if (tempo) prescription.tempo = tempo
+      if (Array.isArray(tempoOrPair)) {
+        prescription.tensing = { tense: tempoOrPair[0], relax: tempoOrPair[1] }
+      } else if (tempoOrPair) prescription.tempo = tempoOrPair
       if (from !== -1 || to !== -1) {
         const first = exercise.ladder?.[from]
         const last = exercise.ladder?.[to]
@@ -211,15 +224,20 @@ export type OpenedLink = { shared: SharedRoutine } | { problem: 'newer' | 'damag
 /** `code` is what stands after the `#` of a Share link. */
 export async function readShareLink(code: string): Promise<OpenedLink> {
   // Any later version, whatever stands behind its number.
-  if (Number(/^(\d+)-/.exec(code)?.[1]) > version) return { problem: 'newer' }
+  const number = /^(\d+)-/.exec(code)?.[1]
+  if (Number(number) > version) return { problem: 'newer' }
   let opened
   try {
-    if (!code.startsWith(prefix) || !code.endsWith(end)) throw new Error('Not whole')
+    if (!number || Number(number) < 1 || !code.endsWith(end)) throw new Error('Not whole')
     const bytes = await transform(
-      fromCode(code.slice(prefix.length, -end.length)),
+      fromCode(code.slice(number.length + 1, -end.length)),
       new DecompressionStream('deflate'),
     )
-    opened = unpack(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)))
+    opened = unpack(
+      JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
+      // A payload of version 1 is one of version 2 as well, but not the other way round.
+      Number(number) === 1 ? payloadOfVersion1 : payloadOfVersion2,
+    )
   } catch {
     return { problem: 'damaged' }
   }
