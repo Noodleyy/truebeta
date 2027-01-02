@@ -25,6 +25,7 @@ export function Sidebar() {
 
   return (
     <nav
+      data-sidebar
       aria-label="Main"
       className="sticky top-5 flex h-[calc(100dvh-2.5rem)] w-56 shrink-0 flex-col gap-1 overflow-y-auto rounded-hold-panel bg-card p-3"
     >

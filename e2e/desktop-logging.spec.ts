@@ -190,6 +190,9 @@ test.describe('in a low window', () => {
 
     // What gets the focus is scrolled clear of it.
     await page.evaluate(() => scrollTo(0, 0))
+    // The sidebar is in view already, so the focus on its foot does not move the page.
+    await page.getByRole('link', { name: 'Settings' }).focus()
+    expect(await page.evaluate(() => scrollY)).toBe(0)
     const set = page.getByRole('button', { name: 'Set 3' })
     await set.focus()
     await expect

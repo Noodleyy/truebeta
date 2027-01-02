@@ -33,10 +33,12 @@
 
   /* Above the floating message, which is 5.75rem from the bottom of the window (bottom-23). */
   :root:has([data-log='check']):has([data-floating]) {
-    --actions-covered: 10.75rem;
+    --actions-covered: calc(5rem + 5.75rem);
   }
 
-  [data-log='check'] :is(button, a) {
+  /* The sidebar stays in view, also where it reaches into that room. */
+  [data-log='check'] :is(button, a),
+  :root:has([data-log='check']) [data-sidebar] a {
     scroll-margin-bottom: calc(-1 * var(--actions-covered));
   }
 }
