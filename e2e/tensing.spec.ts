@@ -65,8 +65,6 @@ async function openBackup(page: Page) {
   await expect(page.getByText('Backup merged')).toBeVisible()
 }
 
-const dose = '3 × 3 reps · 5 s pull, 5 s relax'
-
 /** The path, with the Shared Routine after `#`, of the sample link of version 2. */
 const sample = readFileSync(
   new URL('../src/test/fixtures/share-link-v2.txt', import.meta.url),
@@ -107,7 +105,7 @@ test('tensing and relaxing is changed in the editor and read while logging', asy
 test('a Share link with tensing and relaxing shows them', async ({ page, expectScreen }) => {
   await page.goto(sample)
   await expect(page.getByRole('list', { name: 'Exercises' })).toContainText(
-    dose.replace('3 × 3 reps', '2–3 × 3–6 reps').replace('pull', 'tense'),
+    '2–3 × 3–6 reps · 5 s tense, 5 s relax',
   )
   await expectScreen('Shared routine')
 })

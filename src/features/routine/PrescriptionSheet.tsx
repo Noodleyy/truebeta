@@ -165,13 +165,10 @@ export function PrescriptionSheet({
     if (chosen.length > 0) changed.step = { from: chosen[0]!, to: chosen.at(-1)! }
     if (addedWeight.range) changed.addedWeight = addedWeight.range
     if (rest.range) changed.rest = rest.range
-    if (offersTensing) delete changed.tensing
-    // Never both.
+    // Never both. Numbers that are not offered here stay, unless a tempo takes their place.
+    if (offersTensing || tempo) delete changed.tensing
     if (usesTensing) changed.tensing = tensing
-    else if (tempo) {
-      changed.tempo = tempo
-      delete changed.tensing
-    }
+    else if (tempo) changed.tempo = tempo
     return changed
   }
 

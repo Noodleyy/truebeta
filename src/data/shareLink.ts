@@ -186,7 +186,7 @@ function unpack(data: unknown, payload: v.GenericSchema<unknown, Payload>) {
     return exercise
   })
   const prescriptions = plans.map(
-    ([at, sets, amounts, addedWeight, rest, tempo, from, to], index) => {
+    ([at, sets, amounts, addedWeight, rest, tempoOrPair, from, to], index) => {
       const exercise = exercises[at]
       if (!exercise) throw new Error('No such Exercise')
       const prescription: Prescription = {
@@ -197,8 +197,9 @@ function unpack(data: unknown, payload: v.GenericSchema<unknown, Payload>) {
       }
       if (addedWeight) prescription.addedWeight = addedWeight
       if (rest) prescription.rest = rest
-      if (Array.isArray(tempo)) prescription.tensing = { tense: tempo[0], relax: tempo[1] }
-      else if (tempo) prescription.tempo = tempo
+      if (Array.isArray(tempoOrPair)) {
+        prescription.tensing = { tense: tempoOrPair[0], relax: tempoOrPair[1] }
+      } else if (tempoOrPair) prescription.tempo = tempoOrPair
       if (from !== -1 || to !== -1) {
         const first = exercise.ladder?.[from]
         const last = exercise.ladder?.[to]
