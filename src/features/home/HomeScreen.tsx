@@ -37,7 +37,7 @@ import { OpenBackup } from '../../domain-ui/OpenBackup.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { WeekRow } from './WeekRow.tsx'
 import { Card } from '../../ui/Card.tsx'
-import { screenNow } from '../../ui/screenHistory.ts'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 export function HomeScreen({ installCard }: { installCard: ReactNode }) {
   const navigate = useNavigate()
@@ -74,7 +74,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
 
   const open = (started: () => Promise<Session>) =>
     save(async () => {
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       const session = await started()
       if (stayed()) await navigate(paths.session(session.id))
     })

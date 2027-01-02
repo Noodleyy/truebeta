@@ -30,7 +30,7 @@ import { Tag } from '../../ui/Tag.tsx'
 import { Elsewhere } from './Elsewhere.tsx'
 import { InstallSheet } from './InstallSheet.tsx'
 import { UpdateForLink } from './UpdateForLink.tsx'
-import { screenNow } from '../../ui/screenHistory.ts'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 /** The page that a Share link leads to. Nothing is stored before the tap. */
 export function SharedScreen({ installSteps }: { installSteps: ReactNode }) {
@@ -106,7 +106,7 @@ function Shared({ routine, installSteps }: { routine: SharedRoutine; installStep
     // Added already, and this page not gone yet: the second of a double tap.
     if (tapped) return
     void save(async () => {
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       setTapped(adding)
       let name
       try {

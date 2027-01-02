@@ -6,7 +6,7 @@ import {
   undoPlanPutAway,
   type PlanPutAway,
 } from '../data/planArchive.ts'
-import { screenNow } from '../ui/screenHistory.ts'
+import { rememberScreen } from '../ui/screenHistory.ts'
 
 type AnyPutAway = PutAway | PlanPutAway
 
@@ -38,20 +38,20 @@ export function usePutAway() {
 
   /** Also undoes a deletion. */
   const restore = async (kind: Kind, id: string) => {
-    const stayed = screenNow()
+    const stayed = rememberScreen()
     await bringBack(kind, id)
     await forget(stayed, id)
   }
 
   const restorePlan = async (id: string) => {
-    const stayed = screenNow()
+    const stayed = rememberScreen()
     await bringBackPlan(id)
     await forget(stayed, id)
   }
 
   /** Of an Archived Plan, which this screen then says. */
   const removePlan = async (id: string) => {
-    const stayed = screenNow()
+    const stayed = rememberScreen()
     await say(stayed, putAwayState(await deletePlan(id)))
   }
 
@@ -59,7 +59,7 @@ export function usePutAway() {
   const undo = async () => {
     if (!putAway) return
     if (putAway.kind !== 'plan') return restore(putAway.kind, putAway.id)
-    const stayed = screenNow()
+    const stayed = rememberScreen()
     await undoPlanPutAway(putAway)
     await forget(stayed, putAway.id)
   }

@@ -23,7 +23,7 @@ import { NumberField } from '../../ui/NumberField.tsx'
 import { TextArea } from '../../ui/TextArea.tsx'
 import { TextField } from '../../ui/TextField.tsx'
 import { useBusy } from '../../ui/useBusy.ts'
-import { screenNow } from '../../ui/screenHistory.ts'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 import { useSave } from '../../ui/useSave.ts'
 import { highest, lowest, parseAngle } from './angleText.ts'
 import { savedState } from './savedState.ts'
@@ -90,7 +90,7 @@ function MeasureForm({ given }: { given?: PancakeMeasurement }) {
       note: note.trim(),
     }
     await save(async () => {
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       let id = given?.id
       if (id === undefined) id = (await addMeasurement(fields)).id
       else await updateMeasurement(id, fields)

@@ -4,7 +4,7 @@ import { archivePlan } from '../../data/planArchive.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { putAwayState } from '../../domain-ui/usePutAway.ts'
 import { Button } from '../../ui/Button.tsx'
-import { screenNow } from '../../ui/screenHistory.ts'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 /** In the header of the page of a Plan. Home then says so, with Undo. */
 export function ArchivePlanButton({
@@ -27,7 +27,7 @@ export function ArchivePlanButton({
       onClick={() => {
         onArchiving(true)
         void save(async () => {
-          const stayed = screenNow()
+          const stayed = rememberScreen()
           const state = putAwayState(await archivePlan(planId))
           if (stayed()) await navigate(paths.home(), { replace: true, state })
         }).then((saved) => saved || onArchiving(false))

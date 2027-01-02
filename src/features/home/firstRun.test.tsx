@@ -3,8 +3,7 @@ import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import sample from '../../test/fixtures/export-v1.json' with { type: 'json' }
 import { renderApp } from '../../test/renderApp.tsx'
-import { addNewExercise, saveRoutine, startRoutine } from '../../test/routineSteps.ts'
-import { addingDone } from '../../test/routineSteps.ts'
+import { addingDone, addNewExercise, saveRoutine, startRoutine } from '../../test/routineSteps.ts'
 
 const hologram = () => screen.queryByRole('link', { name: 'Your first routine' })
 const openBackup = () => screen.queryByRole('button', { name: 'Open backup' })

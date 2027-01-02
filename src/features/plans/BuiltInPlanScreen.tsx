@@ -19,7 +19,7 @@ import { ListRow } from '../../ui/ListRow.tsx'
 import { useSave } from '../../ui/useSave.ts'
 import { ChooseSheet } from './ChooseSheet.tsx'
 import { PlanText } from './PlanText.tsx'
-import { screenNow } from '../../ui/screenHistory.ts'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 /** The page of a Built-in plan, before it is added (paths.builtInPlan()). */
 export function BuiltInPlanScreen() {
@@ -74,7 +74,7 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
           return [id, { exercise: option.exercise, ...(step && { step }) }]
         }),
       )
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       let plan
       try {
         plan = await addBuiltInPlan(builtIn, chosen, { start: offered.starts })
@@ -123,7 +123,7 @@ function Page({ builtIn }: { builtIn: BuiltInPlan }) {
                 className="px-4"
                 onClick={() =>
                   void save(async () => {
-                    const stayed = screenNow()
+                    const stayed = rememberScreen()
                     setTapped(offered)
                     try {
                       await startCycle(own.id)

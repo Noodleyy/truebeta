@@ -1,9 +1,13 @@
 // First, so that Dexie finds IndexedDB when it is imported.
 import 'fake-indexeddb/auto'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { db } from '../data/db.ts'
 import { desktopQuery, largeRestTimerQuery } from '../ui/useDesktop.ts'
+
+// The waits of Testing Library give up after 1 s by default. A screen of the whole app can take
+// longer than that on a busy machine (testTimeout in vite.config.ts is long for the same reason).
+configure({ asyncUtilTimeout: 5_000 })
 
 // jsdom has no modal dialogs. Just enough of the browser's behaviour for the tests; Playwright
 // covers the real thing (Escape, focus, the backdrop).

@@ -9,7 +9,7 @@ import { Alert } from '../../ui/Alert.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClass } from '../../ui/buttonClass.ts'
 import { IconLink } from '../../ui/IconLink.tsx'
-import { screenNow, useBackButton } from '../../ui/screenHistory.ts'
+import { rememberScreen, useBackButton } from '../../ui/screenHistory.ts'
 import { useSave } from '../../ui/useSave.ts'
 import { AngleDrawing } from './AngleDrawing.tsx'
 import { Compared } from './Compared.tsx'
@@ -32,7 +32,7 @@ export function MeasurementScreen() {
 
   const remove = () =>
     save(async () => {
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       setDeleting(true)
       try {
         const deleted = await deleteMeasurement(measurement.id)

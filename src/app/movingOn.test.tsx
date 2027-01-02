@@ -87,6 +87,20 @@ describe('moving on before a write has ended', () => {
     expect(path()).toBe('/')
   })
 
+  it('is not taken back to the next Set, after choosing another one', async () => {
+    const { user } = await pullDay()
+    await click(user, 'Start Pull day')
+    await screen.findByRole('button', { name: 'Set 1, empty' })
+    const release = holdWrites()
+
+    await click(user, 'Log set')
+    await click(user, 'Set 3, empty')
+    await release()
+
+    const third = screen.getByRole('button', { name: 'Set 3, empty' })
+    expect(third.getAttribute('aria-current')).toBe('true')
+  })
+
   it('is not taken back by Undo of a deleted Session', async () => {
     const { user } = await atTheLastSet()
     await click(user, 'Log set')

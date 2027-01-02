@@ -51,7 +51,7 @@ import { NextTime } from './NextTime.tsx'
 import type { Finished, FromSummary } from './position.ts'
 import './stickyActions.css'
 import { Card } from '../../ui/Card.tsx'
-import { screenNow } from '../../ui/screenHistory.ts'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 export function SummaryScreen({ id }: { id: string }) {
   useBusy()
@@ -153,7 +153,7 @@ function Summary({
   // Without a question first: History offers to undo it.
   const remove = () =>
     deletion.save(async () => {
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       onDeleting(true)
       try {
         await deleteSession(session.id)
@@ -172,7 +172,7 @@ function Summary({
   const next = finished ? goOn : null
   const goOnTo = (routine: Routine) =>
     going.save(async () => {
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       const started = await startFromRoutine(routine)
       if (stayed()) await navigate(paths.session(started.id))
     })

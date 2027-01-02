@@ -37,7 +37,7 @@ import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { PrescriptionSheet } from './PrescriptionSheet.tsx'
 import { ShareCard } from './ShareCard.tsx'
 import { Unfold } from './Unfold.tsx'
-import { screenNow } from '../../ui/screenHistory.ts'
+import { rememberScreen } from '../../ui/screenHistory.ts'
 
 /** What is being edited beside the draft: its look, the choice of an Exercise, or a Prescription. */
 type Editing = 'look' | 'add' | { id: string; swapping?: boolean }
@@ -193,7 +193,7 @@ export function RoutineEditor({
     if (refuseToLeave()) return
     if (!name.trim()) return setNameMissing(true)
     await save(async () => {
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       await (routine ? updateRoutine(routine.id, fields) : createRoutine(fields))
       if (stayed()) await then()
     })
@@ -201,7 +201,7 @@ export function RoutineEditor({
 
   const putRoutineAway = ({ id, name }: Routine) =>
     save(async () => {
-      const stayed = screenNow()
+      const stayed = rememberScreen()
       onLeaving?.()
       const state = putAwayState(await putAway('routine', id, name))
       if (stayed()) await navigate(paths.home(), { replace: true, state })

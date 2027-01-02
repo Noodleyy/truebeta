@@ -23,7 +23,7 @@ const isPlain = (event: MouseEvent) =>
  * For a write that ends on another screen: ask before it starts, and again after it. An athlete who
  * moved on meanwhile stays where they went.
  */
-export function screenNow() {
+export function rememberScreen() {
   const path = window.location.pathname
   return () => window.location.pathname === path
 }

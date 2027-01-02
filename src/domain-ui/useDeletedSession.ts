@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router'
 import { restoreSession } from '../data/archive.ts'
-import { screenNow } from '../ui/screenHistory.ts'
+import { rememberScreen } from '../ui/screenHistory.ts'
 
 interface Deleted {
   id: string
@@ -20,7 +20,7 @@ export function useDeletedSession() {
   const deleted = (location.state as Partial<ReturnType<typeof deletedState>> | null)?.deleted
 
   const restore = async (id: string) => {
-    const stayed = screenNow()
+    const stayed = rememberScreen()
     await restoreSession(id)
     if (stayed()) await navigate(location.pathname, { replace: true, state: null })
   }

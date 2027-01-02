@@ -8,10 +8,20 @@ import { hasExerciseOf, placeIn, startPlace, type FromSummary, type Position } f
 export function useLogPosition(session: Session, from: FromSummary | null) {
   const navigate = useNavigate()
   // Where to carry on is read from the Sets, so it survives a reload.
-  const [chosen, setPosition] = useState<Position>(() => {
+  const [chosen, setChosen] = useState<Position>(() => {
     const asked = session.exercises.find((each) => each.id === from?.sessionExerciseId)
     return asked ? placeIn(asked) : startPlace(session.exercises)
   })
+  const moves = useRef(0)
+  const setPosition = (place: Position) => {
+    moves.current += 1
+    setChosen(place)
+  }
+  /** Ask before a write, and again after it: whether the athlete has stayed on the same Set. */
+  const rememberPosition = () => {
+    const before = moves.current
+    return () => moves.current === before
+  }
   // The chosen Exercise can be gone, or not have arrived yet.
   const position = hasExerciseOf(session.exercises, chosen) ? chosen : startPlace(session.exercises)
   // Once the athlete has moved on, a reload must not jump back to the Exercise the summary opened.
@@ -38,5 +48,5 @@ export function useLogPosition(session: Session, from: FromSummary | null) {
   const focusSetAt = (place: Position) => {
     focusPlace.current = place
   }
-  return { position, setPosition, selectedSet, focusSetAt }
+  return { position, setPosition, rememberPosition, selectedSet, focusSetAt }
 }
