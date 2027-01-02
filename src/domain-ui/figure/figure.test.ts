@@ -55,9 +55,7 @@ describe.each(moving)('the figure of %s', (id) => {
 
   it('has a pose for every step of the text, and moves through all of them', () => {
     expect(figure.stills).toHaveLength(steps.length)
-    for (const moment of figure.moments) expect(moment.step).toBeLessThan(steps.length)
-    for (const moment of figure.moments)
-      expect(poseAt(figure.moments, startOf(figure.moments, moment.step)).pose).toBeDefined()
+    expect(new Set(figure.moments.map(({ step }) => step))).toEqual(new Set(steps.keys()))
   })
 
   it('can be drawn in every pose, with muscles', () => {
@@ -81,6 +79,12 @@ it('shows a muscle that stretches and works as what it does more', () => {
   expect(levelsOf(zones, { deep: 1, active: 0 }).spine).toEqual({ kind: 'stretches', level: 1 })
   expect(levelsOf(zones, { deep: 0.3, active: 1 }).spine).toEqual({ kind: 'works', level: 1 })
   expect(levelsOf(zones, { deep: 1, active: 0 }).seat).toEqual({ kind: 'works', level: 0 })
+})
+
+it('does not show a straight back as stretched', () => {
+  const zones = { stretched: ['back', 'spine'], working: [] } as const
+  const levels = levelsOf(zones, { deep: 0.7, rounding: 0.1 })
+  expect([levels.back?.level, levels.spine?.level]).toEqual([0.7, 0.1])
 })
 
 it('goes from pose to pose, and round again', () => {

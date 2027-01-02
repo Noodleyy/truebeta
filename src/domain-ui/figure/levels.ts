@@ -15,11 +15,17 @@ export interface Zones {
 /**
  * How much is in the pose: `deep` for what stretches and `active` for what works. A zone that does
  * both, such as the back that rounds going down and brings you up again, shows what it does more.
+ * A pose with `rounding` stretches the back only by as much as that: a straight back is not stretched.
  */
-export function levelsOf({ stretched, working }: Zones, { deep = 0, active = 0 }: Pose): Levels {
+export function levelsOf(
+  { stretched, working }: Zones,
+  { deep = 0, active = 0, rounding }: Pose,
+): Levels {
   const levels: Levels = {}
-  for (const zone of stretched) levels[zone] = { kind: 'stretches', level: deep }
+  for (const zone of stretched)
+    levels[zone] = { kind: 'stretches', level: zone === 'spine' ? (rounding ?? deep) : deep }
   for (const zone of working)
-    if (!levels[zone] || active > deep) levels[zone] = { kind: 'works', level: active }
+    if (!levels[zone] || active > levels[zone].level)
+      levels[zone] = { kind: 'works', level: active }
   return levels
 }

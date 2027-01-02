@@ -106,6 +106,7 @@ const unrolling = { ...rolling, deep: 0.35, active: 1 }
 
 const pikeUp = {
   deep: 0,
+  rounding: 0,
   active: 0,
   back: 0,
   s1: 0,
@@ -121,6 +122,7 @@ const pikeUp = {
 const pikeLean = {
   ...pikeUp,
   deep: 0.7,
+  rounding: 0.1,
   back: 0.17,
   s1: 82,
   s2: 80,
@@ -133,6 +135,7 @@ const pikeLean = {
 const pikeRound = {
   ...pikeUp,
   deep: 1,
+  rounding: 1,
   back: 0.2,
   s1: 106,
   s2: 130,
@@ -142,7 +145,7 @@ const pikeRound = {
   camH: 0.64,
   camW: 2.2,
 }
-const pikeRise = { ...pikeLean, deep: 0.35, active: 1 }
+const pikeRise = { ...pikeLean, deep: 0.35, rounding: 0, active: 1 }
 
 // The tailor's pose. `weight` goes from the shins to on the knees.
 const kneesHigh = { knees: 40, weight: 1, deep: 0.25, active: 0.35 }
@@ -200,7 +203,9 @@ export const figures: Partial<Record<string, Figure>> = {
     scene: tailor,
     stills: [toShins, kneesHigh, kneesLow, kneesHigh],
     moments: [
-      { pose: kneesHigh, takes: 0, step: 1 },
+      { pose: toShins, takes: 0, step: 0 },
+      { pose: toShins, takes: 0.8, step: 0 },
+      { pose: kneesHigh, takes: 1.2, step: 1 },
       { pose: kneesHigh, takes: 1, step: 1 },
       { pose: kneesLow, takes: 2, step: 2 },
       { pose: kneesLow, takes: 3, step: 2 },

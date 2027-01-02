@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { usePalette } from '../data/appearance.ts'
 import type { Stretch } from '../data/stretches.ts'
 import { IconButton } from '../ui/Button.tsx'
+import { reducesMotion } from '../ui/motion.ts'
 import { Sheet } from '../ui/Sheet.tsx'
 import { canDraw } from './figure/canDraw.ts'
 import { figures } from './figure/poses.ts'
@@ -35,9 +36,7 @@ function Explanation({ stretch }: { stretch: Stretch }) {
   const [able, setAble] = useState(canDraw)
   const figure = able ? figures[stretch.id] : undefined
   // It starts moving at once, except with reduced motion.
-  const [plays, setPlays] = useState(
-    () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-  )
+  const [plays, setPlays] = useState(() => !reducesMotion())
   const [shown, setShown] = useState<Shown>(0)
   const colours = colourNames[usePalette()]
   const show = (next: Shown) => {
@@ -52,7 +51,7 @@ function Explanation({ stretch }: { stretch: Stretch }) {
       onClick={() => show(at)}
       className={clsx(
         // Room for the figure above it, which stays in view, when the focus scrolls to it.
-        'flex w-full scroll-mt-80 gap-2 rounded-hold-wide border-l-4 px-3 py-2 text-left',
+        'flex min-h-11 w-full scroll-mt-80 items-start gap-2 rounded-hold-wide border-l-4 px-3 py-2 text-left',
         shown === at ? 'border-trio-1-line bg-fill' : 'border-transparent',
       )}
     >
@@ -131,7 +130,7 @@ const Labelled = ({
 }: {
   label: string
   /** The class of a swatch and the name of the colour, when the figure shows it. */
-  colour?: [string, string] | undefined
+  colour?: [swatch: string, name: string] | undefined
   children: string
 }) => (
   <p>

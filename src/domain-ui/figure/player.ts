@@ -1,5 +1,6 @@
 // What makes the figure move. It draws outside React, so that a movement costs no renders, and only
 // while something moves: a figure that stands still costs nothing.
+import { reducesMotion } from '../../ui/motion.ts'
 import { levelsOf } from './levels.ts'
 import type { Figure } from './poses.ts'
 import { blend, poseAt, startOf, type Pose } from './skeleton.ts'
@@ -9,8 +10,6 @@ import { createStage } from './stage.ts'
 export type Wish = { plays: true; from: number } | { plays: false; pose: Pose }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
-// Not `motionLevel()` of src/ui/motion.ts: the figure moves in the desktop layout too.
-const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * Puts the figure in `box`, or gives nothing back when the device cannot draw it. `onStep` says which
@@ -87,7 +86,7 @@ export function createPlayer(
 
   const turnBy = (by: number, soft: boolean) => {
     turnTo += by
-    if (!soft || lessMotion()) turn = turnTo
+    if (!soft || reducesMotion()) turn = turnTo
     ask()
   }
   let dragged: number | undefined
@@ -113,7 +112,7 @@ export function createPlayer(
         step = -1
       }
       from = undefined
-      if (shown && !lessMotion()) {
+      if (shown && !reducesMotion()) {
         const goal = next.plays ? poseAt(figure.moments, played).pose : next.pose
         // A larger movement takes longer. The camera and the weight do not count as large.
         const way = Math.max(

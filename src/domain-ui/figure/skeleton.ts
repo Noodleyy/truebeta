@@ -253,6 +253,11 @@ export interface Moment {
   step: number
 }
 const smooth = (t: number) => t * t * (3 - 2 * t)
+/** Part of the way from one pose to another. */
+export const blend = (from: Pose, to: Pose, t: number): Pose =>
+  Object.fromEntries(
+    Object.entries(to).map(([key, value]) => [key, (from[key] ?? value) * (1 - t) + value * t]),
+  )
 /** The pose and the step at a time, going round for ever. */
 export function poseAt(moments: Moment[], seconds: number): { pose: Pose; step: number } {
   const total = moments.reduce((sum, each) => sum + each.takes, 0)
@@ -264,22 +269,12 @@ export function poseAt(moments: Moment[], seconds: number): { pose: Pose; step: 
     }
     const before = moments[(at + moments.length - 1) % moments.length]!.pose
     const t = moment.takes === 0 ? 1 : smooth(left / moment.takes)
-    const pose = Object.fromEntries(
-      Object.entries(moment.pose).map(([key, value]) => [
-        key,
-        (before[key] ?? value) * (1 - t) + value * t,
-      ]),
-    )
+    const pose = blend(before, moment.pose, t)
     return { pose, step: moment.step }
   }
   return { pose: moments[0]!.pose, step: 0 }
 }
 
-/** Part of the way from one pose to another. */
-export const blend = (from: Pose, to: Pose, t: number): Pose =>
-  Object.fromEntries(
-    Object.entries(to).map(([key, value]) => [key, (from[key] ?? value) * (1 - t) + value * t]),
-  )
 /** When the first moment of a step starts, in seconds. */
 export function startOf(moments: Moment[], step: number) {
   let start = 0

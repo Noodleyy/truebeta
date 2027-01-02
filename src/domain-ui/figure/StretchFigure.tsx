@@ -1,5 +1,5 @@
 import { Pause, Play, RotateCw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { IconButton } from '../../ui/Button.tsx'
 import type { Player } from './player.ts'
 import type { Figure } from './poses.ts'
@@ -27,26 +27,26 @@ export function StretchFigure({
   const box = useRef<HTMLDivElement>(null)
   const player = useRef<Player>(undefined)
   const [ready, setReady] = useState(false)
-  const tell = useRef({ onStep, onUnable })
-  useEffect(() => {
-    tell.current = { onStep, onUnable }
-  })
+  const step = useEffectEvent(onStep)
+  const unable = useEffectEvent(onUnable)
 
   useEffect(() => {
     let made: Player | undefined
     let gone = false
-    const unable = () => tell.current.onUnable()
     // three.js is loaded only when a figure shows.
-    import('./player.ts').then(({ createPlayer }) => {
-      if (gone) return
-      made = createPlayer(box.current!, figure, {
-        onStep: (step) => tell.current.onStep(step),
-        onLost: unable,
-      })
-      if (!made) return unable()
-      player.current = made
-      setReady(true)
-    }, unable)
+    import('./player.ts').then(
+      ({ createPlayer }) => {
+        if (gone) return
+        made = createPlayer(box.current!, figure, {
+          onStep: (at) => step(at),
+          onLost: () => unable(),
+        })
+        if (!made) return unable()
+        player.current = made
+        setReady(true)
+      },
+      () => unable(),
+    )
     return () => {
       gone = true
       made?.dispose()
