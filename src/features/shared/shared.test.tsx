@@ -66,7 +66,7 @@ describe('A Shared Routine', () => {
     expect([...first!.children].map((line) => line.textContent)).toEqual([
       'Pull-up',
       '3–4 × 5',
-      '+2.5–5 kg · Rest 90–120 s · Tempo 3010',
+      '+2.5–5 kg · Rest 90–120 s · 3 s down, 1 s up',
     ])
     expect([...second!.children].map((line) => line.textContent)).toEqual([
       'Front lever',

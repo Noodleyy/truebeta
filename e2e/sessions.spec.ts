@@ -31,7 +31,9 @@ test(
 
     await page.getByRole('button', { name: 'Start Pull day' }).click()
     await expectScreen('Pull-up')
-    await expect(page.getByText('Rest 15 s · Tempo 3010')).toBeVisible()
+    // Two lines on a short phone, one otherwise.
+    await expect(page.getByText(/Rest 15 s/)).toBeVisible()
+    await expect(page.getByText(/3 s down, 1 s up/)).toBeVisible()
     await page.getByRole('button', { name: 'Added weight, 2.5 kg' }).click()
     await expectSheet('Added weight')
     await page.getByRole('button', { name: 'Increase added weight' }).click()

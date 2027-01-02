@@ -206,7 +206,7 @@ function Row({ prescription, exercise, change, first, tagged }: RowProps) {
   const { addedWeight } = prescription
   const more = [
     addedWeight && `+${describeRange(addedWeight)} kg`,
-    describeRestAndTempo(prescription),
+    ...describeRestAndTempo(prescription),
   ]
     .filter(Boolean)
     .join(' · ')

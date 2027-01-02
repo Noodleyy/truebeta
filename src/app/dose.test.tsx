@@ -39,7 +39,22 @@ describe('rest and tempo', () => {
     await click(user, 'Done')
     await startPullDay(user)
 
-    expect(screen.getByText('Rest 30–180 s · Tempo 3010')).toBeDefined()
+    expect(screen.getByText('Rest 30–180 s · 3 s down, 1 s up')).toBeDefined()
+  })
+
+  it('read in words below the tempo as it is typed', async () => {
+    const { user } = renderApp('/')
+    await openPrescription(user)
+    const words = () => screen.queryByText(/ s (down|hold|up)/)?.textContent
+
+    await type(user, 'Tempo', '231')
+    expect(words()).toBeUndefined()
+    await type(user, 'Tempo', '2310')
+    expect(words()).toBe('2 s down, 3 s hold, 1 s up')
+    expect(screen.getByRole('textbox', { name: 'Tempo', description: /2 s down/ })).toBeDefined()
+
+    await type(user, 'Tempo', '0000')
+    expect(words()).toBeUndefined()
   })
 
   it('take only a four-digit tempo and a range that goes up', async () => {
@@ -66,7 +81,7 @@ describe('rest and tempo', () => {
     await click(user, 'Done')
     await startPullDay(user)
 
-    expect(screen.queryByText(/Rest|Tempo/)).toBeNull()
+    expect(screen.queryByText(/Rest|Tempo| s down/)).toBeNull()
   })
 })
 
