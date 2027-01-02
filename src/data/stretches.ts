@@ -363,3 +363,7 @@ export const stretches: Stretch[] = [
 /** The stretch that an Exercise is, if it is one of the app's. */
 export const stretchOf = ({ stretch }: Pick<Exercise, 'stretch'>) =>
   stretches.find((each) => each.id === stretch)
+
+/** What the tensing of an Exercise is called. */
+export const tenseWordOf = (exercise: Pick<Exercise, 'stretch'>) =>
+  stretchOf(exercise)?.tenseWord ?? 'tense'

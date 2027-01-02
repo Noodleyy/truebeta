@@ -18,3 +18,11 @@ export const measure = (
 /** How many photos still have their picture on the device. */
 export const storedPictures = async () =>
   (await db.photos.toArray()).filter((photo) => photo.bytes).length
+
+/** Gives a Routine the mark of a Pancake routine. */
+export const markAsPancake = (routineId: string) =>
+  db.routines.update(routineId, { pancake: { rhythm: 5 } })
+
+/** Says which stretch of the app an Exercise is. */
+export const markAsStretch = (exerciseId: string, stretch: string) =>
+  db.exercises.update(exerciseId, { stretch })

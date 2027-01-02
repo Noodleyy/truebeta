@@ -21,11 +21,13 @@ import type { PlannedSets } from '../../data/plans.ts'
 import { stepEnds } from '../../data/ladder.ts'
 import { incrementOf } from '../../data/progressHint.ts'
 import type { Prescription, Range } from '../../data/routines.ts'
+import { tenseWordOf } from '../../data/stretches.ts'
 import { describeTempo } from '../../data/tempo.ts'
 import { Alert } from '../../ui/Alert.tsx'
 import { AmountField } from '../../ui/AmountField.tsx'
 import { IconButton } from '../../ui/Button.tsx'
 import { capitalize } from '../../ui/capitalize.ts'
+import { ChoiceGroup } from '../../ui/ChoiceGroup.tsx'
 import { SelectField } from '../../ui/SelectField.tsx'
 import { InPanel, Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
@@ -48,6 +50,7 @@ const describeProblem = (what: string, problem: 'not a number' | 'reversed') =>
 export function PrescriptionSheet({
   prescription,
   plan,
+  pancake,
   exercise,
   draftStepIds,
   onDone,
@@ -64,6 +67,8 @@ export function PrescriptionSheet({
   prescription: Prescription
   /** Of a Routine of a Plan, which has Sets for each week. */
   plan?: RoutinePlan | undefined
+  /** The Routine has the mark of a Pancake routine. */
+  pancake: boolean
   exercise: Exercise
   /** Step ids that the rest of the unsaved Routine holds for this Exercise. */
   draftStepIds: Set<string>
@@ -97,6 +102,15 @@ export function PrescriptionSheet({
   )
   const [restText, setRestText] = useState(() => toRangeText(prescription.rest))
   const [tempoText, setTempoText] = useState(prescription.tempo ?? '')
+  // Taken when the sheet opens, so that the choice stays while a tempo is chosen.
+  const [offersTensing] = useState(
+    () => exercise.measureType === 'reps' && (pancake || prescription.tensing !== undefined),
+  )
+  const [speed, setSpeed] = useState<'tempo' | 'tensing'>(
+    prescription.tensing ? 'tensing' : 'tempo',
+  )
+  const [tensing, setTensing] = useState(prescription.tensing ?? { tense: 5, relax: 5 })
+  const usesTensing = offersTensing && speed === 'tensing'
   const ladder = exercise.ladder ?? []
   const [stepFrom, setStepFrom] = useState(() => stepEnds(ladder, prescription.step)[0]?.id ?? '')
   const [stepTo, setStepTo] = useState(() => stepEnds(ladder, prescription.step).at(-1)?.id ?? '')
@@ -119,7 +133,8 @@ export function PrescriptionSheet({
       addedWeight.problem &&
       describeProblem('added weight', addedWeight.problem)) ||
     (rest.problem && describeProblem('rest', rest.problem)) ||
-    (tempo && !tempoIsValid && 'Give the tempo as four digits, such as 3010.') ||
+    // Out of view, a tempo is not stored.
+    (!usesTensing && tempo && !tempoIsValid && 'Give the tempo as four digits, such as 3010.') ||
     (chosen.length === 2 && place(stepFrom) > place(stepTo) && reversed('Progression step')) ||
     undefined
 
@@ -150,7 +165,13 @@ export function PrescriptionSheet({
     if (chosen.length > 0) changed.step = { from: chosen[0]!, to: chosen.at(-1)! }
     if (addedWeight.range) changed.addedWeight = addedWeight.range
     if (rest.range) changed.rest = rest.range
-    if (tempo) changed.tempo = tempo
+    if (offersTensing) delete changed.tensing
+    // Never both.
+    if (usesTensing) changed.tensing = tensing
+    else if (tempo) {
+      changed.tempo = tempo
+      delete changed.tensing
+    }
     return changed
   }
 
@@ -189,6 +210,8 @@ export function PrescriptionSheet({
     addedWeightText,
     restText,
     tempoText,
+    speed,
+    tensing,
     stepFrom,
     stepTo,
   ])
@@ -286,20 +309,35 @@ export function PrescriptionSheet({
         text={restText}
         onChange={setRestText}
       />
-      <div className="flex flex-col gap-1">
-        <TextField
-          label="Tempo"
-          inputMode="numeric"
-          value={tempoText}
-          onChange={(event) => setTempoText(event.target.value)}
-          aria-describedby={tempoWords ? tempoWordsId : undefined}
+      {offersTensing && (
+        <ChoiceGroup
+          legend="Speed of each rep"
+          choices={[
+            { value: 'tempo', label: 'Tempo' },
+            { value: 'tensing', label: 'Tense and relax' },
+          ]}
+          value={speed}
+          onChange={setSpeed}
         />
-        {tempoWords && (
-          <p id={tempoWordsId} className="text-muted">
-            {tempoWords}
-          </p>
-        )}
-      </div>
+      )}
+      {usesTensing ? (
+        <TensingSteppers word={tenseWordOf(exercise)} tensing={tensing} onChange={setTensing} />
+      ) : (
+        <div className="flex flex-col gap-1">
+          <TextField
+            label="Tempo"
+            inputMode="numeric"
+            value={tempoText}
+            onChange={(event) => setTempoText(event.target.value)}
+            aria-describedby={tempoWords ? tempoWordsId : undefined}
+          />
+          {tempoWords && (
+            <p id={tempoWordsId} className="text-muted">
+              {tempoWords}
+            </p>
+          )}
+        </div>
+      )}
       {problem && <Alert>{problem}</Alert>}
 
       <div className="flex gap-2">
@@ -433,6 +471,37 @@ function RangeSteppers({
         />
       }
     />
+  )
+}
+
+/** The seconds of tensing and of relaxing, from 1 to 60. */
+function TensingSteppers({
+  word,
+  tensing,
+  onChange,
+}: {
+  /** What the tensing is called. */
+  word: string
+  tensing: NonNullable<Prescription['tensing']>
+  onChange: (tensing: NonNullable<Prescription['tensing']>) => void
+}) {
+  const part = (key: 'tense' | 'relax', name: string) => (
+    <fieldset>
+      <legend className="mb-1 text-muted">{capitalize(name)} (s)</legend>
+      <Stepper
+        label={`${name} seconds`}
+        value={tensing[key]}
+        min={1}
+        max={60}
+        onChange={(value) => onChange({ ...tensing, [key]: value })}
+      />
+    </fieldset>
+  )
+  return (
+    <div className="flex flex-wrap justify-between gap-2">
+      {part('tense', word)}
+      {part('relax', 'relax')}
+    </div>
   )
 }
 

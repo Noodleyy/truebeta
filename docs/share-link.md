@@ -6,13 +6,13 @@ The format of a Share link, and its versions. Why it is as it is: ADR 0008. It i
 
 The app's own origin, the route `/shared`, and after `#` the code, so that the host never sees the data. A link of more than 4,096 characters, address included, is not offered: WhatsApp passes on no more.
 
-The code of version 1 is `1-`, the data, and a closing `z`:
+The code is the version and `-`, the data, and a closing `z`. Every new link is of version 2, so it starts with `2-`:
 
 - The version stands in front, not compressed. Every version starts with its number and `-`, so that an app recognises a later one whatever stands behind that.
 - The data is JSON in UTF-8, compressed with `deflate` by the browser. `deflate` has a check built in, so a changed or cut-off link is noticed. It is written as base64url without padding, with `.` for `_`.
 - The code never holds `_`, `~` or `*`, which chat apps can take for formatting, and the closing `z` keeps it from ending in punctuation, which they leave out of a link.
 
-## The data of version 1
+## The data
 
 ```
 [expires, name, icon, colour,
@@ -23,6 +23,9 @@ The code of version 1 is `1-`, the data, and a closing `z`:
 - `expires`: the first moment at which the link no longer works, in epoch seconds: the end of the day that the sender chose, in the sender's time zone.
 - `measureType`: 0 for reps, 1 for seconds. `noAddedWeight`: 0 or 1.
 - A range is `[min, max]`. `0` stands for a range or tempo that is left out, and `-1` for no step.
+- `tempo`: four digits as text. From version 2, where a Prescription has tensing and relaxing, the pair `[tense, relax]` stands there in its place: whole seconds from 1 to 60.
+
+Version 1 is the same data without the pair.
 
 ## Finding a link in a text
 
@@ -32,7 +35,9 @@ What is pasted is searched for the path `/shared` and the code after its `#`, no
 
 A one-off copy of everything the athlete sees in the Routine: name, icon and Routine colour; every Prescription in order; every Exercise in it with its name, Measure type, "Uses added weight" and whole Progression ladder. Archived ones travel as ordinary ones.
 
-What stays behind: Sessions, results and notes; a planned Added weight that is hidden because its Exercise does not use it; the Archived mark; ids and timestamps. Of a Routine of a Plan it goes along as an ordinary one with the Sets of week 1, also during a later week: the Sets of the other weeks, the Plan, the category, the choice for the Progress hint, when a step or Added weight was chosen and the Exercise's amount of weight to go up or down by stay behind. So the link stays version 1. A Prescription whose Exercise is gone does not go along, nor a planned step that is no longer on the ladder; if one end of a range of steps is left, that one is the step.
+The seconds of tensing and relaxing go along. The receiver reads "tense" for them, as which stretch of the app an Exercise is stays behind.
+
+What stays behind: Sessions, results and notes; a planned Added weight that is hidden because its Exercise does not use it; the Archived mark; ids and timestamps; of the pancake the mark of the Routine with its Rhythm and put-away suggestion, the part a Prescription fills, "Deeper first", which stretch an Exercise is, and every measurement and photo. Of a Routine of a Plan it goes along as an ordinary one with the Sets of week 1, also during a later week: the Sets of the other weeks, the Plan, the category, the choice for the Progress hint, when a step or Added weight was chosen and the Exercise's amount of weight to go up or down by stay behind. A Prescription whose Exercise is gone does not go along, nor a planned step that is no longer on the ladder; if one end of a range of steps is left, that one is the step.
 
 ## Reading
 

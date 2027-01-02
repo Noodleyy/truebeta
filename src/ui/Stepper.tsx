@@ -7,6 +7,7 @@ export function Stepper({
   label,
   value,
   min,
+  max = Infinity,
   text = `${value}`,
   onChange,
 }: {
@@ -14,6 +15,7 @@ export function Stepper({
   label: string
   value: number
   min: number
+  max?: number
   /** What it shows, when that is more than the number, such as a range. */
   text?: string
   onChange: (value: number) => void
@@ -31,7 +33,11 @@ export function Stepper({
       >
         {text}
       </output>
-      <IconButton name={`Increase ${label}`} Icon={Plus} onClick={() => onChange(value + 1)} />
+      <IconButton
+        name={`Increase ${label}`}
+        Icon={Plus}
+        onClick={() => onChange(Math.min(max, value + 1))}
+      />
     </div>
   )
 }

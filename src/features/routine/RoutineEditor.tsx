@@ -175,6 +175,8 @@ export function RoutineEditor({
     const swapped = { ...prescription, exerciseId: to.id }
     delete swapped.addedWeight
     delete swapped.step
+    // Only reps are done by tensing and relaxing.
+    if (to.measureType !== 'reps') delete swapped.tensing
     if (to.measureType !== from.measureType) {
       swapped.amount = defaultAmountOf(to)
       // A category is for one Measure type.
@@ -296,6 +298,7 @@ export function RoutineEditor({
             key={`${openPrescription.id} ${openExercise.id}`}
             prescription={openPrescription}
             plan={plan}
+            pancake={routine?.pancake !== undefined}
             fallbackFocus={addButton}
             exercise={openExercise}
             draftStepIds={new Set(plannedStepIds(prescriptions, openExercise.id))}

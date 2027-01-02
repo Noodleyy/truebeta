@@ -6,7 +6,7 @@ import { renderApp } from '../../test/renderApp.tsx'
 import { useBusy } from '../../ui/useBusy.ts'
 
 /** A link of a later version of the format, with nothing this app can read behind the number. */
-const newer = '/shared#2-whatever_comes~later'
+const newer = '/shared#3-whatever_comes~later'
 
 async function expiredLink() {
   const stamp = { createdAt: 1, updatedAt: 1, deletedAt: null }

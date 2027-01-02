@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import sample from '../test/fixtures/share-link-v1.txt?raw'
+import sampleOfVersion2 from '../test/fixtures/share-link-v2.txt?raw'
 import type { Exercise } from './exercises.ts'
 import { routineColours, routineIcons } from './routineLook.ts'
 import type { Routine } from './routines.ts'
@@ -151,7 +152,7 @@ describe('A Share link', () => {
     expect(shared.prescriptions[0]!.step).toEqual({ from: rung, to: rung })
   })
 
-  it('stays version 1 with every new field, and holds the Sets of week 1 only', async () => {
+  it('holds the seconds of tensing and relaxing, and nothing else of the pancake', async () => {
     const sent = routine({
       prescriptions: [
         {
@@ -179,7 +180,7 @@ describe('A Share link', () => {
     )
     const read = await readShareLink(codeOf(url))
 
-    expect(codeOf(url).startsWith('1-')).toBe(true)
+    expect(codeOf(url).startsWith('2-')).toBe(true)
     expect(read).toEqual({
       shared: {
         name: 'Pull day',
@@ -187,7 +188,13 @@ describe('A Share link', () => {
         colour: 3,
         exercises: [{ id: 'e0', name: 'Pull-up', measureType: 'reps' }],
         prescriptions: [
-          { id: 'p0', exerciseId: 'e0', sets: { min: 2, max: 2 }, amount: { min: 8, max: 12 } },
+          {
+            id: 'p0',
+            exerciseId: 'e0',
+            sets: { min: 2, max: 2 },
+            amount: { min: 8, max: 12 },
+            tensing: { tense: 5, relax: 5 },
+          },
         ],
       },
     })
@@ -222,8 +229,8 @@ describe('A Share link', () => {
         today,
       )
 
-      expect(url.startsWith(`${address}#1-`)).toBe(true)
-      expect(codeOf(url)).toMatch(/^1-[A-Za-z0-9.-]+z$/)
+      expect(url.startsWith(`${address}#2-`)).toBe(true)
+      expect(codeOf(url)).toMatch(/^2-[A-Za-z0-9.-]+z$/)
     }
   })
 })
@@ -253,19 +260,19 @@ describe('The last day of a Share link', () => {
   })
 })
 
-/** A code of version 1 around anything, as a link that was tampered with could hold. */
-async function codeFor(payload: unknown) {
+/** A code around anything, as a link that was tampered with could hold. */
+async function codeFor(payload: unknown, version = 2) {
   const stream = new CompressionStream('deflate')
   const writer = stream.writable.getWriter()
   void writer.write(new TextEncoder().encode(JSON.stringify(payload)))
   void writer.close()
   const bytes = new Uint8Array(await new Response(stream.readable).arrayBuffer())
   const base64 = btoa(String.fromCharCode(...bytes))
-  return `1-${base64.replaceAll('+', '-').replaceAll('/', '.').replaceAll('=', '')}z`
+  return `${version}-${base64.replaceAll('+', '-').replaceAll('/', '.').replaceAll('=', '')}z`
 }
 
 describe('A link from a newer version', () => {
-  it.each(['2-', '2-eJwz', '3-something_else entirely~*', '10-eJwz.'])(
+  it.each(['3-', '3-eJwz', '4-something_else entirely~*', '10-eJwz.'])(
     'is recognised by the number in front, as %j',
     async (code) => {
       expect(await readShareLink(code)).toEqual({ problem: 'newer' })
@@ -302,12 +309,20 @@ describe('A link that is not whole', () => {
     }
   })
 
-  it.each(['', 'z', '1-z', 'nonsense', '1-nonsense!z', '1-AAAAz', '0-eJwz', 'v2-eJwz', '😀'])(
-    'is damaged as %j',
-    async (code) => {
-      expect(await readShareLink(code)).toEqual(damaged)
-    },
-  )
+  it.each([
+    '',
+    'z',
+    '1-z',
+    'nonsense',
+    '1-nonsense!z',
+    '1-AAAAz',
+    '2-AAAAz',
+    '0-eJwz',
+    'v2-eJwz',
+    '😀',
+  ])('is damaged as %j', async (code) => {
+    expect(await readShareLink(code)).toEqual(damaged)
+  })
 
   const later = 4_000_000_000
   const exercises = [['Pull-up', 0, 0, ['Band', 'Full']]]
@@ -323,8 +338,22 @@ describe('A link that is not whole', () => {
     expect(await readShareLink(await codeFor(payload()))).toHaveProperty('shared')
   })
 
+  it.each([1, 2])('reads a tempo in version %i', async (version) => {
+    const code = await codeFor(withPrescription(5, '3010'), version)
+
+    expect(await readShareLink(code)).toHaveProperty('shared')
+  })
+
+  it('has no tensing and relaxing in version 1', async () => {
+    expect(await readShareLink(await codeFor(withPrescription(5, [5, 5]), 1))).toEqual(damaged)
+  })
+
   it.each([
     ['no list', { name: 'Pull day' }],
+    ['no time of tensing', withPrescription(5, [0, 5])],
+    ['too long a time of relaxing', withPrescription(5, [5, 61])],
+    ['half a second of tensing', withPrescription(5, [2.5, 5])],
+    ['one number of the two', withPrescription(5, [5])],
     ['a field too few', payload().slice(0, 5)],
     ['a field too many', [...payload(), 1]],
     ['no expiry', payload({ 0: null })],
@@ -389,6 +418,53 @@ describe('The sample link of version 1', () => {
             sets: { min: 3, max: 4 },
             amount: { min: 5, max: 8 },
             tempo: '3010',
+          },
+        ],
+      },
+    })
+  })
+})
+
+describe('The sample link of version 2', () => {
+  it('still opens', async () => {
+    vi.setSystemTime(new Date(2026, 11, 30))
+
+    const read = await readShareLink(codeOf(sampleOfVersion2.trim()))
+
+    expect(read).toEqual({
+      shared: {
+        name: 'Pancake',
+        icon: 'flexibility',
+        colour: 4,
+        exercises: [
+          { id: 'e0', name: 'Standing pancake hang', measureType: 'reps' },
+          {
+            id: 'e1',
+            name: 'Pancake good morning',
+            measureType: 'reps',
+            ladder: [
+              { id: 'e1s0', name: 'Hips raised' },
+              { id: 'e1s1', name: 'On the floor' },
+            ],
+          },
+        ],
+        prescriptions: [
+          {
+            id: 'p0',
+            exerciseId: 'e0',
+            sets: { min: 2, max: 3 },
+            amount: { min: 3, max: 6 },
+            rest: { min: 90, max: 90 },
+            tensing: { tense: 5, relax: 5 },
+          },
+          {
+            id: 'p1',
+            exerciseId: 'e1',
+            sets: { min: 3, max: 4 },
+            amount: { min: 6, max: 12 },
+            addedWeight: { min: 5, max: 10 },
+            tempo: '3220',
+            step: { from: 'e1s1', to: 'e1s1' },
           },
         ],
       },

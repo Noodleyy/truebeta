@@ -7,16 +7,16 @@ import { expect, test } from './fixtures.ts'
 // Needs a service worker, so only in Chromium (docs/testing.md).
 const offline = { tag: '@offline' }
 
-/** The sample link of version 1, with the number of a version that this build does not have. */
+/** The sample link of version 2, with the number of a version that this build does not have. */
 const newer = readFileSync(
-  new URL('../src/test/fixtures/share-link-v1.txt', import.meta.url),
+  new URL('../src/test/fixtures/share-link-v2.txt', import.meta.url),
   'utf8',
 )
   .trim()
   .replace('https://truebeta.example', '')
-  .replace('#1-', '#2-')
+  .replace('#2-', '#3-')
 
-/** The app as a later version would be: it reads the same format under the number 2. */
+/** The app as a later version would be: it reads the same format under the number 3. */
 async function buildNewerApp(outDir: string) {
   let changed = false
   await build({
@@ -28,9 +28,9 @@ async function buildNewerApp(outDir: string) {
         enforce: 'pre',
         transform(code, id) {
           if (!id.endsWith('/src/data/shareLink.ts')) return
-          const version = /^const version = 1\b/m
+          const version = /^const version = 2\b/m
           changed = version.test(code)
-          return code.replace(version, 'const version = 2')
+          return code.replace(version, 'const version = 3')
         },
       },
     ],
@@ -92,7 +92,7 @@ test(
 
       await page.goto(`${origin}${newer}`)
 
-      await expect(page.getByRole('heading', { name: 'Pull day' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Pancake' })).toBeVisible()
       await expectScreen('Shared routine')
       // The visit, and the one reload of the update.
       expect(loads).toBe(2)
