@@ -15,7 +15,9 @@ import {
   useSession,
   type Session,
 } from '../../data/sessions.ts'
+import { stretchOf } from '../../data/stretches.ts'
 import { sessionName, sessionRoutine } from '../../domain-ui/describeSession.ts'
+import { HowToDo } from '../../domain-ui/HowToDo.tsx'
 import { measureTypes } from '../../domain-ui/measureTypes.ts'
 import { paths } from '../../domain-ui/routes.ts'
 import { Screen } from '../../domain-ui/Screen.tsx'
@@ -183,11 +185,17 @@ function SessionLogger({
   })
   if (!exercise || !lastByExercise) return null
 
+  const stretch = stretchOf(exercise)
   const header = {
     title: exercise.name,
     back,
     colour,
-    action: sessionExercises.action,
+    action: (
+      <>
+        {stretch && <HowToDo stretch={stretch} />}
+        {sessionExercises.action}
+      </>
+    ),
     aside: sessionExercises.aside,
   }
   // Just added. The header stays, so that focus can return to its button after a change.
