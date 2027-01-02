@@ -60,9 +60,9 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
     (planned && routines?.filter((each) => each.archived && !inArchivedPlan.has(each.id))) || []
   const { error, save } = useSave()
   const { lastExport, saveExport } = useExportFile()
-  // With a pancake plan it does not stand with the training plans.
+  // With a Pancake routine of their own it does not stand with the training plans.
   const pancake = pancakeRoutine(routines ?? [])
-  const withoutPancakePlan = !!routines && !!measurements && (!pancake || !!pancake.archived)
+  const withoutPancakeRoutine = !!routines && !!measurements && (!pancake || !!pancake.archived)
   // Not while loading: the hologram would flash by. An Archived Routine counts as one too.
   const noRoutines = routines?.length === 0
   // A backup brings Routines with it, and what became of it still has to be said.
@@ -177,7 +177,7 @@ export function HomeScreen({ installCard }: { installCard: ReactNode }) {
       {loaded && plansToOffer && (
         <TrainingPlans
           plans={plansToOffer}
-          lastRow={withoutPancakePlan && <PancakeRow latest={measurements.at(-1)} />}
+          lastRow={withoutPancakeRoutine && <PancakeRow latest={measurements.at(-1)} />}
         />
       )}
       {(noRoutines || pickedBackup) && (

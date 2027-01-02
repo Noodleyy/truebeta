@@ -6,7 +6,7 @@ import { paths } from '../../domain-ui/routes.ts'
 import { Card } from '../../ui/Card.tsx'
 import { ListLink } from '../../ui/ListLink.tsx'
 
-/** The way to the Pancake page for someone without a pancake plan. */
+/** The way to the Pancake page for someone without a Pancake routine. */
 export function PancakeRow({ latest }: { latest: PancakeMeasurement | undefined }) {
   return (
     <Card as="li">

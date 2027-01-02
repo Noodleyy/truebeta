@@ -1,12 +1,16 @@
 import type { PancakeMeasurement, TouchPoint } from '../data/measurements.ts'
+import { capitalize } from '../ui/capitalize.ts'
+
+/** With a real minus sign, whichever minus was typed. */
+export const withMinus = (text: string) => text.replaceAll('-', '−')
 
 /** A Pancake angle, with a real minus sign. */
-export const describeAngle = (angle: number) => `${angle}°`.replace('-', '−')
+export const describeAngle = (angle: number) => withMinus(`${angle}°`)
 
 /** Such as "Chest and belly on the floor". */
 function describeTouch(touchPoints: TouchPoint[]) {
   const words = new Intl.ListFormat('en-GB').format(touchPoints)
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)} on the floor`
+  return `${capitalize(words)} on the floor`
 }
 
 /** The angle, or what touches the floor without one. */

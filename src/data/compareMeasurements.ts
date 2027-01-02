@@ -26,8 +26,8 @@ const levelOf = ({ touchPoints }: Measured) =>
 
 /** `undefined` when there is nothing to say. */
 export function compareMeasurements(now: Measured, before: Measured): Comparison | undefined {
-  const levels = levelOf(now) - levelOf(before)
-  if (levels !== 0) return { result: levels > 0 ? 'deeperByTouch' : 'less' }
+  const byTouch = levelOf(now) - levelOf(before)
+  if (byTouch !== 0) return { result: byTouch > 0 ? 'deeperByTouch' : 'less' }
   if (now.angle === undefined || before.angle === undefined) return undefined
   const degrees = before.angle - now.angle
   if (Math.abs(degrees) <= about) return { result: 'same' }
