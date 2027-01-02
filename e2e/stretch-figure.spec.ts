@@ -53,8 +53,11 @@ async function draws(page: Page, asking?: () => Promise<void>) {
   await expect.poll(() => drawn(page)).toBeGreaterThan(before)
 }
 /** Headless Firefox and WebKit have no WebGL in CI, so there the app rightly shows the text alone. */
-const needsWebGL = (browserName: string) =>
+const needsWebGL = (browserName: string) => {
   test.skip(browserName !== 'chromium', 'only Chromium can draw the figure in a headless browser')
+  // CI has no graphics card: there every picture is drawn by the processor, which takes far longer.
+  test.slow()
+}
 /** Waits until a while goes by in which nothing is drawn. */
 async function standsStill(page: Page) {
   await expect
@@ -76,7 +79,7 @@ async function openExplanation(page: Page) {
   await expect.poll(() => drawn(page)).toBeGreaterThan(before)
 }
 
-test('the figure moves, goes to a step, plays on and turns', async ({
+test('the figure moves, goes to a step and plays on', async ({
   page,
   browserName,
   expectSheet,
@@ -97,6 +100,22 @@ test('the figure moves, goes to a step, plays on and turns', async ({
   await standsStill(page)
   await expectSheet('Pancake good morning')
 
+  await sheet.getByRole('button', { name: 'Play' }).click()
+  await expect(sheet.getByRole('button', { name: 'Pause' })).toBeVisible()
+  await draws(page)
+  await draws(page)
+})
+
+test('the figure goes to the goal, and turns by a button and by dragging', async ({
+  page,
+  browserName,
+}) => {
+  needsWebGL(browserName)
+  await logStretch(page, 'pancake-good-morning')
+  await openExplanation(page)
+  const sheet = page.getByRole('dialog')
+  await standsStill(page)
+
   await draws(page, () => sheet.getByRole('button', { name: 'The goal: a flat back' }).click())
   await standsStill(page)
 
@@ -111,11 +130,6 @@ test('the figure moves, goes to a step, plays on and turns', async ({
   await page.mouse.up()
   await expect.poll(() => drawn(page)).toBeGreaterThan(before)
   await standsStill(page)
-
-  await sheet.getByRole('button', { name: 'Play' }).click()
-  await expect(sheet.getByRole('button', { name: 'Pause' })).toBeVisible()
-  await draws(page)
-  await draws(page)
 })
 
 test('with reduced motion it stands still until Play', async ({
