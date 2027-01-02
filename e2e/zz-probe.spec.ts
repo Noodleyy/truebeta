@@ -1,57 +1,66 @@
 import type { Locator, Page } from '@playwright/test'
-import { test } from './fixtures.ts'
+import { expect, test } from './fixtures.ts'
+import { createExercise } from './layout.ts'
 
-// [DEBUG-h2] Temporary: a page without the app, and what brings the hover back.
-const page1 = `<!doctype html><style>a,button{display:block;width:500px;height:60px;margin:40px}
-a:hover,button:hover{background:linear-gradient(red,red)}</style>
-<a href="/somewhere">link one</a><a href="/elsewhere">link two</a><button>button</button>
-<p style="height:60px">no link</p>`
+// [DEBUG-h3] Temporary: which hovers the runner's Firefox takes away, and what brings them back.
+const plain = `<!doctype html><style>a,button{display:block;width:500px;height:60px;margin:40px}</style>
+<a href="/somewhere">link one</a><a href="/elsewhere">link two</a>`
 
 async function sample(target: Locator) {
   const samples: string[] = []
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     samples.push((await target.evaluate((element) => element.matches(':hover'))) ? 'H' : '-')
     await target.page().waitForTimeout(100)
   }
   return samples.join('')
 }
 
-async function steps(page: Page) {
-  const [one, two] = [page.getByText('link one'), page.getByText('link two')]
-  const button = page.getByRole('button')
+async function hovers(page: Page, targets: [string, Locator][]) {
   const out: string[] = []
-  const step = async (name: string, target: Locator, act: () => Promise<unknown>) => {
-    await act()
+  for (const [name, target] of targets) {
+    await page.mouse.move(1, 1)
+    await target.hover()
     out.push(`${name}=${await sample(target)}`)
+    await target.hover({ position: { x: 20, y: 20 } })
+    out.push(`moved=${await sample(target)}`)
   }
-  await step('first-link', one, () => one.hover())
-  await step('same-again', one, () => one.hover())
-  await step('one-px', one, () => one.hover({ position: { x: 100, y: 20 } }))
-  await step('other-link', two, () => two.hover())
-  await step('button', button, () => button.hover())
-  await step('text-then-link', one, async () => {
-    await page.getByText('no link').hover()
-    await page.waitForTimeout(1000)
-    await one.hover()
-  })
-  await step('third-time', one, () => one.hover({ position: { x: 60, y: 30 } }))
   return out.join(' ')
 }
 
-for (let run = 1; run <= 6; run++) {
-  test(`probe plain ${run}`, async ({ page }, info) => {
+for (let run = 1; run <= 5; run++) {
+  test(`probe plain http ${run}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'firefox-desktop')
-    await page.goto('about:blank')
-    await page.setContent(page1)
-    console.log(`[DEBUG-h2] link-first ${run}: ${await steps(page)}`)
+    await page.route('**/plain', (route) =>
+      route.fulfill({ contentType: 'text/html', body: plain }),
+    )
+    await page.goto('/plain')
+    const out = await hovers(page, [
+      ['one', page.getByText('link one')],
+      ['two', page.getByText('link two')],
+      ['one-again', page.getByText('link one')],
+    ])
+    console.log(`[DEBUG-h3] plain ${run}: ${out}`)
   })
-  test(`probe plain button first ${run}`, async ({ page }, info) => {
+
+  test(`probe app ${run}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'firefox-desktop')
-    await page.goto('about:blank')
-    await page.setContent(page1)
-    const button = page.getByRole('button')
-    await button.hover()
-    const first = await sample(button)
-    console.log(`[DEBUG-h2] button-first ${run}: button=${first} then ${await steps(page)}`)
+    await page.goto('/routines/new')
+    await page.getByRole('textbox', { name: 'Name' }).fill('Pull day')
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByRole('textbox', { name: 'New exercise' }).fill('Pull-up')
+    await createExercise(page)
+    await page.getByRole('button', { name: 'Save routine' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+    const targets = (): [string, Locator][] => [
+      ['routine', page.getByRole('link', { name: /^Pull day/ })],
+      ['start', page.getByRole('button', { name: 'Start Pull day' })],
+      ['history', page.getByRole('link', { name: 'History' })],
+      ['routine-again', page.getByRole('link', { name: /^Pull day/ })],
+    ]
+    console.log(`[DEBUG-h3] app-saved ${run}: ${await hovers(page, targets())}`)
+    await page.mouse.move(1, 1)
+    await page.reload()
+    await expect(page.getByRole('link', { name: /^Pull day/ })).toBeVisible()
+    console.log(`[DEBUG-h3] app-reloaded ${run}: ${await hovers(page, targets())}`)
   })
 }
