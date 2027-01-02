@@ -23,6 +23,8 @@ export interface Exercise extends StoredRecord {
   noAddedWeight?: boolean
   /** In kg, how much the Progress hint goes up or down by. Above 0; left out means 2.5. */
   weightIncrement?: number
+  /** Which stretch of the app it is, also after a rename. Left out for the athlete's own. */
+  stretch?: string
   /** Archived: out of the choice lists, but kept. */
   archived?: boolean
 }

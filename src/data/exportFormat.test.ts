@@ -1,8 +1,9 @@
 import * as v from 'valibot'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import sample from '../test/fixtures/export-v4.json' with { type: 'json' }
+import sample from '../test/fixtures/export-v5.json' with { type: 'json' }
 import sampleV1 from '../test/fixtures/export-v1.json' with { type: 'json' }
 import sampleV2 from '../test/fixtures/export-v2.json' with { type: 'json' }
+import sampleV4 from '../test/fixtures/export-v4.json' with { type: 'json' }
 import sampleV3 from '../test/fixtures/export-v3.json' with { type: 'json' }
 import type { Exercise } from './exercises.ts'
 import {
@@ -10,8 +11,10 @@ import {
   exportFileV1Schema,
   exportFileV2Schema,
   exportFileV3Schema,
+  exportFileV4Schema,
   type ExportFile,
 } from './exportFormat.ts'
+import type { PancakeMeasurement, Photo } from './measurements.ts'
 import type { Cycle, Plan } from './plans.ts'
 import type { Routine } from './routines.ts'
 import type { Session } from './sessions.ts'
@@ -26,7 +29,7 @@ function accepts(change: (file: typeof sample) => void = () => {}) {
 /** To add what the format does not know. */
 const extra = (record: object) => Object.assign(record, { colourName: 'Orange' })
 
-describe('format version 4', () => {
+describe('format version 5', () => {
   it('describes the records as the app stores them', () => {
     // A field added to a record type fails here: the format then needs a new version.
     expectTypeOf<ExportFile['exercises'][number]>().toEqualTypeOf<Exercise>()
@@ -34,6 +37,8 @@ describe('format version 4', () => {
     expectTypeOf<ExportFile['sessions'][number]>().toEqualTypeOf<Session>()
     expectTypeOf<ExportFile['plans'][number]>().toEqualTypeOf<Plan>()
     expectTypeOf<ExportFile['cycles'][number]>().toEqualTypeOf<Cycle>()
+    expectTypeOf<ExportFile['measurements'][number]>().toEqualTypeOf<PancakeMeasurement>()
+    expectTypeOf<ExportFile['photos'][number]>().toEqualTypeOf<Omit<Photo, 'bytes'>>()
   })
 
   it('accepts the sample file', () => {
@@ -56,6 +61,10 @@ describe('format version 4', () => {
     ['a rest rule', (file: typeof sample) => extra(file.plans[0]!.restRules[0]!)],
     ['a Cycle', (file: typeof sample) => extra(file.cycles[0]!)],
     ['a choice of a week', (file: typeof sample) => extra(file.cycles[0]!.choice)],
+    ['a pancake mark', (file: typeof sample) => extra(file.routines[0]!.pancake!)],
+    ['a measurement', (file: typeof sample) => extra(file.measurements[0]!)],
+    ['a placed point', (file: typeof sample) => extra(file.measurements[0]!.points!.hip)],
+    ['a photo', (file: typeof sample) => extra(file.photos[0]!)],
   ])('refuses an unknown field in %s', (_, change) => {
     expect(accepts(change)).toBe(false)
   })
@@ -68,7 +77,7 @@ describe('format version 4', () => {
 
   it.each([
     ['another marker', { format: 'something-else' }],
-    ['another version', { formatVersion: 5 }],
+    ['another version', { formatVersion: 4 }],
     ['a time that is not whole', { exportedAt: 1.5 }],
   ])('refuses %s', (_, changes) => {
     expect(accepts((file) => Object.assign(file, changes))).toBe(false)
@@ -111,6 +120,16 @@ describe('what version 4 added', () => {
       Object.assign(file.sessions[0]!.prescriptions[0]!, { category: 'vertical-pull' })
 
     expect(accepts(change)).toBe(false)
+  })
+})
+
+describe('format version 4', () => {
+  it('accepts the sample file', () => {
+    expect(v.parse(exportFileV4Schema, sampleV4)).toEqual(sampleV4)
+  })
+
+  it('knows no measurements', () => {
+    expect(v.safeParse(exportFileV4Schema, { ...sampleV4, measurements: [] }).success).toBe(false)
   })
 })
 

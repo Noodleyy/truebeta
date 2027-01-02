@@ -108,7 +108,8 @@ export function progressHint({
   /** The switch for all hints. */
   enabled?: boolean
 }): ProgressHint | undefined {
-  if (!enabled || choice === 'off' || deload) return undefined
+  // Deeper first does not go by what was logged here: it has no hint of this kind.
+  if (!enabled || choice === 'off' || choice === 'deeperFirst' || deload) return undefined
   const two = earlierSessions(sessions, exercise.id, range, now).slice(0, 2).reverse()
   if (two.length < 2) return undefined
   const values = two.map(({ session, exercises }) =>

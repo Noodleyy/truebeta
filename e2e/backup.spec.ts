@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { exportFileSchema } from '../src/data/exportFormat.ts'
 import { expect, test } from './fixtures.ts'
 
-test('a backup is saved from Settings, as a file in format version 4', async ({
+test('a backup is saved from Settings, as a file in format version 5', async ({
   page,
   expectScreen,
 }) => {

@@ -161,17 +161,19 @@ describe('A Share link', () => {
           amount: { min: 8, max: 12 },
           laterSets: [{ min: 3, max: 3 }],
           category: 'vertical-pull',
-          progressHint: 'off',
+          progressHint: 'deeperFirst',
+          tensing: { tense: 5, relax: 5 },
           stepChosenAt: 1,
           addedWeightChosenAt: 2,
         },
       ],
+      pancake: { rhythm: 5, putAway: { level: 2, measuredAt: 1 } },
     })
 
     const { url } = await makeShareLink(
       address,
       sent,
-      [exercise('Pull-up', { weightIncrement: 1.25 })],
+      [exercise('Pull-up', { weightIncrement: 1.25, stretch: 'tailors-pose' })],
       7,
       today,
     )

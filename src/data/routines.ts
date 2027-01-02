@@ -31,6 +31,8 @@ export interface Prescription {
   rest?: Range
   /** Planned only: four digits. */
   tempo?: string
+  /** The seconds of tensing and of relaxing, from 1 to 60, in the place of a tempo: never both. */
+  tensing?: { tense: number; relax: number }
   step?: StepRange
   /**
    * The Sets of weeks 2 and later, the first of these being week 2. `sets` is week 1. Read them with
@@ -39,8 +41,11 @@ export interface Prescription {
   laterSets?: (Range | null)[]
   /** The category of the Built-in plan that the Exercise was chosen for. */
   category?: string
-  /** How strict the Progress hint is, or off. Left out means near the top. */
-  progressHint?: 'nearTop' | 'everySet' | 'off'
+  /**
+   * How strict the Progress hint is, or off. Left out means near the top. Deeper first is only for a
+   * Pancake routine.
+   */
+  progressHint?: 'nearTop' | 'everySet' | 'off' | 'deeperFirst'
   /** When the athlete last chose the planned step. */
   stepChosenAt?: number
   /** When the athlete last chose the planned Added weight. */
@@ -54,6 +59,34 @@ export interface Routine extends StoredRecord {
   prescriptions: Prescription[]
   /** Archived: out of the choice lists, but kept. */
   archived?: boolean
+  /** The mark of a Pancake routine. Left out for every other Routine. */
+  pancake?: PancakeMark
+}
+
+/** One of the four Pancake levels. */
+type PancakeLevel = 1 | 2 | 3 | 4
+
+interface PancakeMark {
+  /** About once every so many days; `null` is no Rhythm. */
+  rhythm: 3 | 4 | 5 | 6 | 7 | null
+  /**
+   * The suggestion the athlete put away: the level it was for, and the date of the measurement it
+   * was about. Left out without one.
+   */
+  putAway?: { level: PancakeLevel; measuredAt: number }
+}
+
+/**
+ * The Routine that is on the Pancake page: of those with the mark the one made last, and one that is
+ * not Archived before an Archived one. Any others are ordinary Routines.
+ */
+export function pancakeRoutine(routines: Routine[]): Routine | undefined {
+  return routines
+    .filter((routine) => isLive(routine) && routine.pancake)
+    .sort(
+      (a, b) =>
+        Number(a.archived ?? false) - Number(b.archived ?? false) || b.createdAt - a.createdAt,
+    )[0]
 }
 
 export type RoutineFields = Pick<Routine, 'name' | 'icon' | 'colour' | 'prescriptions'>

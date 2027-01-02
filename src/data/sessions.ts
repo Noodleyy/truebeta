@@ -26,6 +26,8 @@ export interface SessionExercise {
   step?: string
   /** How hard it felt, a whole number from 1 to 10. Left out without one. */
   rpe?: number
+  /** How deep a stretch went compared with the last time. Left out without an answer. */
+  depth?: 'deeper' | 'asDeep' | 'lessDeep'
   /** Left out without one. */
   note?: string
 }

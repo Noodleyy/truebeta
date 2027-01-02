@@ -36,14 +36,19 @@ function readRecords() {
     const sessionCount = sessions.filter(isLive).length
     const plans = await db.plans.toArray()
     const cycles = await db.cycles.toArray()
-    const all = [...exercises, ...routines, ...sessions, ...plans, ...cycles]
+    const measurements = await db.measurements.toArray()
+    // From the index, so that no picture is read. Only a change of a photo alone needs it: a photo
+    // is made with its measurement.
+    const photoChange = (await db.photos.orderBy('updatedAt').lastKey()) as number | undefined
+    const all = [...exercises, ...routines, ...sessions, ...plans, ...cycles, ...measurements]
     return {
       // Without anything that is shown there is nothing to lose.
-      hasData: sessionCount > 0 || [...exercises, ...routines, ...plans].some(isLive),
+      hasData:
+        sessionCount > 0 || [...exercises, ...routines, ...plans, ...measurements].some(isLive),
       firstData: all.reduce((first, { createdAt }) => Math.min(first, createdAt), Infinity),
       lastChange: all.reduce(
         (last, { updatedAt }) => Math.max(last, updatedAt),
-        readTime(mergedKey) ?? 0,
+        Math.max(readTime(mergedKey) ?? 0, photoChange ?? 0),
       ),
       sessionCount,
       openedBackup: readTime(openedKey),

@@ -1,7 +1,8 @@
-// The Export file's format (docs/export-format.md): version 4, and versions 1 to 3 to upgrade
+// The Export file's format (docs/export-format.md): version 5, and versions 1 to 4 to upgrade
 // from. Any change to what is accepted here is a new version with its own schema. Strict: an unknown
 // field is an error.
 import * as v from 'valibot'
+import { measuresSomething } from './measurements.ts'
 
 export const exportFileMarker = 'truebeta-export'
 
@@ -162,7 +163,7 @@ const cycle = v.strictObject({
   adviceAnswered: v.exactOptional(v.boolean()),
 })
 
-export const exportFileSchema = v.strictObject({
+export const exportFileV4Schema = v.strictObject({
   ...exportFileV3Schema.entries,
   formatVersion: v.literal(4),
   exercises: v.array(exerciseV4),
@@ -170,6 +171,94 @@ export const exportFileSchema = v.strictObject({
   sessions: v.array(sessionV4),
   plans: v.array(plan),
   cycles: v.array(cycle),
+})
+
+const tensingSeconds = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(60))
+
+const tensing = v.exactOptional(v.strictObject({ tense: tensingSeconds, relax: tensingSeconds }))
+
+const exerciseV5 = v.strictObject({
+  ...exerciseV4.entries,
+  stretch: v.exactOptional(name),
+})
+
+const routinePrescriptionV5 = v.pipe(
+  v.strictObject({
+    ...routinePrescriptionV4.entries,
+    tensing,
+    progressHint: v.exactOptional(v.picklist(['nearTop', 'everySet', 'off', 'deeperFirst'])),
+  }),
+  // A tempo, or the seconds of tensing and relaxing.
+  v.check((each) => each.tempo === undefined || each.tensing === undefined),
+)
+
+const sessionPrescriptionV5 = v.pipe(
+  v.strictObject({ ...prescription.entries, tensing }),
+  // A tempo, or the seconds of tensing and relaxing.
+  v.check((each) => each.tempo === undefined || each.tensing === undefined),
+)
+
+const routineV5 = v.strictObject({
+  ...routine.entries,
+  prescriptions: v.array(routinePrescriptionV5),
+  pancake: v.exactOptional(
+    v.strictObject({
+      rhythm: v.nullable(v.picklist([3, 4, 5, 6, 7])),
+      putAway: v.exactOptional(
+        v.strictObject({ level: v.picklist([1, 2, 3, 4]), measuredAt: time }),
+      ),
+    }),
+  ),
+})
+
+const sessionV5 = v.strictObject({
+  ...sessionV4.entries,
+  prescriptions: v.array(sessionPrescriptionV5),
+  exercises: v.array(
+    v.strictObject({
+      ...sessionExercise.entries,
+      depth: v.exactOptional(v.picklist(['deeper', 'asDeep', 'lessDeep'])),
+    }),
+  ),
+})
+
+const coordinate = v.pipe(v.number(), v.finite())
+const point = v.strictObject({ x: coordinate, y: coordinate })
+
+const measurement = v.pipe(
+  v.strictObject({
+    ...storedRecord,
+    measuredAt: time,
+    angle: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(-180), v.maxValue(180))),
+    touchPoints: v.array(v.picklist(['forehead', 'nose', 'chin', 'chest', 'belly'])),
+    points: v.exactOptional(
+      v.strictObject({
+        hip: point,
+        shoulder: point,
+        floor: v.exactOptional(v.strictTuple([point, point])),
+        photoHeight: v.pipe(v.number(), v.finite(), v.gtValue(0)),
+      }),
+    ),
+    feet: v.exactOptional(v.picklist(['left', 'right'])),
+    photoId: v.exactOptional(id),
+    note: v.string(),
+  }),
+  v.check((each) => measuresSomething(each)),
+)
+
+const pixels = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+
+/** Everything but its picture, which is not in the JSON file. */
+const photo = v.strictObject({ ...storedRecord, width: pixels, height: pixels })
+
+export const exportFileSchema = v.strictObject({
+  ...exportFileV4Schema.entries,
+  formatVersion: v.literal(5),
+  exercises: v.array(exerciseV5),
+  routines: v.array(routineV5),
+  sessions: v.array(sessionV5),
+  measurements: v.array(measurement),
+  photos: v.array(photo),
 })
 
 export type ExportFile = v.InferOutput<typeof exportFileSchema>

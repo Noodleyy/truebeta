@@ -20,6 +20,30 @@ describe('the database', () => {
   })
 })
 
+describe('the database, version 5', () => {
+  it('gains measurements and photos, and leaves every record as it was', async () => {
+    await db.delete()
+    const old = new Dexie('truebeta')
+    old.version(1).stores({ exercises: 'id', routines: 'id' })
+    old.version(2).stores({ sessions: 'id' })
+    old.version(3).stores({})
+    old.version(4).stores({ plans: 'id', cycles: 'id' })
+    const routine = { id: 'b', name: 'Core', prescriptions: [{ id: 'p' }], updatedAt: 2 }
+    const plan = { id: 'd', name: 'Lever', updatedAt: 4 }
+    await old.open()
+    await old.table('routines').add(routine)
+    await old.table('plans').add(plan)
+    old.close()
+
+    await db.open()
+
+    expect(await db.routines.toArray()).toEqual([routine])
+    expect(await db.plans.toArray()).toEqual([plan])
+    expect(await db.measurements.toArray()).toEqual([])
+    expect(await db.photos.toArray()).toEqual([])
+  })
+})
+
 describe('the database, version 4', () => {
   it('gains Plans and Cycles, and leaves every record as it was', async () => {
     await db.delete()

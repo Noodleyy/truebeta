@@ -82,7 +82,7 @@ describe('saving a backup', () => {
     expect(downloads[0]!.name).toBe('truebeta-2026-03-05-0907.json')
     expect(JSON.parse(await downloads[0]!.blob.text())).toEqual({
       format: 'truebeta-export',
-      formatVersion: 4,
+      formatVersion: 5,
       exportedAt: new Date(2026, 2, 5, 9, 7).getTime(),
       appVersion: packageJson.version,
       exercises: [],
@@ -90,6 +90,8 @@ describe('saving a backup', () => {
       sessions: [],
       plans: [],
       cycles: [],
+      measurements: [],
+      photos: [],
     })
   })
 })
@@ -124,7 +126,13 @@ describe('the last backup', () => {
 
     const file = await savedFile(user)
 
-    expect(Object.keys(file)).toEqual([...Object.keys(sample), 'plans', 'cycles'])
+    expect(Object.keys(file)).toEqual([
+      ...Object.keys(sample),
+      'plans',
+      'cycles',
+      'measurements',
+      'photos',
+    ])
   })
 
   it('saves the file also when the date cannot be remembered', async () => {

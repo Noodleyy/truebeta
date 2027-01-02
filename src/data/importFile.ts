@@ -8,10 +8,12 @@ import {
   exportFileV1Schema,
   exportFileV2Schema,
   exportFileV3Schema,
+  exportFileV4Schema,
   type ExportFile,
 } from './exportFormat.ts'
 import { formatDay } from './formatDay.ts'
 import { isLive } from './live.ts'
+import type { PancakeMeasurement, Photo } from './measurements.ts'
 import type { Plan } from './plans.ts'
 import type { StoredRecord } from './records.ts'
 import type { Routine } from './routines.ts'
@@ -42,6 +44,11 @@ const olderVersions: OlderVersion[] = [
     schema: exportFileV3Schema,
     upgrade: (file) => ({ ...file, formatVersion: 4, plans: [], cycles: [] }),
   },
+  // Version 5 added the pancake: two more lists, and fields that may all be left out.
+  {
+    schema: exportFileV4Schema,
+    upgrade: (file) => ({ ...file, formatVersion: 5, measurements: [], photos: [] }),
+  },
 ]
 
 const isObject = (value: unknown): value is Unchecked =>
@@ -53,15 +60,18 @@ const kinds = {
   sessions: 'Session',
   plans: 'Plan',
   cycles: 'Cycle',
+  measurements: 'Measurement',
+  photos: 'Photo',
 } as const
 
 /** How the athlete knows a record, also one that is not valid. */
 function recordName(kind: keyof typeof kinds, record: unknown, index: number) {
-  const { name, startedAt } = isObject(record) ? record : ({} as Unchecked)
+  const { name, startedAt, measuredAt } = isObject(record) ? record : ({} as Unchecked)
+  const date = startedAt ?? measuredAt
   if (typeof name === 'string' && name) return `${kinds[kind]} “${name}”`
   // Outside these bounds a Date cannot be written out.
-  if (typeof startedAt === 'number' && Math.abs(startedAt) <= 8.64e15)
-    return `${kinds[kind]} of ${formatDay(startedAt)}`
+  if (typeof date === 'number' && Math.abs(date) <= 8.64e15)
+    return `${kinds[kind]} of ${formatDay(date)}`
   return `${kinds[kind]} number ${index + 1}`
 }
 
@@ -98,10 +108,11 @@ function parseJson(text: string): unknown {
 
 /**
  * Every record once, and in the file (maybe as a tombstone): every Exercise that is referred to, the
- * Routines of a Plan and the Plan of a Cycle.
+ * Routines of a Plan, the Plan of a Cycle and the photo of a measurement.
  */
-function checkReferences({ exercises, routines, sessions, plans, cycles }: ExportFile) {
-  const lists = { exercises, routines, sessions, plans, cycles }
+function checkReferences(file: ExportFile) {
+  const { exercises, routines, sessions, plans, cycles, measurements, photos } = file
+  const lists = { exercises, routines, sessions, plans, cycles, measurements, photos }
   for (const kind of Object.keys(kinds) as (keyof typeof kinds)[]) {
     const seen = new Set<string>()
     lists[kind].forEach((record, index) => {
@@ -134,6 +145,12 @@ function checkReferences({ exercises, routines, sessions, plans, cycles }: Expor
     if (planIds.has(cycle.planId)) return
     const where = recordName('cycles', cycle, index)
     throw new ImportError(`${where} belongs to a Plan that is not in the file.`)
+  })
+  const photoIds = new Set(photos.map((photo) => photo.id))
+  measurements.forEach((measurement, index) => {
+    if (measurement.photoId === undefined || photoIds.has(measurement.photoId)) return
+    const where = recordName('measurements', measurement, index)
+    throw new ImportError(`${where} uses a photo that is not in the file.`)
   })
 }
 
@@ -196,17 +213,77 @@ function recordsAfter<T extends StoredRecord>(local: T[], changes: Map<string, C
   return [...local.filter((record) => !changes.has(record.id)), ...results]
 }
 
-type Records = Pick<ExportFile, keyof typeof kinds>
+/** As the device holds them, or as a file brings them with its pictures. */
+type Records = Omit<Pick<ExportFile, keyof typeof kinds>, 'photos'> & { photos: Photo[] }
 
-const noRecords: Records = { exercises: [], routines: [], sessions: [], plans: [], cycles: [] }
+const noRecords: Records = {
+  exercises: [],
+  routines: [],
+  sessions: [],
+  plans: [],
+  cycles: [],
+  measurements: [],
+  photos: [],
+}
+
+/** The pictures of a backup, by the id of their photo. */
+type Pictures = ReadonlyMap<string, ArrayBuffer>
+
+const noPictures: Pictures = new Map()
+
+/** The records of a file, each photo that is not deleted with its picture when there is one. */
+function incomingRecords(file: ExportFile, pictures: Pictures): Records {
+  return {
+    ...file,
+    photos: file.photos.map((photo) => {
+      const bytes = isLive(photo) ? pictures.get(photo.id) : undefined
+      return bytes ? { ...photo, bytes } : photo
+    }),
+  }
+}
+
+/**
+ * Newest wins, as for every record, but a picture that one side does not have is taken from the
+ * other: a photo never changes. A deleted one is left without.
+ */
+function matchPhotos(local: Photo[], incoming: Photo[]): Map<string, Change<Photo>> {
+  const changes = matchById(local, incoming)
+  for (const photo of incoming) {
+    const change = changes.get(photo.id)!
+    const { result } = change
+    const bytes = photo.bytes ?? change.local?.bytes
+    const missing = result.bytes === undefined && bytes !== undefined
+    if (isLive(result) && missing)
+      changes.set(photo.id, { ...change, result: { ...result, bytes } })
+  }
+  return changes
+}
+
+/** A photo that belongs to no measurement afterwards is removed, and leaves a tombstone. */
+function removeLoosePhotos(
+  local: Photo[],
+  photos: Map<string, Change<Photo>>,
+  measurements: PancakeMeasurement[],
+  now: number,
+) {
+  const used = new Set(measurements.filter(isLive).map((measurement) => measurement.photoId))
+  for (const photo of recordsAfter(local, photos)) {
+    if (!isLive(photo) || used.has(photo.id)) continue
+    const result = { ...photo, deletedAt: now, updatedAt: Math.max(now, photo.updatedAt + 1) }
+    delete result.bytes
+    photos.set(photo.id, { local: local.find((each) => each.id === photo.id), result })
+  }
+}
 
 /** What importing this file into these records would do. It writes nothing. */
-function planImport(local: Records, file: ExportFile) {
+function planImport(local: Records, file: Records) {
   const exercises = matchById(local.exercises, file.exercises)
   const routines = matchById(local.routines, file.routines)
   const sessions = matchById(local.sessions, file.sessions)
   const plans = matchById(local.plans, file.plans)
   const cycles = matchById(local.cycles, file.cycles)
+  const measurements = matchById(local.measurements, file.measurements)
+  const photos = matchPhotos(local.photos, file.photos)
 
   const used = usedExerciseIds(
     recordsAfter(local.routines, routines),
@@ -226,7 +303,8 @@ function planImport(local: Records, file: ExportFile) {
       },
     })
   }
-  return { exercises, routines, sessions, plans, cycles }
+  removeLoosePhotos(local.photos, photos, recordsAfter(local.measurements, measurements), now)
+  return { exercises, routines, sessions, plans, cycles, measurements, photos }
 }
 
 async function readDevice(): Promise<Records> {
@@ -236,20 +314,22 @@ async function readDevice(): Promise<Records> {
     sessions: await db.sessions.toArray(),
     plans: await db.plans.toArray(),
     cycles: await db.cycles.toArray(),
+    measurements: await db.measurements.toArray(),
+    photos: await db.photos.toArray(),
   }
 }
 
 /** It reads only, so it also serves as the preview. */
-async function planMerge(file: ExportFile) {
+async function planMerge(file: ExportFile, pictures: Pictures) {
   const local = await readDevice()
-  return { local, plan: planImport(local, file) }
+  return { local, plan: planImport(local, incomingRecords(file, pictures)) }
 }
 
 /**
  * Whether the file has everything that is here, so that merging it leaves nothing unsaved. A Session
  * that was started and left empty is not something to save.
  */
-function holdsAll(file: Records, device: Records) {
+function holdsAll(file: ExportFile, device: Records) {
   const worthSaving = { ...device, sessions: device.sessions.filter(isKept) }
   return (Object.keys(kinds) as (keyof typeof kinds)[]).every((kind) => {
     const inFile = new Map(file[kind].map((record) => [record.id, record.updatedAt]))
@@ -259,7 +339,7 @@ function holdsAll(file: Records, device: Records) {
 
 /** Whether a Merge adds, changes or deletes something that the athlete can see. */
 function bringsChanges(plan: ReturnType<typeof planImport>) {
-  const { exercises, routines, sessions, plans, cycles } = plan
+  const { exercises, routines, sessions, plans, cycles, measurements, photos } = plan
   const brings = <T extends StoredRecord>(
     changes: Map<string, Change<T>>,
     shown: (record: T) => boolean = isLive,
@@ -273,7 +353,9 @@ function bringsChanges(plan: ReturnType<typeof planImport>) {
     brings(routines) ||
     brings(sessions, (session) => isLive(session) && isKept(session)) ||
     brings(plans) ||
-    brings(cycles)
+    brings(cycles) ||
+    brings(measurements) ||
+    brings(photos)
   )
 }
 
@@ -304,31 +386,42 @@ function count(plan: ReturnType<typeof planImport>): MergeCounts {
     ...plan.exercises.values(),
     ...plan.routines.values(),
     ...plan.sessions.values(),
+    ...plan.measurements.values(),
   ]
   for (const record of records) counts[countOf(record)] += 1
   for (const each of plan.plans.values()) counts[countOfPlan(each, plan.cycles)] += 1
   return counts
 }
 
-const tables = () => [db.exercises, db.routines, db.sessions, db.plans, db.cycles]
+const tables = () => [
+  db.exercises,
+  db.routines,
+  db.sessions,
+  db.plans,
+  db.cycles,
+  db.measurements,
+  db.photos,
+]
 
 export function previewMerge(file: ExportFile): Promise<MergeCounts> {
-  return db.transaction('r', tables(), async () => count((await planMerge(file)).plan))
+  return db.transaction('r', tables(), async () => count((await planMerge(file, noPictures)).plan))
 }
 
 const changed = <T>(changes: Map<string, Change<T>>) =>
   [...changes.values()].filter((each) => each.result !== each.local).map((each) => each.result)
 
-export async function mergeImportFile(file: ExportFile): Promise<void> {
+export async function mergeImportFile(file: ExportFile, pictures = noPictures): Promise<void> {
   const { nothingElse, broughtChanges } = await write(() =>
     db.transaction('rw', tables(), async () => {
-      const { local, plan } = await planMerge(file)
+      const { local, plan } = await planMerge(file, pictures)
       // Timestamps as they are in the file: new ones would win from newer edits elsewhere.
       await db.exercises.bulkPut(changed(plan.exercises))
       await db.routines.bulkPut(changed(plan.routines))
       await db.sessions.bulkPut(changed(plan.sessions))
       await db.plans.bulkPut(changed(plan.plans))
       await db.cycles.bulkPut(changed(plan.cycles))
+      await db.measurements.bulkPut(changed(plan.measurements))
+      await db.photos.bulkPut(changed(plan.photos))
       return { nothingElse: holdsAll(file, local), broughtChanges: bringsChanges(plan) }
     }),
   )
@@ -336,21 +429,41 @@ export async function mergeImportFile(file: ExportFile): Promise<void> {
   else if (broughtChanges) rememberMergedChange()
 }
 
+/** The photos of a file, those that came without a picture with the one the device has. */
+function withDevicePictures(photos: Photo[]): Promise<Photo[]> {
+  return Promise.all(
+    photos.map(async (photo) => {
+      if (!isLive(photo) || photo.bytes) return photo
+      const bytes = (await db.photos.get(photo.id))?.bytes
+      return bytes ? { ...photo, bytes } : photo
+    }),
+  )
+}
+
 /**
  * Really removes everything, tombstones too, and puts the file's records in its place: the one
- * exception to the soft delete (ADR 0003).
+ * exception to the soft delete (ADR 0003). A picture on the device stays when a measurement of the
+ * file still has that photo.
  */
-export async function replaceWithImportFile(file: ExportFile): Promise<void> {
+export async function replaceWithImportFile(
+  file: ExportFile,
+  pictures = noPictures,
+): Promise<void> {
   await write(() =>
     db.transaction('rw', tables(), async () => {
       // As a Merge into a device without data, so that a used Exercise comes back here too.
-      const plan = planImport(noRecords, file)
+      const incoming = incomingRecords(file, pictures)
+      // A photo that no measurement of the file has gets its tombstone here.
+      incoming.photos = await withDevicePictures(incoming.photos)
+      const plan = planImport(noRecords, incoming)
       await Promise.all(tables().map((table) => table.clear()))
       await db.exercises.bulkAdd(changed(plan.exercises))
       await db.routines.bulkAdd(changed(plan.routines))
       await db.sessions.bulkAdd(changed(plan.sessions))
       await db.plans.bulkAdd(changed(plan.plans))
       await db.cycles.bulkAdd(changed(plan.cycles))
+      await db.measurements.bulkAdd(changed(plan.measurements))
+      await db.photos.bulkAdd(changed(plan.photos))
     }),
   )
   rememberOpenedBackup(file.exportedAt)

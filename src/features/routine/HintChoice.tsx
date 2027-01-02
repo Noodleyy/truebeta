@@ -11,7 +11,11 @@ const names: Record<Choice, string> = {
   nearTop: 'Near the top',
   everySet: 'Every set at the top',
   off: 'Off',
+  deeperFirst: 'Deeper first',
 }
+
+/** Deeper first is not offered yet. */
+const offered: Choice[] = ['nearTop', 'everySet', 'off']
 
 /** When the app says to go up, with the numbers of the range. */
 function explain(choice: Choice, { min, max }: Range, measureType: MeasureType) {
@@ -49,7 +53,7 @@ export function HintChoice({
       <div className="p-2">
         <RadioRows
           legend="When to hint"
-          choices={(Object.keys(names) as Choice[]).map((key) => ({
+          choices={offered.map((key) => ({
             key,
             label: (
               <span className="flex min-w-0 flex-col">
