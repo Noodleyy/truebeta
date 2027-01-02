@@ -12,6 +12,19 @@ const baseURL = `http://127.0.0.1:${port}`
 // What only the desktop layout has. The projects of a phone width skip them.
 const desktopSpecs = /desktop-.*\.spec\.ts/
 
+// On a CI runner, Firefox's own bar for a link's address and its own tooltips took the hover away
+// from what is under the mouse (docs/testing.md). The app's tooltips are not Firefox's.
+const firefox = {
+  ...devices['Desktop Firefox'],
+  launchOptions: {
+    firefoxUserPrefs: {
+      // So long that the bar does not show during a test.
+      'browser.overlink-delay': 10_000_000,
+      'browser.chrome.toolbar_tips': false,
+    },
+  },
+}
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -29,10 +42,10 @@ export default defineConfig({
   // CI runs these in separate jobs: add a new project to the matrix in ci.yml too.
   projects: [
     // Offline tests run only in Chromium (docs/testing.md).
-    { name: 'firefox-desktop', use: devices['Desktop Firefox'], grepInvert: /@offline|@touch/ },
+    { name: 'firefox-desktop', use: firefox, grepInvert: /@offline|@touch/ },
     {
       name: 'firefox-narrow',
-      use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 } },
+      use: { ...firefox, viewport: { width: 390, height: 844 } },
       grepInvert: /@offline/,
       testIgnore: desktopSpecs,
     },
