@@ -26,7 +26,7 @@ How this repo tests. Decided in [Testing stack and coverage rules](https://githu
 | Desktop Chrome | Desktop Chrome | The same smoke tests, in the desktop layout, and the touch tests |
 | Desktop Safari | Desktop Safari | The same smoke tests, in the desktop layout |
 
-Both Firefox projects run with Firefox's bar for a link's address held off (`playwright.config.ts`). With the bar on, a CI runner's Firefox could send the link under the mouse a `mouseout` as if the mouse had left the window, right after the bar changed to that link's address, and moving within the link did not bring the hover back. It did not happen in headless runs on Windows.
+Both Firefox projects run without Firefox's bar for a link's address and without its own tooltips (`playwright.config.ts`). With them on, a CI runner's Firefox, after a screen changed under the mouse without a page load, sent what was hovered a `mouseout` as if the mouse had left the window: about 150 ms after the hover with the bar, about 550 ms with the tooltips. The hover did not come back by moving within the element. It did not happen in headless runs on Windows.
 
 ## Two layouts
 

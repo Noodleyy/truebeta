@@ -12,11 +12,17 @@ const baseURL = `http://127.0.0.1:${port}`
 // What only the desktop layout has. The projects of a phone width skip them.
 const desktopSpecs = /desktop-.*\.spec\.ts/
 
-// On a CI runner, Firefox's own bar that shows a link's address took the hover away from the link
-// under the mouse (docs/testing.md). This delay keeps the bar from showing during a test.
+// On a CI runner, Firefox's own bar for a link's address and its own tooltips took the hover away
+// from what is under the mouse (docs/testing.md). The app's tooltips are not Firefox's.
 const firefox = {
   ...devices['Desktop Firefox'],
-  launchOptions: { firefoxUserPrefs: { 'browser.overlink-delay': 10_000_000 } },
+  launchOptions: {
+    firefoxUserPrefs: {
+      // So long that the bar does not show during a test.
+      'browser.overlink-delay': 10_000_000,
+      'browser.chrome.toolbar_tips': false,
+    },
+  },
 }
 
 export default defineConfig({
